@@ -9,7 +9,7 @@
  *     로고)을 icons/에 넣어요. 우리 팀 로고·독수리 그림은 지워요
  *  3. 우리 팀 기록(대회 결과, 예전 랩)과 기록장 명단을 비워요
  *  4. 화면 글자의 '대세', 팀 이름을 새 팀 것(brand, site, name …)으로 바꿔요
- *  5. theme: 'light'이면 모든 색을 흰 바탕용으로 바꿔요 (핑크 강조 → 검정)
+ *  5. theme: 'light'이면 모든 색을 흰 바탕용으로 바꿔요 (핑크 강조 → 검정, accent가 있으면 그 색)
  *
  * 대세를 고친 뒤 새 팀 사이트에도 넣고 싶으면, 이 스크립트를 다시 돌려서 나온 폴더를 새 팀 저장소에 덮어쓰면 돼요.
  * (새 팀 저장소의 team-config.js 'api'는 그쪽 기록장 주소라서, 덮어쓰기 전에 그 파일을 이 스크립트 입력으로 쓰세요)
@@ -91,11 +91,17 @@ function rgb(h, s, l) {
   const f = n => l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1));
   return [f(0), f(8), f(4)].map(v => Math.round(v * 255));
 }
-// 어두운 색 ↔ 밝은 색을 뒤집고, 핑크(강조색)는 검정으로
+// accent: '#e10600' 처럼 적으면 핑크 강조 자리에 그 색을 써요 (없으면 검정)
+const ACC = /^#[0-9a-f]{6}$/i.test(T.accent || '') ? hsl(...[1, 3, 5].map(i => parseInt(T.accent.slice(i, i + 2), 16))) : null;
+// 어두운 색 ↔ 밝은 색을 뒤집고, 핑크(강조색)는 검정(또는 accent)으로
 function light(r, g, b) {
   let [h, s, l] = hsl(r, g, b);
   const pink = s > .45 && h >= 305 && h <= 348;
   if (pink) {
+    if (ACC) {                                                      // 팀 강조색(accent)이 있으면 핑크 자리에 그 색
+      if (l >= .5) return rgb(ACC[0], ACC[1], ACC[2]);
+      return rgb(ACC[0], Math.min(1, ACC[1]) * .8, Math.min(.96, 1 - l * .45));
+    }
     if (l >= .5) return rgb(0, 0, Math.max(.06, (1 - l) * .25));   // 밝은 핑크 글자·막대 → 검정
     return rgb(0, 0, Math.min(.96, 1 - l * .45));                   // 어두운 핑크 바탕 → 옅은 회색
   }
