@@ -2,6 +2,7 @@
 // 보드가 이 파일을 받아서 window.DaeseRecap.open(api, 원하는 것)을 불러요. 보드가 받은 기록과 배지 계산을 그대로 써요.
 // 숫자는 리포트와 같은 방법으로 세요: 훈련한 날, 기록 수, 개인 최고 기록(그 전 모든 기록보다 좋아진 항목).
 (() => {
+const TEAM = window.Daese.team;   // 팀 이름·로고·공식훈련 요일: team-config.js
 const TOOL = {   // 짧은 이름, 아이콘, 결산에서 보는 항목 (리포트와 같은 항목)
   '미터': ['페달', 'meter', ['최대 파워(W)', '평균 파워(W)']],
   '힐타임': ['스타트힐', 'hilltime', ['힐 타임(초)']],
@@ -186,7 +187,7 @@ function team(w) {
   const pAll = apps.flatMap(a => inR(a.recs, P)), qAll = apps.flatMap(a => inR(a.recs, Q));
   const riders = [...new Set(pAll.map(o => o.rider))], qRiders = new Set(qAll.map(o => o.rider));
   const per1 = riders.map(r => ({ r, d: daysOf(pAll.filter(o => o.rider === r)).size, c: pAll.filter(o => o.rider === r).length })).sort((a, b) => b.d - a.d || b.c - a.c || a.r.localeCompare(b.r));
-  // 공식훈련 날 (수·토·일 3시간 안에 4명 이상): 보드의 개근상과 같은 계산
+  // 공식훈련 날 (team-config.js official: 수·토·일 3시간 안에 4명 이상): 보드의 개근상과 같은 계산
   const pres = A.badgesAt(endT(P)).present, s0 = dayKey(P[0]), e0 = dayKey(new Date(P[1] - 864e5));
   const off = [...pres.keys()].filter(k => k >= s0 && k <= e0).sort();
   const att = new Map(); off.forEach(k => pres.get(k).forEach(r => att.set(r, (att.get(r) || 0) + 1)));
@@ -215,8 +216,8 @@ function calHtml(w, keys, mark) {
   for (let d = 1; d <= last; d++) { const k = `${w.y}-${pad(w.m + 1)}-${pad(d)}`; h += `<div class="${keys.has(k) ? 'on' : ''}${mark && mark.has(k) ? ' of' : ''}">${d}</div>`; }
   return '<div class="cal">' + h + '</div>';
 }
-const coverHtml = (who, w, isTeam, cur) => card('cover', `<img src="../icons/logo-jump.webp" alt="">` +
-  `<div class="eb">대세 연구소 결산</div><div class="who${isTeam ? ' team' : ''}">${esc(who)}</div><h3>${perLong(w)} 결산${cur ? ' <small style="font-size:15px;color:#a6a6a6">(지금까지)</small>' : ''}</h3>` +
+const coverHtml = (who, w, isTeam, cur) => card('cover', (TEAM.logo ? `<img src="${esc(TEAM.url(TEAM.logo))}" alt="">` : '') +
+  `<div class="eb">${esc(TEAM.site)} 결산</div><div class="who${isTeam ? ' team' : ''}">${esc(who)}</div><h3>${perLong(w)} 결산${cur ? ' <small style="font-size:15px;color:#a6a6a6">(지금까지)</small>' : ''}</h3>` +
   `<p class="hint">옆으로 넘겨 보세요 →</p>`);
 
 function kidCards(K) {
@@ -256,7 +257,7 @@ function teamCards(T) {
   out.push(coverHtml('대세 팀', w, true, cur));
   if (!T.pAll.length) { out.push(card('', `<div class="eb">${perLong(w)}</div><h3>이번엔 팀 기록이 없어요</h3>`)); return out; }
   out.push(card('', `<div class="eb">팀 훈련한 날</div>${bigN(T.days.size, '일')}${vsTxt(T.days.size, T.qDays.size, '일', w)}` +
-    `<div class="grid2"><div class="st"><span>공식훈련</span>${N(T.off.length, '번')}<i style="color:#a6a6a6">수·토·일 4명 넘게</i></div><div class="st"><span>훈련한 선수</span>${N(T.riders.length, '명')}<i style="color:#a6a6a6">기록 ${T.pAll.length}번</i></div></div>` +
+    `<div class="grid2"><div class="st"><span>공식훈련</span>${N(T.off.length, '번')}<i style="color:#a6a6a6">${TEAM.officialLabel} ${TEAM.official.min}명 넘게</i></div><div class="st"><span>훈련한 선수</span>${N(T.riders.length, '명')}<i style="color:#a6a6a6">기록 ${T.pAll.length}번</i></div></div>` +
     calHtml(w, T.days, new Set(T.off)) + (w.m != null && T.off.length ? '<p class="sub">하늘색 테두리가 공식훈련 날이에요.</p>' : '')));
   const who = list => list.map(r => `<span${mine.has(r) ? ' style="color:#40d9ff"' : ''}>${esc(r)}</span>`).join(', ');
   out.push(card('', `<div class="eb">가장 열심히</div>` +
@@ -295,7 +296,7 @@ async function makeShot(X, isTeam) {
   const fit = (t, font, size, maxW) => { let s = size; do { g.font = font.replace('#', s + 'px'); if (g.measureText(t).width <= maxW) break; s -= 2; } while (s > 14); return s; };
   const grd = g.createLinearGradient(0, 0, 0, H); grd.addColorStop(0, '#1d1d1d'); grd.addColorStop(.6, '#050505'); g.fillStyle = grd; g.fillRect(0, 0, Wd, H);
   g.textBaseline = 'alphabetic';
-  g.fillStyle = '#a6a6a6'; g.font = `700 30px ${KR}`; g.fillText('대전BMX유소년팀 · 대세 연구소', P0, 92);
+  g.fillStyle = '#a6a6a6'; g.font = `700 30px ${KR}`; g.fillText([TEAM.name, TEAM.site].filter(Boolean).join(' · '), P0, 92);
   const title = isTeam ? '대세 팀' : X.r;
   g.fillStyle = '#ff3d9a'; fit(title, isTeam ? `400 # ${BH}` : `800 # ${NUM}`, isTeam ? 110 : 170, Wd - P0 * 2); g.fillText(title, P0, isTeam ? 220 : 240);
   g.fillStyle = '#f4f4f4'; g.font = `400 62px ${BH}`; g.fillText(`${perLong(X.w)} 결산${X.P[1] > new Date() ? ' (지금까지)' : ''}`, P0, isTeam ? 310 : 330);
@@ -336,10 +337,10 @@ async function makeShot(X, isTeam) {
     if (X.badges && X.badges.length && y < H - 260) { g.fillStyle = '#a6a6a6'; g.font = `700 30px ${KR}`; g.fillText('새로 받은 배지', P0, y); g.font = `64px ${KR}`; g.fillStyle = '#fff'; g.fillText(X.badges.slice(0, 10).map(B => B.e).join(' '), P0, y + 82); }
   }
   // 아래: 로고
-  const emb = await new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = '../icons/logo-jump.webp'; });
+  const emb = await new Promise(res => { const u = TEAM.url(TEAM.logo); if (!u) return res(null); const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = u; });   // 로고: team-config.js
   g.fillStyle = '#2a2a2a'; g.fillRect(P0, H - 150, Wd - P0 * 2, 2);
   const ex = emb ? P0 + 150 : P0; if (emb) g.drawImage(emb, P0, H - 126, 134, 76);
-  g.fillStyle = '#f4f4f4'; g.font = `400 36px ${BH}`; g.fillText('대세 연구소', ex, H - 74);
+  g.fillStyle = '#f4f4f4'; g.font = `400 36px ${BH}`; g.fillText(TEAM.site, ex, H - 74);
   g.fillStyle = '#7a7a7a'; g.font = `400 26px ${KR}`; g.textAlign = 'right'; g.fillText('대세 리포트 · 결산', Wd - P0, H - 76); g.textAlign = 'left';
   const blob = await new Promise(res => c.toBlob(res, 'image/png'));
   if (!blob) { D.toast('그림을 만들지 못했어요.'); return; }

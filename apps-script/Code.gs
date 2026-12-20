@@ -2,7 +2,7 @@
  * 대세 기록장 — 대전BMX유소년팀 훈련 기록을 모으는 구글 시트 스크립트
  *
  * 이 파일 전체를 구글 시트의 [확장 프로그램 > Apps Script]에 붙여 넣어요.
- * 아래 TEAM_CODE만 우리 팀 코드로 바꾸고 배포하면 끝이에요.
+ * 아래 '팀 설정' 칸만 우리 팀 것으로 바꾸고 배포하면 끝이에요. (사이트 쪽 팀 설정은 team-config.js)
  * 시트 탭(미터, 선수 …)과 제목 줄은 첫 기록이 들어올 때 저절로 만들어져요.
  *
  * - 기록 탭: 앱마다 한 탭 (예: "미터"). 한 줄 = 한 번 탄 기록.
@@ -21,8 +21,14 @@
  * - 처음 정한 두 글자 이니셜(HD 등)은 이 스크립트를 배포한 뒤 첫 연결 때 한 번 저절로 세 글자로 바뀌어요 (AUTO_RENAME).
  */
 
+// ==================== 팀 설정 (다른 팀용으로 만들 때는 여기만 바꿔요) ====================
 const TEAM_CODE = '여기에-팀코드';   // ← 팀원에게 알려 줄 코드로 바꾸세요 (예: daese2027)
-const ADMIN_CODE = '여기에-관리자코드'; // ← 정모님만 아는 지우기용 코드. 팀 코드와 다르게, 길게 정하세요.
+const ADMIN_CODE = '여기에-관리자코드'; // ← 관리자만 아는 지우기용 코드. 팀 코드와 다르게, 길게 정하세요.
+// 처음 연결 때 한 번 선수 탭에 넣는 명단 (이니셜만, 대회 결과에 있는 아이들). 그 뒤로는 관리자가 보드에서 넣고 빼요. 새 팀은 []
+const ROSTER = ['JHY', 'JWC', 'JWJ', 'LBR', 'LJI', 'PJY', 'PMS', 'PTS', 'SLC', 'SLH', 'YHD'];
+// 예전 두 글자 이니셜을 성까지 세 글자로 한 번에 바꾸는 표. 배포 후 첫 연결 때 한 번만 돌아요. 새 팀은 {}
+const AUTO_RENAME = { HD: 'YHD', JI: 'LJI', JY: 'PJY', MS: 'PMS', TS: 'PTS', WC: 'JWC', WJ: 'JWJ', BR: 'LBR', HY: 'JHY', IH: 'SLH', IC: 'SLC' };
+// ======================================================================================
 
 const RIDER_TAB = '선수';
 const FIXED = ['날짜시간', '이니셜', '기록ID'];
@@ -218,8 +224,7 @@ function dayCount_(app, rider) {
 }
 
 // ---------- 선수 명단 ----------
-// 우리 팀 아이들 (대회 결과에 있는 이니셜). 처음 연결 때 한 번 명단에 넣어요. 그 뒤로는 관리자가 보드에서 넣고 빼요
-const ROSTER = ['JHY', 'JWC', 'JWJ', 'LBR', 'LJI', 'PJY', 'PMS', 'PTS', 'SLC', 'SLH', 'YHD'];
+// 처음 명단(ROSTER)은 맨 위 '팀 설정'에 있어요
 const ROSTER_KEY = 'roster1';
 function seedRoster_() {
   const props = PropertiesService.getScriptProperties();
@@ -448,8 +453,7 @@ function alias_(rider) {
   return rider;
 }
 
-// 두 글자 이니셜을 성까지 세 글자로 한 번에 바꾸는 표. 배포 후 첫 연결 때 한 번만 돌아요.
-const AUTO_RENAME = { HD: 'YHD', JI: 'LJI', JY: 'PJY', MS: 'PMS', TS: 'PTS', WC: 'JWC', WJ: 'JWJ', BR: 'LBR', HY: 'JHY', IH: 'SLH', IC: 'SLC' };
+// 두 글자 → 세 글자 이니셜 표(AUTO_RENAME)는 맨 위 '팀 설정'에 있어요. 배포 후 첫 연결 때 한 번만 돌아요.
 const AUTO_RENAME_KEY = 'autoRename3';
 function autoRename_() {
   const props = PropertiesService.getScriptProperties();

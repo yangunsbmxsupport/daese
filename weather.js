@@ -8,13 +8,10 @@
   const box = document.getElementById('wx');
   if (!box || !window.fetch || !window.Promise) return;
 
-  // 경기장 위치 (날씨 예보 칸이 몇 km 단위라 대략이면 충분해요)
-  const VENUES = [
-    { id: 'dj', name: '대전', lat: 36.2930, lon: 127.3440 }, // 갑천누리길 펌프트랙 (서구 괴곡동)
-    { id: 'sj', name: '세종', lat: 36.5229, lon: 127.2677 }, // 원수산 MTB·BMX 공원
-    { id: 'gh', name: '강화', lat: 37.7400, lon: 126.4850 }, // 강화읍 아시아드 BMX 경기장 근처
-    { id: 'yy', name: '양양', lat: 38.0622, lon: 128.6558 }  // 양양 사이클 경기장
-  ];
+  // 경기장 위치는 team-config.js의 weather에 있어요 (날씨 예보 칸이 몇 km 단위라 대략이면 충분해요)
+  const VENUES = (window.Daese && Daese.team && Daese.team.weather) || [];
+  if (!VENUES.length) return;
+  const LINE_IDS = ['sj', 'gh', 'yy'];   // 라인 그리기 게임에 코스가 있는 경기장 (line/line.js)
   // 예보마다 새 이름을 먼저 쓰고, 안 되면 예전 이름으로 한 번 더 물어봐요
   const MODELS = [
     ['ecmwf_ifs', 'ecmwf_ifs025'],          // 유럽 ECMWF
@@ -333,7 +330,7 @@
   };
   chips.addEventListener('pointerdown', e => {
     const b = e.target.closest('button[data-v]'); held = false; holdEnd();
-    if (!b || b.dataset.v === 'dj') return;
+    if (!b || !LINE_IDS.includes(b.dataset.v)) return;
     hb = b; hx = e.clientX; hy = e.clientY;
     const t0 = performance.now();
     const fill = now => {
