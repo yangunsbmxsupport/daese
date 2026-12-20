@@ -2231,8 +2231,40 @@ function demoData() {
       laps.push([at.toISOString(), r, 'lap' + r + wk, s2[0], s2[1], Math.round(t.reduce((x, y) => x + y, 0) / n * 100) / 100, n, Math.round(t.reduce((x, y) => x + y, 0) * 100) / 100, t.map(x => x.toFixed(2)).join(' '), '손으로']);
     }
   });
+  // 나머지 도구도 예시 기록 하나씩 (둘러볼 때 모든 탭이 보이게). 주마다 조금씩 좋아져요
+  const day = (wk, h) => new Date(sat.getTime() - (7 - wk) * 7 * 864e5 + h * 3600e3);
+  const r2 = x => Math.round(x * 100) / 100, r1 = x => Math.round(x * 10) / 10;
+  const sheet = (name, cols, make, weeks = 8, skip = 0.2) => {
+    const out = [];
+    Object.entries(riders).forEach(([r, f]) => {
+      for (let wk = 0; wk < weeks; wk++) {
+        if (rnd() < skip) continue;
+        const v = make(f, wk, r);
+        out.push([day(wk, 1 + rnd() * 4).toISOString(), r, name + r + wk].concat(cols.map(k => v[k] == null ? '' : v[k])));
+      }
+    });
+    return { name, headers: ['날짜시간', '이니셜', '기록ID'].concat(cols), rows: out };
+  };
+  const hill = sheet('힐타임', ['힐 타임(초)', '측정'], (f, wk) => ({ '힐 타임(초)': r2(2.6 / f - wk * 0.03 + rnd() * 0.25), '측정': '삐 출발 · 240fps ±0.01초' }));
+  const gate = sheet('게이트', ['반응 시간(초)', '측정'], (f, wk) => ({ '반응 시간(초)': r2(0.42 / f - wk * 0.01 + rnd() * 0.08), '측정': '기기 신호 · 카메라 240fps ±0.01초' }));
+  const WT = [['제자리 멀리뛰기(cm)', 150, 4], ['점프 스쿼트(회)', 30, 1.5], ['푸시업(회)', 18, 1.2], ['플랭크(초)', 60, 5], ['윗몸일으키기(회)', 28, 1.5], ['벽 앉기(초)', 70, 5], ['1분 버피(회)', 16, 0.6]];
+  const weight = sheet('웨이트', WT.map(x => x[0]), (f, wk) => {
+    const o = {}; WT.forEach(([k, b, g]) => { if (rnd() < 0.8) o[k] = Math.round(b * f + g * wk + rnd() * b * 0.12); }); return o;
+  }, 6, 0.3);
+  const VERD = ['주로 아래로 밀 때만 힘이 들어가요 (12시→3시→6시)', '아래로 밀 때 힘이 몰리고, 12시·6시에서 힘이 빠져요', '거의 고르게 돌지만, 12시·6시에서 조금 느려져요', '한 바퀴 내내 비교적 고르게 돌아요'];
+  const form = sheet('폼', META['폼'].cols.concat(['힘 지도']), (f, wk) => {
+    const even = Math.min(96, Math.round(60 + 12 * f + wk * 3 + rnd() * 5)), amp = Math.max(1.5, 9 * (1 - even / 100) * 2.2);
+    const ring = Array.from({ length: 24 }, (_, k) => Math.max(-9, Math.min(9, Math.round(-amp * Math.cos(2 * k * Math.PI / 12) + (rnd() - 0.5))))).join(',');
+    return { '360도 힘 고르기(%)': even, '힘 빠지는 곳': '12시·6시', '판정': VERD[Math.min(3, Math.floor((even - 60) / 10))] || VERD[0], '케이던스(rpm)': Math.round(85 + 10 * f + rnd() * 10),
+      '믿을 만한 정도(%)': Math.round(75 + rnd() * 20), '분석 바퀴': r1(6 + rnd() * 4), '크랭크/다리(%)': r1(21 + rnd() * 2), '크랭크 길이(mm)': 155, '맞는 크랭크(mm)': '145~155', '측정': '240fps ×1 · 보통', '힘 지도': 'r;w0;' + ring };
+  }, 4, 0.35);
+  const TV = D.team.trackVenues, TB = TV.map((_, i) => 36 + i * 3);
+  const track = sheet('BMX 트랙', META['BMX 트랙'].cols, (f, wk) => {
+    const i = Math.floor(rnd() * Math.min(2, TV.length)), o = { '출발': ['삐 소리', '쾅 소리', '손'][Math.floor(rnd() * 3)], '측정': '두 폰 · ±0.03초' };
+    o[TV[i] + ' 기록(초)'] = r2(TB[i] / f - wk * 0.25 + rnd() * 1.5); return o;
+  }, 4, 0.3);
   return [{ name: '미터', headers: ['날짜시간', '이니셜', '기록ID', '탄 시간(분)', '평균 케이던스(rpm)', '최대 케이던스(rpm)', '평균 파워(W)', '최대 파워(W)', '최고 속도(km/h)', '거리(km)', '에너지(kJ)', '파워 방식'], rows },
-    { name: '랩타임', headers: ['날짜시간', '이니셜', '기록ID', '가장 빠른 랩(초)', '두 번째 랩(초)', '평균 랩(초)', '랩 수(바퀴)', '총 시간(초)', '랩 기록', '측정'], rows: laps }];
+    { name: '랩타임', headers: ['날짜시간', '이니셜', '기록ID', '가장 빠른 랩(초)', '두 번째 랩(초)', '평균 랩(초)', '랩 수(바퀴)', '총 시간(초)', '랩 기록', '측정'], rows: laps }, hill, gate, weight, form, track];
 }
 
 {
