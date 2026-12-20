@@ -27,7 +27,7 @@
   }
   const PICS = [
     { name: '첫 화면', hue: 330, draw(g) {
-      t(g, '대전BMX유소년팀 훈련 연구소', 300, 128, `700 24px ${TXT}`, '#bbb');
+      t(g, (window.Daese && Daese.team && Daese.team.subtitle) || '', 300, 128, `700 24px ${TXT}`, '#bbb');
       const L = ['페달', '스타트힐', '게이트', '랩타임', '자세', '웨이트'], C = [YL, GR, CY, '#ff8a3d', '#b884ff', '#ff5c5c'];
       L.forEach((s, i) => { const x = 40 + (i % 3) * 180, y = 168 + ((i / 3) | 0) * 160; rr(g, x, y, 160, 140, 18); g.fillStyle = '#1c1c1c'; g.fill(); rr(g, x + 48, y + 16, 64, 64, 16); g.fillStyle = C[i]; g.fill(); t(g, s, x + 80, y + 108, `400 28px ${HAN}`, '#f4f4f4'); });
       rr(g, 40, 500, 520, 76, 20); g.fillStyle = '#3a0f24'; g.fill(); g.strokeStyle = PK; g.lineWidth = 4; g.stroke(); t(g, '훈련 기록 ›', 300, 538, `400 34px ${HAN}`, PK);

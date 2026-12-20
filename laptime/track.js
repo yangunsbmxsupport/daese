@@ -10,7 +10,7 @@
 (() => {
 'use strict';
 const APP_T = 'BMX 트랙';
-const VEN = ['대전', '세종', '강화', '양양', '기타'];
+const VEN = DS.team.trackVenues;   // 경기장 이름은 team-config.js의 trackVenues
 const KEY = v => `${v} 기록(초)`;
 const K_T = 'daese_track', K_TR = 'daese_track_runs', K_TS = 'daese_track_starts';
 const TD = { role: '', room: 1, venue: '', kind: 'beep', voice: 'en', thr: -45, dist: 0, minRun: 8 };

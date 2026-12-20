@@ -76,8 +76,8 @@ td.slow{color:var(--acc);font-weight:700}
   const wait = t => new Promise(ok => setTimeout(ok, t));
 
   async function api() {
-    const t = await (await fetch('../daese.js', { cache: 'no-cache' })).text();
-    const m = t.match(/const API = '([^']+)'/);
+    const t = await (await fetch('../team-config.js', { cache: 'no-cache' })).text();   // 기록장 주소는 팀 설정 파일에 있어요
+    const m = t.match(/\bapi:\s*'([^']+)'/);
     return m ? m[1] : '';
   }
   async function call(API, params) {

@@ -146,14 +146,27 @@ a.rc:hover,a.rc:focus-visible{border-color:var(--acc);outline:none}
  </section>
  <section class="wx" id="wx" aria-label="이번 주 트랙 날씨" hidden></section>
  <footer class="foot">
-  <p>Copyright &copy; 2026 DAESE · 대전BMX유소년팀 훈련 연구소.<br>All rights reserved.</p>
+  <p>Copyright &copy; 2026 <span id="teamCopy">DAESE · 대전BMX유소년팀 훈련 연구소</span>.<br>All rights reserved.</p>
   <p>Unauthorized copying, reproduction or distribution<br>of any part of this site is prohibited.</p>
  </footer>
 </main>
-<script src="daese.js?v=60"></script>
-<script>try { localStorage.removeItem('daese_vote'); localStorage.removeItem('daese_dev'); } catch (e) {}</script>
-<script src="weather.js?v=12" defer></script>
-<script src="fun/hidden.js?v=19" defer></script>
+<script src="team-config.js?v=1"></script>
+<script src="daese.js?v=61"></script>
+<script>try { localStorage.removeItem('daese_vote'); localStorage.removeItem('daese_dev'); } catch (e) {}
+// 팀 이름·로고·저작권 줄은 team-config.js 값으로 채워요 (위 글자는 같은 값이라 우리 화면은 그대로예요)
+{
+  const T = Daese.team, h = document.querySelector('h1'), logo = h.querySelector('img'), sub = document.querySelector('.sub');
+  if (h.firstChild && h.firstChild.nodeType === 3 && h.firstChild.nodeValue !== T.site) h.firstChild.nodeValue = T.site;
+  if (T.logo) { const u = T.url(T.logo); if (logo.src !== new URL(u, location.href).href) logo.src = u; logo.alt = T.logoAlt; }
+  else logo.hidden = true;   // 로고를 비워 두면 로고 자리가 안 보여요
+  if (sub.textContent !== T.subtitle) sub.textContent = T.subtitle;
+  sub.hidden = !T.subtitle;
+  const c = document.getElementById('teamCopy'); if (c.textContent !== T.copyright) c.textContent = T.copyright;
+  const want = T.site + (T.subtitle ? ' · ' + T.subtitle : ''); if (T.site && document.title !== want) document.title = want;
+}
+</script>
+<script src="weather.js?v=13" defer></script>
+<script src="fun/hidden.js?v=20" defer></script>
 <script>
 // 숨은 재미: 제목 옆 팀 로고를 빠르게 5번 누르면 자전거가 윌리하며 화면을 지나가요 (10번째엔 뒤로 달려요)
 {
@@ -308,12 +321,13 @@ function crash(done) {
     // 반짝이는 별
     const stars = Array.from({ length: 60 }, () => `<i style="position:absolute;left:${Math.random() * 100}%;top:${Math.random() * 100}%;width:2px;height:2px;border-radius:50%;background:#fff;opacity:${(0.2 + Math.random() * 0.6).toFixed(2)};animation:crTw ${(1 + Math.random() * 2).toFixed(1)}s ease-in-out infinite alternate"></i>`).join('');
     const L = (role, name, big) => `<p style="margin:0 0 38px">${role ? `<span style="display:block;color:#ff3d9a;font-size:13px;letter-spacing:3px;margin-bottom:4px">${role}</span>` : ''}<b style="font:400 ${big || 26}px 'Black Han Sans',sans-serif;${big ? 'color:#ffd23f;text-shadow:0 0 24px rgba(255,210,63,.7)' : ''}">${name}</b></p>`;
+    const T = Daese.team;
     const lines = [
-      L('', '대세 연구소', 48), L('', '대전BMX유소년팀 훈련 연구소'),
-      L('총괄 기획 · 훈련 대장', '양꼬치님 🍢'), L('코칭', '김코치님'), L('만든 이', '양꼬치님 & AI 도우미 🤖'),
-      L('주연', '대전BMX유소년팀 선수 모두 🚲'), L('응원단', '엄마 아빠들 📣'),
+      L('', T.site, 48), T.subtitle ? L('', T.subtitle) : '',
+      L('총괄 기획 · 훈련 대장', T.leader + (T.leaderIcon ? ' ' + T.leaderIcon : '')), T.coach ? L('코칭', T.coach) : '', L('만든 이', T.leader + ' & AI 도우미 🤖'),
+      L('주연', (T.name ? T.name + ' ' : '') + '선수 모두 🚲'), L('응원단', '엄마 아빠들 📣'),
       L('특별 출연', '평로라 · 언덕 · 출발 게이트'), L('우정 출연', '포도송이 🍇 · 배지 🏅 · 폭죽 🎆'),
-      L('제작 협찬', '땀 한 바가지 💦'), L('촬영 장소', '대전 · 세종 BMX 트랙'),
+      L('제작 협찬', '땀 한 바가지 💦'), T.place ? L('촬영 장소', T.place) : '',
       L('', '다음 신기록의 주인공은 바로 너!', 30), L('', 'THE END', 40)
     ].join('');
     box.innerHTML = `<style>@keyframes crTw{to{opacity:.05}}</style>${stars}<div style="position:absolute;top:100%;width:100%;text-align:center;color:#f4f4f4;font:16px/1.5 'Noto Sans KR',sans-serif">${lines}</div>`;
@@ -325,7 +339,7 @@ function crash(done) {
     // 쿠키 영상: 크레딧이 끝나면 양꼬치님 한마디
     a.onfinish = () => {
       box.innerHTML = `<div style="position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:#fff;font:400 28px/1.5 'Black Han Sans',sans-serif;padding:20px">
-        <div><div style="font-size:64px">🍢</div>양꼬치님: "오늘 훈련 끝!"<br><span style="color:#ff3d9a">…이 아니라 한 바퀴 더! 🚲💨</span></div></div>`;
+        <div><div style="font-size:64px">${T.leaderIcon || '🚲'}</div>${T.leader}: "오늘 훈련 끝!"<br><span style="color:#ff3d9a">…이 아니라 한 바퀴 더! 🚲💨</span></div></div>`;
       setTimeout(close, 3500);
     };
     Daese.egg('credits');
@@ -392,7 +406,8 @@ hold(document.getElementById('bTrain'), 700, () => {
   ['pointerup', 'pointercancel', 'pointerleave'].forEach(n => sub.addEventListener(n, up));
   function eagles() {
     busy = true;
-    const img = new Image(); img.src = 'icons/eagle.webp'; img.alt = '';
+    if (!Daese.team.eagle) { busy = false; reset(); return; }   // 팀 설정에 독수리 그림이 없으면 쉬어요
+    const img = new Image(); img.src = Daese.team.url(Daese.team.eagle); img.alt = '';
     const go = () => { try { show(img); } catch (e) { busy = false; reset(); } };
     (img.decode ? img.decode() : Promise.resolve()).then(go, () => { busy = false; reset(); });
   }

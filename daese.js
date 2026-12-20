@@ -3,8 +3,33 @@
  * 이니셜과 팀 코드는 기기마다 한 번만 고르면 모든 대세 페이지에 똑같이 적용돼요.
  */
 (function () {
-  // ▼ 구글 시트에서 [배포] 후 받은 웹 앱 주소 (https://script.google.com/macros/s/…/exec)
-  const API = 'https://script.google.com/macros/s/AKfycbxF9KP80PyLSl6dAAreB_DLxTww6Ii69cRc0ONbJqyuuAfegeVQ815-H5767rNiuWK6Dg/exec';
+  // ▼ 팀 설정 (팀 이름·로고·기록장 주소·어른 명단·경기장…)은 team-config.js 한 곳에 있어요. 여기서는 빈 칸만 채워요
+  const TEAM = (() => {
+    const t = Object.assign({}, window.DAESE_TEAM || {});
+    const arr = (v, d) => Array.isArray(v) ? v.slice() : d;
+    const str = (v, d) => typeof v === 'string' ? v : d;
+    const o = t.official || {};
+    const T = {
+      name: str(t.name, ''), site: str(t.site, '대세 연구소'), subtitle: str(t.subtitle, ''), copyright: str(t.copyright, 'DAESE'),
+      logo: str(t.logo, ''), logoAlt: str(t.logoAlt, '팀 로고'), eagle: str(t.eagle, ''),
+      api: str(t.api, ''), leader: str(t.leader, '') || '관리자님', leaderIcon: str(t.leaderIcon, ''), coach: str(t.coach, ''),
+      adults: arr(t.adults, []).map(r => String(r).toUpperCase()),
+      trackVenues: arr(t.trackVenues, []).filter(Boolean), raceVenues: arr(t.raceVenues, []).filter(Boolean),
+      weather: arr(t.weather, []).filter(v => v && v.id && v.name && isFinite(v.lat) && isFinite(v.lon)), place: str(t.place, ''),
+      official: { days: arr(o.days, [0, 3, 6]), min: +o.min > 0 ? +o.min : 4, hours: +o.hours > 0 ? +o.hours : 3 },
+      birthday: /^\d{2}-\d{2}$/.test(t.birthday || '') ? t.birthday : '', birthYear: +t.birthYear || 0
+    };
+    if (!T.trackVenues.length) T.trackVenues = ['기타'];
+    // 공식훈련 요일 글자 (월요일부터: 수·토·일)
+    T.officialLabel = T.official.days.slice().sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7)).map(d => '일월화수목금토'[d]).join('·');
+    // 페이지 맨 위 상대 주소 (../ 같은): 로고 그림을 어느 페이지에서나 같은 이름으로 써요
+    const me = document.currentScript && document.currentScript.src || '';
+    T.root = me ? me.replace(/daese\.js(\?.*)?$/, '') : '';
+    T.url = f => f ? (/^(https?:|data:|\/)/.test(f) ? f : T.root + f) : '';
+    return T;
+  })();
+  // ▼ 구글 시트에서 [배포] 후 받은 웹 앱 주소 (team-config.js의 api)
+  const API = TEAM.api;
 
   const K_RIDER = 'daese_rider', K_CODE = 'daese_code', K_ADMIN = 'daese_admin', K_KIDS = 'daese_kids';
   const KIDS_MAX = 6;
@@ -34,7 +59,7 @@
     admin: '관리자 코드가 맞지 않아요.',
     adminSetup: '기록장 스크립트에 관리자 코드가 아직 안 들어갔어요.',
     adminSame: '관리자 코드가 팀 코드와 같아요. 기록장 스크립트에서 다르게 바꿔 주세요.',
-    rider: '명단에 없는 이니셜이라 저장하지 않았어요. 양꼬치님께 이니셜을 넣어 달라고 말해 주세요.',
+    rider: `명단에 없는 이니셜이라 저장하지 않았어요. ${TEAM.leader}께 이니셜을 넣어 달라고 말해 주세요.`,
     limit: '숫자가 너무 크거나 작아서 저장하지 않았어요. 다시 확인해 주세요.',
     many: '오늘은 이 도구에 기록을 너무 많이 저장했어요. 내일 다시 해 주세요.'
   };
@@ -224,8 +249,8 @@
   const profAll = () => { try { const m = JSON.parse(get(K_PROF) || '{}'); return m && typeof m === 'object' ? m : {}; } catch (e) { return {}; } };
   const prof = r => (r && profAll()[r]) || {};
   // 같이 타는 어른들: 순위에는 그대로 나오고, 배지·포도송이·공식훈련 인원에서는 빠져요 (아이들 배지를 어른이 가져가지 않게)
-  // 기본 명단은 여기, 관리 모드에서 아이정보 '어른' 칸(Y/N)으로 바꿀 수 있어요. 이니셜만 써요
-  const ADULTS = ['YJM', 'SDJ', 'JYH', 'LJY', 'KKY'];
+  // 기본 명단은 team-config.js의 adults, 관리 모드에서 아이정보 '어른' 칸(Y/N)으로 바꿀 수 있어요. 이니셜만 써요
+  const ADULTS = TEAM.adults;
   const isAdult = r => { if (!r) return false; const a = prof(r).ad; return a === 'Y' ? true : a === 'N' ? false : ADULTS.includes(r); };
   /** 아이 정보 바꾸기. 이 폰에 넣고 기록장 아이정보 탭에도 보내요 (신호가 없으면 보관했다가 보내요) */
   function setProf(r, patch, local) {
@@ -588,7 +613,7 @@
     halloween: { greet: '🎃 해피 할로윈! 트릭 오어 트릿!', fx: 'float', g: ['🎃', '🦇', '👻', '🦇'] },
     pepero: { greet: '빼빼로데이! 오늘은 1이 네 개 (11.11)', fx: 'pepero', g: [] },
     christmas: { greet: '🎄 메리 크리스마스!', fx: 'snow', g: ['🎄', '🎅', '⛄'] },
-    daese: { greet: '🎂 오늘은 대세 생일이에요! 2026년 12월 14일에 태어났어요', fx: 'rise', g: ['🎂', '🎉', '🚲', '🎈'] },
+    daese: { greet: TEAM.birthday ? `🎂 오늘은 대세 생일이에요! ${TEAM.birthYear ? TEAM.birthYear + '년 ' : ''}${+TEAM.birthday.slice(0, 2)}월 ${+TEAM.birthday.slice(3)}일에 태어났어요` : '🎂 오늘은 대세 생일이에요!', fx: 'rise', g: ['🎂', '🎉', '🚲', '🎈'] },
     yearend: { greet: '🎆 올 한 해 정말 수고했어요! 내년엔 더 빠르게', fx: 'rise', g: ['🎆', '✨'] },
   };
   function festOf(d, plain) {
@@ -600,7 +625,7 @@
     const L = LUNAR[d.getFullYear()] || [];
     if (near(L[0])) return 'seollal';
     if (near(L[1])) return 'chuseok';
-    return ({ '01-01': 'newyear', '02-14': 'valentine', '03-01': 'samil', '03-14': 'whiteday', '04-01': 'fools', '05-05': 'children', '08-15': 'liberation', '10-09': 'hangul', '11-11': 'pepero', '12-14': 'daese', '12-31': 'yearend' })[md]
+    return ({ '01-01': 'newyear', '02-14': 'valentine', '03-01': 'samil', '03-14': 'whiteday', '04-01': 'fools', '05-05': 'children', '08-15': 'liberation', '10-09': 'hangul', '11-11': 'pepero', [TEAM.birthday || 'x']: 'daese', '12-31': 'yearend' })[md]
       || (m === 10 && day >= 25 ? 'halloween' : m === 12 && day >= 20 && day <= 25 ? 'christmas' : '');
   }
   const festId = festOf(new Date());
@@ -1123,6 +1148,8 @@
 
   const D = {
     configured: !!API,
+    /** 팀 설정 (team-config.js, 빈 칸은 채워 둔 값). team.url('icons/x.webp') → 이 페이지에서 쓰는 주소 */
+    team: TEAM,
     rider: () => get(K_RIDER),
     code: () => get(K_CODE),
     setRider: r => set(K_RIDER, r),
@@ -1549,7 +1576,7 @@ header:not(.hd) h1{cursor:pointer}
       let roster = null;
       function drawChips(list) {
         roster = list;
-        if (!list.length) { chips.innerHTML = '<p>아직 명단이 없어요. 양꼬치님이 보드 관리 모드에서 이니셜을 넣으면 나와요.</p>'; return; }
+        if (!list.length) { chips.innerHTML = `<p>아직 명단이 없어요. ${esc(TEAM.leader)}이 보드 관리 모드에서 이니셜을 넣으면 나와요.</p>`; return; }
         chips.innerHTML = list.map(r => `<button type="button" data-r="${esc(r)}" aria-pressed="${r === chosen}">${esc(r)}</button>`).join('');
       }
       chips.addEventListener('click', e => {
@@ -1602,7 +1629,7 @@ header:not(.hd) h1{cursor:pointer}
         if (!RIDER_RE.test(r)) { err.textContent = '이니셜을 고르거나 써 주세요.'; newIn.focus(); return; }
         if (typed && API && !(roster && roster.includes(typed))) {
           // 명단에 없는 새 이니셜은 관리자 폰에서만 넣어요 (아이들이 아무 이니셜이나 만들지 못하게)
-          if (!adminGet()) { err.textContent = roster ? '명단에 없는 이니셜이에요. 위에서 고르거나, 새 아이는 양꼬치님께 넣어 달라고 해 주세요.' : '명단을 받지 못했어요. 인터넷을 확인하고 다시 해 주세요.'; newIn.focus(); return; }
+          if (!adminGet()) { err.textContent = roster ? `명단에 없는 이니셜이에요. 위에서 고르거나, 새 아이는 ${TEAM.leader}께 넣어 달라고 해 주세요.` : '명단을 받지 못했어요. 인터넷을 확인하고 다시 해 주세요.'; newIn.focus(); return; }
           $('dsOk').disabled = true;
           const grown = await askAdult(r);
           if (grown == null) { $('dsOk').disabled = false; return; }
