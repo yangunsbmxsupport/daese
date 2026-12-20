@@ -35,6 +35,20 @@
 
 ## 3. 우리 팀 것 지우기·바꾸기
 
+**빠른 길: 만들기 도구** — 아래 3번 일을 거의 다 대신 해요.
+
+```
+node tools/make-team-site.js <새 팀 team-config.js> <새 팀 그림 폴더> <만들 폴더>
+```
+
+- 새 팀 `team-config.js`에 `brand`(짧은 이름, 예: `'RAW FLOW'`)를 넣으면 화면의 '대세' 글자가 그 이름으로 바뀌어요.
+- `theme: 'light'`를 넣으면 흰 바탕 사이트가 돼요 (핑크 강조 → 검정, 글자·칸 색 반전). 빼면 대세처럼 검은 바탕.
+- 그림 폴더에는 `app-180.png`, `app-192.png`, `app-512.png`, `dmark-64.png`, `dmark-96.webp`, 로고 파일(`logo`에 적은 이름)을 넣어요.
+- 대회 결과·예전 랩·기록장 명단(`ROSTER`, `AUTO_RENAME`)을 비우고, 예시 이니셜도 바꿔요.
+- 대세를 고친 뒤 새 팀에도 넣으려면: 새 팀 저장소의 `team-config.js`를 입력으로 다시 돌려서 나온 폴더를 새 팀 저장소에 덮어써요.
+
+도구 없이 손으로 할 때는 아래를 봐요.
+
 `team-config.js`로 못 옮긴 것들이에요. 그림과 기록 파일이라 직접 바꿔요.
 
 - **그림**: `icons/logo-jump.webp`(로고), `icons/eagle.webp`, `icons/dmark-64.png`·`icons/dmark-96.webp`(탭 아이콘), `icons/app-180/192/512.png`·`icons/app.svg`(폰 홈 화면 아이콘). 로고를 비울 거면 `logo: ''`만 해도 돼요.

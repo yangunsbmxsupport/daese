@@ -1,0 +1,158 @@
+#!/usr/bin/env node
+/* 다른 팀용 사이트 만들기 (대세 코드 → 새 팀 폴더)
+ *
+ *   node tools/make-team-site.js <새 팀 team-config.js> <새 팀 그림 폴더> <만들 폴더>
+ *
+ * 하는 일
+ *  1. 이 저장소 파일을 <만들 폴더>로 복사해요 (.git, tools 빼고)
+ *  2. team-config.js를 새 팀 것으로 바꾸고, 그림 폴더의 그림(app-180/192/512.png, dmark-64.png, dmark-96.webp,
+ *     로고)을 icons/에 넣어요. 우리 팀 로고·독수리 그림은 지워요
+ *  3. 우리 팀 기록(대회 결과, 예전 랩)과 기록장 명단을 비워요
+ *  4. 화면 글자의 '대세', 팀 이름을 새 팀 것(brand, site, name …)으로 바꿔요
+ *  5. theme: 'light'이면 모든 색을 흰 바탕용으로 바꿔요 (핑크 강조 → 검정)
+ *
+ * 대세를 고친 뒤 새 팀 사이트에도 넣고 싶으면, 이 스크립트를 다시 돌려서 나온 폴더를 새 팀 저장소에 덮어쓰면 돼요.
+ * (새 팀 저장소의 team-config.js 'api'는 그쪽 기록장 주소라서, 덮어쓰기 전에 그 파일을 이 스크립트 입력으로 쓰세요)
+ */
+'use strict';
+const fs = require('fs'), path = require('path'), vm = require('vm');
+
+const [cfgPath, assetDir, out] = process.argv.slice(2);
+if (!cfgPath || !assetDir || !out) { console.error('쓰는 법: node tools/make-team-site.js <team-config.js> <그림 폴더> <만들 폴더>'); process.exit(1); }
+const ROOT = path.resolve(__dirname, '..');
+const cfgSrc = fs.readFileSync(cfgPath, 'utf8');
+const box = { window: {} }; vm.runInNewContext(cfgSrc, box);
+const T = box.window.DAESE_TEAM || {};
+const BRAND = T.brand || T.site || '';
+if (!BRAND) { console.error('team-config.js에 brand(짧은 이름)나 site가 있어야 해요'); process.exit(1); }
+
+// ---------- 1. 복사 ----------
+const SKIP = new Set(['.git', 'tools', 'node_modules']);
+fs.rmSync(out, { recursive: true, force: true });
+(function copy(src, dst) {
+  fs.mkdirSync(dst, { recursive: true });
+  for (const f of fs.readdirSync(src)) {
+    if (SKIP.has(f)) continue;
+    const s = path.join(src, f), d = path.join(dst, f);
+    if (fs.statSync(s).isDirectory()) copy(s, d); else fs.copyFileSync(s, d);
+  }
+})(ROOT, out);
+const P = f => path.join(out, f);
+
+// ---------- 2. 설정·그림 ----------
+fs.writeFileSync(P('team-config.js'), cfgSrc);
+for (const f of ['logo-jump.webp', 'eagle.webp']) fs.rmSync(P('icons/' + f), { force: true });
+for (const f of fs.readdirSync(assetDir)) fs.copyFileSync(path.join(assetDir, f), P('icons/' + f));
+
+// ---------- 3. 우리 팀 기록·명단 비우기 ----------
+for (const f of ['board/races.json', 'board/past-laps.json']) {
+  const j = JSON.parse(fs.readFileSync(P(f), 'utf8')); j.rows = []; j.updated = '';
+  fs.writeFileSync(P(f), JSON.stringify(j, null, 1) + '\n');
+}
+let gs = fs.readFileSync(P('apps-script/Code.gs'), 'utf8');
+gs = gs.replace(/^const ROSTER = \[[^\]]*\];/m, 'const ROSTER = [];')
+       .replace(/^const AUTO_RENAME = \{[^}]*\};/m, 'const AUTO_RENAME = {};');
+fs.writeFileSync(P('apps-script/Code.gs'), gs);
+
+// ---------- 4·5. 글자와 색 ----------
+const TEXT_EXT = /\.(html|js|gs|svg|webmanifest|md|json)$|^LICENSE$/;
+const files = [];
+(function walk(d) { for (const f of fs.readdirSync(d)) { const p = path.join(d, f); if (fs.statSync(p).isDirectory()) walk(p); else if (TEXT_EXT.test(f)) files.push(p); } })(out);
+
+const subtitle = T.subtitle || T.name || '';
+const swaps = [
+  ['DAESE · 대전BMX유소년팀 훈련 연구소', T.copyright || BRAND],
+  ['대전·세종 = 대세!', BRAND + ' = 같이 달리는 팀!'],
+  ['대전 독수리!', BRAND + ' 독수리!'],
+  ['대전BMX유소년팀 훈련 연구소', subtitle],
+  ['대전 BMX 레이싱 팀 로고', T.logoAlt || BRAND],
+  ['대전BMX유소년팀', T.name || BRAND],
+  ['대세 연구소', T.site || BRAND],
+  ['대세', BRAND],
+  ['icons/logo-jump.webp', T.logo || 'icons/x.webp'],
+];
+
+// 페이지에 있는 id (#cad 같은 선택자를 색으로 잘못 바꾸지 않게)
+const ids = new Set();
+for (const f of files) for (const m of fs.readFileSync(f, 'utf8').matchAll(/\bid="([\w-]+)"/g)) ids.add(m[1].toLowerCase());
+
+// ---- 흰 바탕 색 바꾸기 ----
+function hsl(r, g, b) {
+  r /= 255; g /= 255; b /= 255;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2; let h = 0, s = 0;
+  if (mx !== mn) {
+    const d = mx - mn; s = l > .5 ? d / (2 - mx - mn) : d / (mx + mn);
+    h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h *= 60;
+  }
+  return [h, s, l];
+}
+function rgb(h, s, l) {
+  const k = n => (n + h / 30) % 12, a = s * Math.min(l, 1 - l);
+  const f = n => l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1));
+  return [f(0), f(8), f(4)].map(v => Math.round(v * 255));
+}
+// 어두운 색 ↔ 밝은 색을 뒤집고, 핑크(강조색)는 검정으로
+function light(r, g, b) {
+  let [h, s, l] = hsl(r, g, b);
+  const pink = s > .45 && h >= 305 && h <= 348;
+  if (pink) {
+    if (l >= .5) return rgb(0, 0, Math.max(.06, (1 - l) * .25));   // 밝은 핑크 글자·막대 → 검정
+    return rgb(0, 0, Math.min(.96, 1 - l * .45));                   // 어두운 핑크 바탕 → 옅은 회색
+  }
+  if (s < .15) {                                                    // 회색 계열: 밝기만 뒤집기
+    const L = l < .12 ? 1 - l * .55 : 1 - l;                        // 아주 어두운 칸 바탕은 조금 더 밝게
+    return rgb(0, 0, Math.max(0, Math.min(1, L)));
+  }
+  let L = 1 - l;                                                    // 색이 있는 것: 색은 두고 밝기 뒤집기
+  if (l >= .45) L = Math.min(L, .42);                               // 밝은 색 글자 → 흰 바탕에서 읽히게 진하게
+  if (h >= 40 && h <= 70 && l >= .45) L = Math.min(L, .36);         // 노랑은 더 진하게
+  return rgb(h, s, Math.max(.2, Math.min(.97, L)));
+}
+const hex2 = n => n.toString(16).padStart(2, '0');
+function mapHex(m) {
+  let x = m.slice(1).toLowerCase();
+  if ((x.length === 3 || x.length === 4) && ids.has(x)) return m;          // 선택자
+  if (x.length === 3 || x.length === 4) x = [...x].map(c => c + c).join('');
+  const [r, g, b] = [0, 2, 4].map(i => parseInt(x.slice(i, i + 2), 16));
+  const a = x.length === 8 ? x.slice(6) : '';
+  const [R, G, B] = light(r, g, b);
+  return '#' + hex2(R) + hex2(G) + hex2(B) + a;
+}
+function themeColors(s) {
+  s = s.replace(/color-scheme:\s*dark/g, 'color-scheme:light');
+  s = s.replace(/#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})(?![\w-])/g, (m, i, all) => {
+    const prev = all[i - 1] || '';
+    if (/[\w&]/.test(prev)) return m;                                        // URL 조각, &#… 같은 것
+    if (all.slice(Math.max(0, i - 4), i) === 'PR ' || /\(#$/.test(all.slice(i - 1, i + 1))) return m;
+    return mapHex(m);
+  });
+  s = s.replace(/rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*(,[^()]*(?:\([^()]*\)[^()]*)*)?\)/g, (m, r, g, b, a) => {
+    const [R, G, B] = light(+r, +g, +b);
+    return (a ? 'rgba(' : 'rgb(') + R + ',' + G + ',' + B + (a || '') + ')';
+  });
+  return s;
+}
+
+for (const f of files) {
+  let s = fs.readFileSync(f, 'utf8'); const o = s;
+  const rel = path.relative(out, f);
+  if (rel !== 'team-config.js') {
+    for (const [a, b] of swaps) s = s.split(a).join(b);
+    if (!rel.startsWith('apps-script')) s = s.replace(/\bYHD\b/g, 'HGD');
+    // 검색용 설명(대세 화면을 자세히 적은 글)은 새 팀에 맞지 않아서 제목 한 줄로 바꿔요
+    if (/\.html$/.test(f)) {
+      const t = (s.match(/<title>([^<]*)<\/title>/) || [])[1] || BRAND;
+      s = s.replace(/<meta name="claude:search" content="[^"]*">/, `<meta name="claude:search" content="${t}: ${T.site || BRAND} BMX 훈련 도구 페이지예요.">`);
+    }
+  }
+  if (T.theme === 'light' && /\.(html|js|svg|webmanifest)$/.test(f) && rel !== 'team-config.js' && !rel.startsWith('apps-script')) {
+    s = themeColors(s);
+    // 흰 바탕에서 눈송이가 검은 점이 되지 않게 옅은 하늘빛으로
+    if (rel === 'daese.js') s = s.replace("fx === 'snow' && !f.emo) { g.fillStyle = 'rgba(0,0,0,.85)'", "fx === 'snow' && !f.emo) { g.fillStyle = 'rgba(140,170,205,.75)'");
+  }
+  // 보드 예시 데이터의 이니셜은 우리 팀 아이들 것이라 예시 이니셜로 바꿔요
+  if (rel === path.join('board', 'index.html')) s = s.replace(/const riders = \{ HGD: 1, KJW: 1\.25, LSY: 0\.85, PMK: 1\.1, CYJ: 0\.95, KKY: 1\.3 \}[^\n]*/,
+    "const riders = { HGD: 1, KMS: 1.25, LJH: 0.85, PSY: 1.1, CDW: 0.95, JSH: 1.3 }, rows = [];");
+  if (s !== o) fs.writeFileSync(f, s);
+}
+console.log('만들었어요:', out, '(파일', files.length + '개 확인)');
