@@ -51,7 +51,8 @@ for (const f of ['board/races.json', 'board/past-laps.json']) {
 }
 let gs = fs.readFileSync(P('apps-script/Code.gs'), 'utf8');
 gs = gs.replace(/^const ROSTER = \[[^\]]*\];/m, 'const ROSTER = [];')
-       .replace(/^const AUTO_RENAME = \{[^}]*\};/m, 'const AUTO_RENAME = {};');
+       .replace(/^const AUTO_RENAME = \{[^}]*\};/m, 'const AUTO_RENAME = {};')
+       .replace(/\bYHD\b/g, 'HGD').replace('HD → HGD', 'GD → HGD');
 fs.writeFileSync(P('apps-script/Code.gs'), gs);
 
 // ---------- 4·5. 글자와 색 ----------
@@ -63,10 +64,16 @@ const subtitle = T.subtitle || T.name || '';
 const swaps = [
   ['DAESE · 대전BMX유소년팀 훈련 연구소', T.copyright || BRAND],
   ['대전·세종 = 대세!', BRAND + ' = 같이 달리는 팀!'],
+  ['대전·세종 BMX 레이싱 팀의 훈련 도구 모음이에요.', (T.name || BRAND) + ' 훈련 도구 모음이에요.'],
+  ['경기장 칩(대전 갑천누리길 펌프트랙·세종·강화·양양)', '경기장 칩(' + ((T.weather || []).map(w => w.name).join('·') || '경기장') + ')'],
   ['대전 독수리!', BRAND + ' 독수리!'],
   ['대전BMX유소년팀 훈련 연구소', subtitle],
   ['대전 BMX 레이싱 팀 로고', T.logoAlt || BRAND],
   ['대전BMX유소년팀', T.name || BRAND],
+  ['`대전/세종/강화/양양/기타 기록(초)`', '`' + (T.trackVenues || []).join('/') + ' 기록(초)`'],
+  ['(예: daese2027)', '(예: team2027)'],
+  ["['KCS', 41, 118], ['LYH', 29, 76], ['PMS', 38, 160]", "['KMS', 41, 118], ['LJH', 29, 76], ['PSY', 38, 160]"],
+  ['KCS: 380, PMS: 600', 'KMS: 380, PSY: 600'],
   ['대세 연구소', T.site || BRAND],
   ['대세', BRAND],
   ['icons/logo-jump.webp', T.logo || 'icons/x.webp'],
