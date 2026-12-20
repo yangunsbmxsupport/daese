@@ -8,6 +8,7 @@
  *  2. team-config.js를 새 팀 것으로 바꾸고, 그림 폴더의 그림(app-180/192/512.png, dmark-64.png, dmark-96.webp,
  *     로고)을 icons/에 넣어요. 우리 팀 로고·독수리 그림은 지워요
  *  3. 우리 팀 기록(대회 결과, 예전 랩)과 기록장 명단을 비워요
+ *     새 팀 team-config.js 옆에 races.json이 있으면 그 팀 대회 결과(이니셜만)를 넣어요
  *  4. 화면 글자의 '대세', 팀 이름을 새 팀 것(brand, site, name …)으로 바꿔요
  *  5. theme: 'light'이면 모든 색을 흰 바탕용으로 바꿔요 (핑크 강조 → 검정, accent가 있으면 그 색)
  *
@@ -56,6 +57,16 @@ for (const f of fs.readdirSync(assetDir)) fs.copyFileSync(path.join(assetDir, f)
 for (const f of ['board/races.json', 'board/past-laps.json']) {
   const j = JSON.parse(fs.readFileSync(P(f), 'utf8')); j.rows = []; j.updated = '';
   fs.writeFileSync(P(f), JSON.stringify(j, null, 1) + '\n');
+}
+const teamRaces = path.join(path.dirname(path.resolve(cfgPath)), 'races.json');
+if (fs.existsSync(teamRaces)) {
+  const t = JSON.parse(fs.readFileSync(teamRaces, 'utf8'));
+  const j = JSON.parse(fs.readFileSync(P('board/races.json'), 'utf8'));
+  if (JSON.stringify(t.headers) !== JSON.stringify(j.headers)) { console.error('races.json 칸 이름이 대세 것과 달라요'); process.exit(1); }
+  if (/"[가-힣]{2,4}"/.test(JSON.stringify((t.rows || []).map(r => r[1])))) { console.error('races.json 이니셜 칸에 이름이 있어요'); process.exit(1); }
+  j.rows = t.rows || []; j.updated = t.updated || ''; j.source = t.source || j.source;
+  fs.writeFileSync(P('board/races.json'), JSON.stringify(j, null, 1) + '\n');
+  console.log('대회 결과 ' + j.rows.length + '줄 넣음');
 }
 let gs = fs.readFileSync(P('apps-script/Code.gs'), 'utf8');
 gs = gs.replace(/^const ROSTER = \[[^\]]*\];/m, 'const ROSTER = [];')
