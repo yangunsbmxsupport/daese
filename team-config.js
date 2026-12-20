@@ -23,6 +23,8 @@ window.DAESE_TEAM = {
   // ---------- 대세 기록장 (구글 시트 Apps Script) ----------
   // 기록장에서 [배포] 후 받은 웹 앱 주소 (https://script.google.com/macros/s/…/exec)
   api: 'https://script.google.com/macros/s/AKfycbxF9KP80PyLSl6dAAreB_DLxTww6Ii69cRc0ONbJqyuuAfegeVQ815-H5767rNiuWK6Dg/exec',
+  // 기록장 구글 시트 주소 — 보드 관리자 모드의 '📒 기록장 열기' 단추 (비우면 단추가 안 보여요)
+  sheet: 'https://docs.google.com/spreadsheets/d/1QHg4CFYSEtFzkjcaC5Ux39-zm1Eo10TglOJzu57rM70/edit',
 
   // ---------- 사람 ----------
   leader: '양꼬치님',                                 // 이니셜을 넣어 주는 관리자 부르는 이름 (안내 문구에 나와요)
