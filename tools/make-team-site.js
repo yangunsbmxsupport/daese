@@ -40,7 +40,15 @@ fs.rmSync(out, { recursive: true, force: true });
 const P = f => path.join(out, f);
 
 // ---------- 2. 설정·그림 ----------
-fs.writeFileSync(P('team-config.js'), cfgSrc);
+// 같은 깃허브 계정 아래 대세와 나란히 올리면 브라우저 저장 공간을 같이 써요. store가 없으면 브랜드 이름으로 정해 넣어요
+let cfgOut = cfgSrc;
+if (!/^[a-z0-9_-]{2,30}$/i.test(T.store || '')) {
+  const slug = (BRAND.toLowerCase().replace(/[^a-z0-9]+/g, '') || 'team').slice(0, 20);
+  cfgOut = cfgOut.replace(/window\.DAESE_TEAM\s*=\s*\{/, m => m + `\n  store: '${slug}',                  // 이 사이트의 브라우저 저장 칸 이름표 (다른 팀 사이트와 안 섞이게)`);
+  console.log(`store가 없어서 '${slug}'로 넣었어요`);
+}
+fs.writeFileSync(P('team-config.js'), cfgOut);
+const CFGV = parseInt(require('crypto').createHash('md5').update(cfgOut).digest('hex').slice(0, 7), 16) % 100000;
 for (const f of ['logo-jump.webp', 'eagle.webp']) fs.rmSync(P('icons/' + f), { force: true });
 for (const f of fs.readdirSync(assetDir)) fs.copyFileSync(path.join(assetDir, f), P('icons/' + f));
 
@@ -166,6 +174,8 @@ for (const f of files) {
   // 보드 예시 데이터의 이니셜은 우리 팀 아이들 것이라 예시 이니셜로 바꿔요
   if (rel === path.join('board', 'index.html')) s = s.replace(/const riders = \{ HGD: 1, KJW: 1\.25, LSY: 0\.85, PMK: 1\.1, CYJ: 0\.95, KKY: 1\.3 \}[^\n]*/,
     "const riders = { HGD: 1, KMS: 1.25, LJH: 0.85, PSY: 1.1, CDW: 0.95, JSH: 1.3 }, rows = [];");
+  // 팀 설정이 바뀌면 폰이 예전 설정을 쓰지 않게, 설정 내용으로 만든 숫자를 ?v= 에 붙여요
+  if (/\.html$/.test(f)) s = s.replace(/team-config\.js\?v=\d+/g, 'team-config.js?v=' + CFGV);
   if (s !== o) fs.writeFileSync(f, s);
 }
 console.log('만들었어요:', out, '(파일', files.length + '개 확인)');
