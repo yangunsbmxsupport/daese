@@ -446,7 +446,7 @@ function frame(t) {
   const across = c1 - c0, n = along * across;
   const cur = new Float32Array(n);
   for (let a = 0, k = 0; a < along; a++) for (let c = c0; c < c1; c++, k++) cur[k] = S.vertical ? L(a * AW + c) : L(c * AW + a);
-  const G = []; for (let i = 0; i < AW * AH; i += 9) G.push(L(i));
+  const G = new Float32Array(Math.ceil(AW * AH / 9)); for (let i = 0, j = 0; i < AW * AH; i += 9, j++) G[j] = L(i);
   shakeImg(G, AH, t);
   if (!bg || bg.length !== n || bgG.length !== G.length) { bg = cur.slice(); bgG = G.slice(); nF = 1; curR = 0; return; }
   nF++;
@@ -493,7 +493,8 @@ function updShake(v, on, off, t) {
   else { calmFrom = 0; overFrom = 0; }
 }
 function shakeImg(G, AH, t) {
-  if (!prevG || prevG.length !== G.length) { prevG = G; return; }
+  // 움직임 센서가 흔들림을 보고 있으면 화면으로는 안 봐요 (줄 세우기를 매 장 두 번 안 해서 배터리를 아껴요)
+  if (!prevG || prevG.length !== G.length || motionOn()) { prevG = G; return; }
   const d = [];
   for (let i = 0, j = 0; j < G.length; i += 9, j++) {
     const v = S.vertical ? (i % AW) / AW : Math.floor(i / AW) / AH;
@@ -599,6 +600,25 @@ function openCamera() {
   return navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: S.front ? 'user' : 'environment' }, frameRate: { ideal: 60 }, width: { ideal: 1280 }, height: { ideal: 720 } } });
 }
 function stopTracks(s) { if (s) s.getTracks().forEach(t => t.stop()); }
+// ---------- 배터리: 카메라를 작게 찍어요 ----------
+// 띠는 가로 160칸으로 줄인 그림으로만 봐요. 1280×720으로 찍어 160칸으로 줄이는 건 일만 많고 배터리를 많이 써요.
+// 켠 뒤에 크기만 640×360으로 줄이고 초당 장수(= 정밀도)는 그대로 둬요. 줄였더니 초당 장수가 떨어지는 기기는 원래 크기로 돌려요
+const CAM_HI = { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 60 } };
+const CAM_LO = { width: { ideal: 640 }, height: { ideal: 360 }, frameRate: { ideal: 60 } };
+let camLoBad = false;   // 이 기기는 작게 찍으면 느려져요 (이번에 연 동안 기억)
+async function trimCam(stream) {
+  const tr = stream && stream.getVideoTracks()[0];
+  if (!tr || typeof tr.applyConstraints !== 'function' || camLoBad) return;
+  let f0 = 0; try { f0 = tr.getSettings().frameRate || 0; } catch (e) {}
+  const back = () => { camLoBad = true; if (camStream === stream) tr.applyConstraints(CAM_HI).catch(() => {}); };
+  try {
+    await tr.applyConstraints(CAM_LO);
+    const st = tr.getSettings();
+    if (f0 && st.frameRate && st.frameRate < f0 - 2) { back(); return; }
+  } catch (e) { back(); return; }
+  // 설정값이 아니라 실제로 찍히는 장수로 한 번 더 봐요 (3초 뒤)
+  setTimeout(() => { if (camStream === stream && !camLoBad && f0 >= 45 && fps && fps < f0 * 0.85) back(); }, 3000);
+}
 
 // ---------- 정밀도 ----------
 function precision() {
@@ -627,13 +647,19 @@ function videoRect() {
   const s = Math.min(W / vw, H / vh), w = vw * s, h = vh * s;
   return { x: (W - w) / 2, y: (H - h) / 2, w, h, W, H };
 }
+// 배터리: 띠와 막대는 모양이 바뀔 때만 다시 그려요 (예전엔 화면이 새로 그려질 때마다 1초에 60~120번 그렸어요)
+let drawKey = '';
 function draw() {
-  const dpr = window.devicePixelRatio || 1, r = videoRect();
+  const dpr = Math.min(2, window.devicePixelRatio || 1), r = videoRect();
+  const thr = thrOf(S.sens), hot = curR >= thr;
+  const mw0 = Math.min(200, r.W - 24);
+  const key = camStream ? [r.W, r.H, r.x, r.y, r.w, r.h, dpr, S.vertical, S.pos, S.band, hot, shaky, Math.round(mw0 * Math.min(1, curR / (thr * 2)))].join() : 'off' + r.W + 'x' + r.H;
+  if (key === drawKey) return;
+  drawKey = key;
   if (ov.width !== Math.round(r.W * dpr) || ov.height !== Math.round(r.H * dpr)) { ov.width = Math.round(r.W * dpr); ov.height = Math.round(r.H * dpr); }
   ovc.setTransform(dpr, 0, 0, dpr, 0, 0);
   ovc.clearRect(0, 0, r.W, r.H);
   if (!camStream) return;
-  const thr = thrOf(S.sens), hot = curR >= thr;
   // 띠: 흔들리면 빨강, 멈춰 있으면 초록, 누가 지나가는 순간은 하늘색
   const col = hot ? '#40d9ff' : shaky ? '#ff2d2d' : '#2bff6a';
   const bw = S.band / 100;
@@ -775,11 +801,13 @@ function stats(s) {
   const n = segs.length;
   return { n, best: n ? Math.min(...segs) : 0, avg: n ? segs.reduce((a, b) => a + b, 0) / n : 0, total: n ? v[n - 1].l.s : 0, lastSeg: n ? segs[n - 1] : 0, segs, hand: s.laps.filter(l => l.m && !l.x).length + (s.startHand ? 1 : 0) };
 }
+let clockAt = 0;
 function tick() {
   sampleClock();
   if (mode === 'run' && live) {
     const now = performance.now();
-    $('clock').textContent = fmt((now - t0) / 1000);
+    // 달리는 시계 글자는 1초에 30번쯤만 고쳐요. 기록은 띠를 지난 순간으로 재서 이것과 상관없어요
+    if (now - clockAt >= 30) { clockAt = now; const tx = fmt((now - t0) / 1000), ck = $('clock'); if (ck.textContent !== tx) ck.textContent = tx; }
     if (now - lastEv > 15 * 60e3) finishLive('15분 동안 아무도 안 지나가서 끝냈어요');
   }
   draw();
@@ -981,6 +1009,7 @@ async function start() {
     video.srcObject = camStream;
     await video.play().catch(() => {});
     try { const st = camStream.getVideoTracks()[0].getSettings(); if (st.frameRate) fps = Math.round(st.frameRate); } catch (e) {}
+    await trimCam(camStream);
     resetDetect();
     shaky = true; calmFrom = 0; overFrom = 0; prevG = null;
     startLoop();
@@ -1026,7 +1055,7 @@ $('dirBtn').addEventListener('click', () => { S.vertical = !S.vertical; S.pos = 
 async function reopenCam() {
   if (!camStream) return;
   stopTracks(camStream); camStream = null;
-  try { camStream = await openCamera(); video.srcObject = camStream; await video.play().catch(() => {}); resetDetect(); startLoop(); }
+  try { camStream = await openCamera(); video.srcObject = camStream; await video.play().catch(() => {}); await trimCam(camStream); resetDetect(); startLoop(); }
   catch (e) { if (live) finishLive(); stopSignal(); $('start').hidden = false; setMode('off', '카메라를 다시 켜 주세요'); }
 }
 $('flipBtn').addEventListener('click', () => { S.front = !S.front; saveS(); reopenCam(); });
@@ -1052,7 +1081,7 @@ async function setTab(t, first) {
   document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.t === t)));
   if (t !== 'bmx') { drawRiders(); return; }
   if (!window.Track) {
-    trackLoading = trackLoading || (async () => { if (!window.DaeseLive || !DaeseLive.pair) await loadJs('../live.js?v=2'); await loadJs('track.js?v=6'); })();
+    trackLoading = trackLoading || (async () => { if (!window.DaeseLive || !DaeseLive.pair) await loadJs('../live.js?v=2'); await loadJs('track.js?v=7'); })();
     try { await trackLoading; } catch (e) { trackLoading = null; DS.toast('BMX 트랙을 불러오지 못했어요. 인터넷을 확인하고 다시 눌러 주세요', 'bad'); return; }
   }
   if (TAB === 'bmx') Track.enter();

@@ -23,6 +23,11 @@ const me = Math.random().toString(36).slice(2, 10);
 const L = window.DaeseLive;
 const tday = new Date().toDateString();
 const sec2 = ms => (Math.max(0, ms) / 1000).toFixed(2);
+// 배터리: 1초에 10번씩 고치는 글자·막대는 바뀐 게 있을 때만 화면에 써요 (같은 글자를 다시 쓰면 화면을 또 그려요)
+const putT = (el, v) => { if (el && el.textContent !== v) el.textContent = v; };
+const putC = (el, v) => { if (el && el.className !== v) el.className = v; };
+const lastH = new WeakMap();
+const putH = (el, v) => { if (el && lastH.get(el) !== v) { lastH.set(el, v); el.innerHTML = v; } };
 
 // ---------- 연결 ----------
 let link = null, relays = 0, linking = false, msgN = 0;
@@ -331,13 +336,13 @@ function micOff() {
 function drawAcc() {
   const el = $('tAcc'); if (!el || T.role !== 'fin') return;
   const c = clock();
-  if (!c) { el.innerHTML = ''; return; }
+  if (!c) { putH(el, ''); return; }
   const e = errParts(c.err, false, '신호'), tot = e.clock + e.cam + e.start;
   let hint;
   if (performance.now() < jumpMsg) hint = '한쪽 폰 화면이 꺼졌거나 다른 앱에 다녀와서 시계를 다시 맞추고 있어요. 출발 폰 화면은 켜 둬요.';
   else if (e.cam >= e.clock) hint = fps && fps < 50 ? `카메라가 1초에 ${fps}장이에요. 밝은 쪽을 향하면 더 많이 찍어요.` : !fps ? '카메라를 켜면 이 값이 맞게 나와요.' : '';
   else hint = e.clock > 40 ? '시계가 가장 커요. 연결이 오래 이어질수록 조금씩 줄어요. 두 폰 화면은 켜 둬요.' : '';
-  el.innerHTML = `예상 오차 ±${sec2(tot)}초${hint ? `<small>${esc(hint)}</small>` : ''}`;
+  putH(el, `예상 오차 ±${sec2(tot)}초${hint ? `<small>${esc(hint)}</small>` : ''}`);
 }
 
 // ---------- 출발 폰: 랜덤게이트 출발 신호를 이 폰이 직접 틀기 ----------
@@ -428,9 +433,9 @@ function drawConn() {
       msg = e.length ? `결승 폰과 연결됨 · 시계 맞춤 ±${sec2(Math.max(...e))}초` : '결승 폰과 연결됨 · 시계 맞추는 중…'; cls = e.length ? 'ok' : '';
     }
   }
-  el.textContent = msg; el.className = 'tconn ' + cls;
-  $('tRoleName').textContent = T.role === 'start' ? '출발 폰' : '결승 폰';
-  $('tRoom').textContent = T.room > 1 ? `방 ${T.room}` : '';
+  putT(el, msg); putC(el, 'tconn ' + cls);
+  putT($('tRoleName'), T.role === 'start' ? '출발 폰' : '결승 폰');
+  putT($('tRoom'), T.room > 1 ? `방 ${T.room}` : '');
 }
 function drawStart() {
   if (T.role !== 'start' || !$('tMicBtn')) return;
@@ -481,14 +486,14 @@ function tickT() {
   if (T.role === 'fin') {
     const p = pend[0], s = p && startHere(p), last = lastRes && performance.now() < lastRes.until && truns.find(r => r.id === lastRes.id);
     const big = $('tBig'), sub = $('tBigSub');
-    if (p && s && !last) { big.textContent = clockTxt(performance.now() - s.at); big.className = 'run'; sub.textContent = `${p.r && p.r !== '-' ? p.r : '누구?'} 달리는 중${pend.length > 1 ? ` · 기다리는 출발 ${pend.length}개` : ''}`; }
-    else if (p && !s) { big.textContent = '…'; big.className = ''; sub.textContent = '출발을 받았어요 · 시계 맞추는 중'; }
-    else if (last) { big.textContent = clockTxt(last.s * 1000); big.className = 'res'; sub.textContent = `${last.rider && last.rider !== '-' ? last.rider : '누구?'} 들어왔어요`; }
-    else { const r = truns[0]; big.textContent = r ? clockTxt(r.s * 1000) : '0.00'; big.className = r ? 'done' : ''; sub.textContent = r ? '방금 기록' : '출발 폰에서 출발하면 시계가 가요'; }
+    if (p && s && !last) { putT(big, clockTxt(performance.now() - s.at)); putC(big, 'run'); putT(sub, `${p.r && p.r !== '-' ? p.r : '누구?'} 달리는 중${pend.length > 1 ? ` · 기다리는 출발 ${pend.length}개` : ''}`); }
+    else if (p && !s) { putT(big, '…'); putC(big, ''); putT(sub, '출발을 받았어요 · 시계 맞추는 중'); }
+    else if (last) { putT(big, clockTxt(last.s * 1000)); putC(big, 'res'); putT(sub, `${last.rider && last.rider !== '-' ? last.rider : '누구?'} 들어왔어요`); }
+    else { const r = truns[0]; putT(big, r ? clockTxt(r.s * 1000) : '0.00'); putC(big, r ? 'done' : ''); putT(sub, r ? '방금 기록' : '출발 폰에서 출발하면 시계가 가요'); }
   } else if (T.role === 'start' && mic) {
     const thr = T.kind === 'slam' ? -28 : T.thr, pct = v => Math.max(0, Math.min(100, (v + 90) / 90 * 100));
-    $('tLvlBar').style.width = pct(micDb) + '%'; $('tLvlBar').className = micDb > thr ? 'hot' : '';
-    $('tLvlThr').style.left = pct(thr) + '%';
+    const lb = $('tLvlBar'), w = pct(micDb).toFixed(1) + '%'; if (lb.style.width !== w) lb.style.width = w; putC(lb, micDb > thr ? 'hot' : '');
+    const lt = $('tLvlThr'), x = pct(thr).toFixed(1) + '%'; if (lt.style.left !== x) lt.style.left = x;
   }
 }
 
