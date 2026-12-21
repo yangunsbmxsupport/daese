@@ -91,7 +91,8 @@ const swaps = [
   ['대전BMX유소년팀', T.name || BRAND],
   ['`대전/세종/강화/양양/기타 기록(초)`', '`' + (T.trackVenues || []).join('/') + ' 기록(초)`'],
   ['(예: daese2027)', '(예: team2027)'],
-  ["['KCS', 41, 118], ['LYH', 29, 76], ['PMS', 38, 160]", "['KMS', 41, 118], ['LJH', 29, 76], ['PSY', 38, 160]"],
+  // 예시 이니셜은 새 팀의 실제 아이와 겹치지 않게 흔치 않은 조합을 써요 (RAW FLOW에는 JSH가 실제로 있어요)
+  ["['KCS', 41, 118], ['LYH', 29, 76], ['PMS', 38, 160], ['JSH', 45, 205]", "['KMS', 41, 118], ['LJH', 29, 76], ['PSY', 38, 160], ['KTY', 45, 205]"],
   ['KCS: 380, PMS: 600', 'KMS: 380, PSY: 600'],
   ['대세 연구소', T.site || BRAND],
   ['대세', BRAND],
@@ -184,7 +185,7 @@ for (const f of files) {
   }
   // 보드 예시 데이터의 이니셜은 우리 팀 아이들 것이라 예시 이니셜로 바꿔요
   if (rel === path.join('board', 'index.html')) s = s.replace(/const riders = \{ HGD: 1, KJW: 1\.25, LSY: 0\.85, PMK: 1\.1, CYJ: 0\.95, KKY: 1\.3 \}[^\n]*/,
-    "const riders = { HGD: 1, KMS: 1.25, LJH: 0.85, PSY: 1.1, CDW: 0.95, JSH: 1.3 }, rows = [];");
+    "const riders = { HGD: 1, KMS: 1.25, LJH: 0.85, PSY: 1.1, CDW: 0.95, KTY: 1.3 }, rows = [];");
   // 팀 설정이 바뀌면 폰이 예전 설정을 쓰지 않게, 설정 내용으로 만든 숫자를 ?v= 에 붙여요
   if (/\.html$/.test(f)) s = s.replace(/team-config\.js\?v=\d+/g, 'team-config.js?v=' + CFGV);
   if (s !== o) fs.writeFileSync(f, s);
