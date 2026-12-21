@@ -89,6 +89,8 @@ const swaps = [
   ['대전BMX유소년팀 훈련 연구소', subtitle],
   ['대전 BMX 레이싱 팀 로고', T.logoAlt || BRAND],
   ['대전BMX유소년팀', T.name || BRAND],
+  ['`강화/세종/양양 기록(초)`', '`' + (T.trackVenues || ['기타']).join('/') + ' 기록(초)`'],
+  ['`roadVenues`)를', '`roadVenues`: ' + (T.roadVenues || ['기타']).join('·') + ')를'],
   ['경기장(강화·세종·양양)', '경기장(' + (T.trackVenues || ['기타']).join('·') + ')'],
   ['장소(대전 펌프트랙·세종 경기장 일반 도로·기타)', '장소(' + (T.roadVenues || ['기타']).join('·') + ')'],
   ['(예: daese2027)', '(예: team2027)'],
