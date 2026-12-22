@@ -205,7 +205,7 @@ body.tab-iv #shMain,body:not(.tab-iv) #ivMain{display:none!important}
 </main>
 
 <script src="../team-config.js?v=3"></script>
-<script src="../daese.js?v=71"></script>
+<script src="../daese.js?v=73"></script>
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
@@ -707,7 +707,7 @@ function drawRiders() {
   const have = riderList.length ? sel.filter(r => riderList.includes(r)) : sel;
   const L = DS.chipList(riderList, have[0] || DS.rider());
   const list = L.list.concat(have.filter(r => !L.list.includes(r)));
-  const chip = (r, label, on) => `<button type="button" data-r="${esc(r)}" aria-pressed="${on}"${label ? ' class="small"' : ''}>${esc(label || r)}</button>`;
+  const chip = (r, label, on) => `<button type="button" data-r="${esc(r)}" aria-pressed="${on}"${label ? ' class="small"' : (DS.adA ? DS.adA(r) : '')}>${esc(label || r)}</button>`;
   box.innerHTML = list.map(r => chip(r, '', have.includes(r))).join('') + (L.more ? '<button type="button" class="small" id="sMore">다른 아이 ▾</button>' : '') + chip('-', '연습 (저장 안 함)', !have.length) + '<button type="button" class="small" id="sNew">+ 새 이니셜</button>';
   $('sNew').onclick = addRider;
   if ($('sMore')) $('sMore').onclick = () => { DS.showAllRiders(); drawRiders(); };
