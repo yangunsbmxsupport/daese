@@ -1,6 +1,9 @@
 <!DOCTYPE html>
 <html lang="ko">
-<head><meta name="robots" content="noindex">
+<head><meta name="robots" content="noindex"><script>(()=>{const m={};try{const S=Storage.prototype,ok={g:S.getItem,s:S.setItem,r:S.removeItem},K='pvt:';S.getItem=function(k){return ok.g.call(this,K+k)};S.setItem=function(k,v){ok.s.call(this,K+k,v)};S.removeItem=function(k){ok.r.call(this,K+k)};
+if(!localStorage.getItem('pvset')){localStorage.setItem('pvset','1');localStorage.setItem('daese_code','PVTEST');localStorage.setItem('daese_rider','HGD');localStorage.setItem('daese_kids','["HGD"]')}}catch(e){}
+const F=window.fetch;window.fetch=(u,o)=>{u=String(u&&u.url||u);if(/script\.google/.test(u)){return Promise.resolve(new Response(JSON.stringify({ok:true,riders:['HGD','KMS','LJH','PMK','KKY'],records:[],rows:[],prof:{},left:[]}),{status:200}))}return F(u,o)};navigator.sendBeacon=()=>true;
+window.WebSocket=class extends EventTarget{constructor(){super();this.readyState=0;setTimeout(()=>{this.readyState=3;const e=new Event('error');this.onerror&&this.onerror(e);this.onclose&&this.onclose(new Event('close'))},50)}send(){}close(){}}})()</script>
 <meta charset="utf-8">
 <link rel="icon" href="../icons/dmark-64.png" type="image/png">
 <link rel="apple-touch-icon" href="../icons/app-180.png?v=2">
