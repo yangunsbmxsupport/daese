@@ -1,5 +1,5 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>화면 점검</title>
-<style>body{margin:0;background:#345;color:#fff;font:13px sans-serif}#w{display:flex;gap:10px;flex-wrap:wrap;padding:6px;align-items:flex-start}iframe{border:0;background:#fff;display:block;transform-origin:0 0}figure{margin:0}figcaption{padding:2px 0}#log{white-space:pre-wrap;background:#fff;color:#000;padding:8px;font:12px monospace}</style></head><body><div id="w"></div><div id="log">진행 중</div>
+<style>body{margin:0;background:#345;color:#fff;font:13px sans-serif}#w{display:flex;gap:10px;flex-wrap:wrap;padding:6px;align-items:flex-start}iframe{border:0;background:#fff;display:block;transform-origin:0 0}figure{margin:0}figcaption{padding:2px 0}#log{white-space:pre-wrap;background:#fff;color:#000;padding:8px;font:12px monospace}</style></head><body><div id="w" aria-hidden="true"></div><div id="log">진행 중</div>
 <script>
 // ?s=장면&t=d|r&z=폭x높이,... &c=배율   또는 ?a=1&t=d|r (모든 쪽 자동 점검)
 const q=new URLSearchParams(location.search),T=q.get('t')==='r'?'r':'d',W=document.getElementById('w'),L=document.getElementById('log');
@@ -13,6 +13,8 @@ function feed(w,kind){const P=w.__pv,mk=n=>({device:{id:n,name:n},name:n,state:'
   const rt=Math.round((500+last)*1024),p=Math.round((c*2.2)/2);try{ss.forEach(s=>kind==='pm'?P.onCP(s,cp(p,n,rt)):P.onCSC(s,csc(n,rt)))}catch(e){}};w.setInterval(f,250)}
 const S={
  meter:['meter/'],
+ meterkid:['meter/',async w=>{feed(w,'cad');await wait(1500);if(!w.document.querySelector('main').classList.contains('kid'))click(w,'#stage');await wait(500);click(w,'#recBtn');await wait(6000)}],
+ meteridle:['meter/',async w=>{await wait(1500)}],
  meterdemo:['meter/',async w=>{w.document.getElementById('demo').click();await wait(300);click(w,'#recBtn');await wait(9000)}],
  metercad:['meter/',async w=>{feed(w,'cad');await wait(1500);click(w,'#recBtn');await wait(12000)}],
  meterpm:['meter/',async w=>{feed(w,'pm');await wait(1500);click(w,'#recBtn');await wait(12000)}],
@@ -49,7 +51,7 @@ function audit(w){const d=w.document,out=new Map(),vw=w.innerWidth,vh=w.innerHei
  const v=it.filter(x=>x.b.bottom>0&&x.b.top<vh);for(let i=0;i<v.length;i++)for(let j=i+1;j<v.length;j++){const A=v[i],B=v[j];if(A.e===B.e||A.e.contains(B.e)||B.e.contains(A.e))continue;const ox=Math.min(A.b.right,B.b.right)-Math.max(A.b.left,B.b.left),oy=Math.min(A.b.bottom,B.b.bottom)-Math.max(A.b.top,B.b.top);if(ox>4&&oy>Math.min(A.b.height,B.b.height)*.3){const ta=d.elementFromPoint(A.b.left+A.b.width/2,A.b.top+A.b.height/2),tb=d.elementFromPoint(B.b.left+B.b.width/2,B.b.top+B.b.height/2);if(ta&&tb&&(ta===A.e||A.e.contains(ta)||ta.contains(A.e))&&(tb===B.e||B.e.contains(tb)||tb.contains(B.e)))add('겹침',sel(A.e)+' “'+A.t+'” × '+sel(B.e)+' “'+B.t+'”')}}
  return out}
 async function sweep(w){const all=new Map();const h=w.document.documentElement.scrollHeight,vh=w.innerHeight;for(let y=0;y<Math.max(1,h-vh+1);y+=Math.round(vh*.8)){w.scrollTo(0,y);await wait(60);for(const [k,c] of audit(w))all.set(k,Math.max(c,all.get(k)||0));if(y>14000)break}w.scrollTo(0,0);return all}
-async function open(url,wd,ht,c,cap){const f=document.createElement('iframe'),g=document.createElement('figure'),k=document.createElement('figcaption');k.textContent=cap||url+' '+wd+'x'+ht;f.width=wd;f.height=ht;f.style.transform='scale('+c+')';g.style.width=wd*c+'px';g.style.height=ht*c+20+'px';g.append(k,f);W.append(g);const er=[];f.src=T+'/'+url;await new Promise(r=>f.onload=r);const wn=f.contentWindow.document.getElementById('warn');if(wn&&!q.get('warn'))wn.hidden=true;f.contentWindow.addEventListener('error',e=>er.push(e.message));f.contentWindow.addEventListener('unhandledrejection',e=>er.push('약속 '+e.reason));return{f,g,er}}
+const CC={};async function open(url,wd,ht,c,cap){const f=document.createElement('iframe'),g=document.createElement('figure'),k=document.createElement('figcaption');k.textContent=cap||url+' '+wd+'x'+ht;f.width=wd;f.height=ht;f.style.transform='scale('+c+')';g.style.width=wd*c+'px';g.style.height=ht*c+20+'px';g.append(k,f);W.append(g);const er=[];try{await fetch(T+'/'+url,{cache:'reload'})}catch(e){}f.src=T+'/'+url;await new Promise(r=>f.onload=r);const wn=f.contentWindow.document.getElementById('warn');if(wn&&!q.get('warn'))wn.hidden=true;f.contentWindow.addEventListener('error',e=>er.push(e.message));f.contentWindow.addEventListener('unhandledrejection',e=>er.push('약속 '+e.reason));return{f,g,er}}
 const size=s=>s.split(',').map(x=>x.split('x').map(Number));
 (async()=>{try{
  if(q.get('a')){const pages=(q.get('p')||'./;meter/;live/?demo;board/?demo;board/?demo&t=미터;report/?demo&r=HGD;report/?demo;report/?demo&r=KMS&p=y;guide/#meter;guide/#live;guide/#board;hilltime/;gate/;laptime/;form/;clip/;weight/;interval/;randomgate/;perf/').split(';'),zs=size(q.get('z')||'360x740,402x874,874x402,820x1180,1180x820,1440x860');
