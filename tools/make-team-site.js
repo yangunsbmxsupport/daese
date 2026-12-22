@@ -142,6 +142,7 @@ function light(r, g, b) {
   let L = 1 - l;                                                    // 색이 있는 것: 색은 두고 밝기 뒤집기
   if (l >= .45) L = Math.min(L, .42);                               // 밝은 색 글자 → 흰 바탕에서 읽히게 진하게
   if (h >= 40 && h <= 70 && l >= .45) L = Math.min(L, .36);         // 노랑은 더 진하게
+  if (h >= 250 && h <= 290 && l >= .45) L = Math.max(L, .4);         // 연보라(어른 이니셜)는 너무 검게 안 되게: 흰 바탕에서도 보라로 보여요
   return rgb(h, s, Math.max(.2, Math.min(.97, L)));
 }
 const hex2 = n => n.toString(16).padStart(2, '0');
