@@ -125,6 +125,7 @@ function rgb(h, s, l) {
 const ACC = /^#[0-9a-f]{6}$/i.test(T.accent || '') ? hsl(...[1, 3, 5].map(i => parseInt(T.accent.slice(i, i + 2), 16))) : null;
 // 어두운 색 ↔ 밝은 색을 뒤집고, 핑크(강조색)는 검정(또는 accent)으로
 function light(r, g, b) {
+  if (r === 0x5f && g === 0xe0 && b === 0x8c) return [0x15, 0x80, 0x3d];  // 코치 이니셜 초록: 흰 바탕에서 글자로 읽히게 진하게
   let [h, s, l] = hsl(r, g, b);
   const pink = s > .45 && h >= 305 && h <= 348;
   if (pink) {
