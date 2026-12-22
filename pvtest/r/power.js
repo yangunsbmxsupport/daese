@@ -166,8 +166,8 @@
 .rrT em{display:block;font-style:normal;font-size:12px;line-height:1.25;color:#595959;min-height:2.5em}
 .rrT em.up{color:#0099bf;font-weight:700}
 .rrV{position:relative;height:110px}
-.rrV svg{position:absolute;inset:0;width:100%;height:100%}
-.rrV i{position:absolute;font-style:normal;font-size:12px;color:#595959;background:rgba(255,255,255,.55);padding:0 4px;border-radius:4px}
+.rrV svg{position:absolute;left:0;top:18px;width:100%;height:calc(100% - 18px)}
+.rrV i{position:absolute;font-style:normal;font-size:12px;color:#595959;padding:0;line-height:16px}
 .rrN{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .rrN div{text-align:center;min-width:0}
 .rrN span{display:block;font-size:12px;color:#595959}
