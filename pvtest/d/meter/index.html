@@ -46,7 +46,7 @@ main{flex:1;display:grid;gap:8px;padding:8px;
 #stage{grid-area:stage;position:relative;background:#0a0a0a;border-radius:14px;overflow:hidden}
 #rider,#graph{position:absolute;inset:0;width:100%;height:100%;display:block}
 #bal{padding:3px 10px;border-radius:999px;background:#222;color:#fff;font:700 14px/1.3 "Noto Sans KR",sans-serif;white-space:nowrap}
-#bal[hidden]{display:none}
+#bal[hidden],#liveTag[hidden]{display:none}
 #pace{position:absolute;top:6px;left:8px;padding:3px 12px;border-radius:999px;background:#333;color:#fff;font:400 16px/1.3 "Black Han Sans","Noto Sans KR",sans-serif}
 #tr{position:absolute;top:6px;right:8px;display:flex;align-items:center;gap:8px;flex-direction:row-reverse}
 #liveTag i{font-style:normal}
@@ -157,6 +157,7 @@ main.kid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:11
 main.kid #stats,main.kid #graphBox{display:none}
 main.kid .tile{padding:3px 10px;border-radius:10px}
 main.kid .tile b{font-size:clamp(10px,min(22cqh,8cqw),13px)}
+@media (orientation:landscape) and (max-height:500px){main.kid{grid-template-rows:62px minmax(0,1fr) auto}main.kid .tile b{font-size:14px}}
 </style>
 </head>
 <body>
