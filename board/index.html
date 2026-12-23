@@ -2656,6 +2656,7 @@ function demoData() {
 
 {
   const q = new URLSearchParams(location.search), s = q.get('s'), t = q.get('t');
+  if (q.get('tip') != null) setTimeout(() => { const n = +q.get('tip'); $('chartWrap').scrollIntoView({block:'center'}); showTip(marks[n < 0 ? marks.length + n : n]); }, 3500);
   if (s === 'race' || t) V.want = { s, t };
   V.wantRider = (q.get('r') || '').trim().toUpperCase();
   // 새로고침해도 보던 그대로: 항목, 늘어난 만큼 순위, 고른 대회
