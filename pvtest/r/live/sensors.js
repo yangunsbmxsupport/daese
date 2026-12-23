@@ -360,8 +360,8 @@
 .snK{font:800 26px/1 "Barlow Condensed","Noto Sans KR",sans-serif!important;letter-spacing:1px;color:#f26a00!important;background:#ffffff!important;border:2px solid #f26a00!important;min-width:84px}
 .snK.none{color:#777777!important;border-color:#aaaaaa!important;font-size:18px!important}
 .snS{flex:1;display:flex;align-items:center;gap:6px;color:#595959;font-size:13px;min-width:120px}
-.snS i{width:10px;height:10px;border-radius:50%;background:#aaaaaa;flex:none}.snS i.ok{background:#1fff99}.snS i.wait{background:#d68a00}
-.snR small{color:#595959}.snR .ok{color:#1fff99}.snR .bad{color:#a32e00}
+.snS i{width:10px;height:10px;border-radius:50%;background:#aaaaaa;flex:none}.snS i.ok{background:#0b8f4b}.snS i.wait{background:#d68a00}
+.snR small{color:#595959}.snR .ok{color:#0b8f4b}.snR .bad{color:#a32e00}
 .snR .need{border-color:#f26a00!important;color:#f26a00!important}
 .snL button{min-height:36px!important;padding:0 10px!important;font-size:14px!important}
 .snL .snK{min-height:44px!important}

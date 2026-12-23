@@ -174,7 +174,7 @@
 .rrN b{font:800 24px/1.1 "Barlow Condensed","Noto Sans KR",sans-serif;font-variant-numeric:tabular-nums;color:#0b0b0b;white-space:nowrap}
 .rrN small{font-size:12px;color:#595959}
 .rrS{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px;color:#595959}
-.rrS.ok{color:#1fff99}.rrS.bad{color:#a32e00}
+.rrS.ok{color:#0b8f4b}.rrS.bad{color:#a32e00}
 .rrS button{min-height:38px;padding:0 12px;font-size:14px}
 .rrF{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
 .rr .rrA{display:inline-flex;align-items:center;text-decoration:none}

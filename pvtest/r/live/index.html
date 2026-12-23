@@ -50,7 +50,7 @@ main{flex:1;display:grid;gap:8px;padding:8px}
 .goal{flex:none;display:flex;align-items:baseline;gap:.35em;padding:.25em .7em;border-radius:12px;border:1px dashed #aaaaaa;background:#f8f8f8;color:var(--dim);font:700 clamp(11px,min(6.5cqh,3.5cqw),24px)/1.2 "Noto Sans KR",sans-serif;cursor:pointer;white-space:nowrap}
 .goal.set{border-style:solid;border-color:#fae3d1;color:var(--ink)}
 .goal b{font:800 clamp(15px,min(12cqh,5.8cqw),52px)/1 var(--num);font-variant-numeric:tabular-nums;color:var(--acc)}
-.goal.hit{border-color:#3bffa5}.goal.hit b{color:#1fff99}
+.goal.hit{border-color:#3bffa5}.goal.hit b{color:#0b8f4b}
 .time{flex:none;font:800 clamp(13px,min(9cqh,6cqw),36px)/1 var(--num);font-variant-numeric:tabular-nums;color:var(--dim);white-space:nowrap}
 .time.rec{color:var(--ink)}
 .big{flex:1;display:grid;grid-template-columns:var(--bc,1.25fr 1fr);gap:2cqw;align-items:center}
@@ -61,7 +61,7 @@ main{flex:1;display:grid;gap:8px;padding:8px}
 .bar{flex:none;height:max(4px,2.2cqh);border-radius:99px;background:#d9d9d9;overflow:hidden}
 .bar span{display:block;height:100%;width:0;background:var(--cad);border-radius:99px;transition:width .4s linear,background .3s}
 .t.fire .bar span{background:var(--fire)}
-.bar.g span{background:var(--acc)}.bar.g.hit span{background:#1fff99}
+.bar.g span{background:var(--acc)}.bar.g.hit span{background:#0b8f4b}
 .sm{flex:none;display:grid;grid-template-columns:repeat(var(--sc,4),minmax(0,1fr));gap:1.5cqw}
 .sm div{background:#f8f8f8;border-radius:10px;padding:.6cqh 2cqw;overflow:hidden}
 .sm span{display:block;font-size:clamp(10px,min(5.5cqh,3.6cqw),18px);color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
