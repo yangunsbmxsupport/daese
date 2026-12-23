@@ -2665,7 +2665,7 @@ function demoData() {
   V.metric = (q.get('m') || '').slice(0, 60); V.mode = q.get('v') === 'grow' ? 'grow' : 'best'; V.race = (q.get('c') || '').slice(0, 120);
   { const d = q.get('d') || ''; V.byDate = d === 'last' || /^\d{4}-\d\d-\d\d$/.test(d); V.day = /^\d{4}-\d\d-\d\d$/.test(d) ? d : ''; } // 날짜별이면 d= (고른 날 또는 last)
 }
-if (/[?&]demo\b/.test(location.search)) { V.demo = true; $('toRep').href = '../report/?demo'; $('demoNote').hidden = false; useApps(demoData()); meLabel(); }
+if (/[?&]demo\b/.test(location.search)) { V.demo = true; $('toRep').href = '../report/?demo'; $('demoNote').hidden = false; if(/race/.test(location.search)) fetch('races.json').then(r=>r.json()).then(j=>{useRaces(j);useApps(demoData().concat(races));}); else useApps(demoData()); meLabel(); }
 else { seedStatic(); load().then(loadOrphans); }
 $('adminBtn').hidden = V.demo;
 recapPage();
