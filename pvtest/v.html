@@ -10,7 +10,7 @@ const cp=(w,revs,time)=>{const v=new DataView(new ArrayBuffer(8));v.setUint16(0,
 const csc=(revs,time)=>{const v=new DataView(new ArrayBuffer(5));v.setUint8(0,2);v.setUint16(1,revs&65535,true);v.setUint16(3,time&65535,true);return v};
 function feed(w,kind){const P=w.__pv,mk=n=>({device:{id:n,name:n},name:n,state:'connected',want:true,hasCP:/ASS/.test(n),hasCSC:n==='CAD',ok:true});
  const ss=kind==='pm'?[mk('ASSIOMA12345L'),mk('ASSIOMA12345R')]:[mk('CAD')];ss.forEach(s=>P.sensors.set(s.name,s));P.cfg.wgt=P.cfg.wgt||35;
- let rev=0,last=0,t=0,n=0;const f=()=>{t+=.25;const c=100+30*Math.sin(t/4);const a=Math.floor(rev);rev+=c/240;if(Math.floor(rev)>a){n++;last=t}
+ let rev=0,last=0,t=0,n=0;const f=()=>{t+=.25;const c=100+30*Math.sin(t/4);const a=Math.floor(rev);rev+=c/240;if(Math.floor(rev)>a){n++;last=t-(rev-Math.floor(rev))*60/c}
   const rt=Math.round((500+last)*1024),p=Math.round((c*2.2)/2);try{ss.forEach(s=>kind==='pm'?P.onCP(s,cp(p,n,rt)):P.onCSC(s,csc(n,rt)))}catch(e){}};w.setInterval(f,250)}
 const S={
  meter:['meter/'],
@@ -58,8 +58,8 @@ const size=s=>s.split(',').map(x=>x.split('x').map(Number));
  if(q.get('a')){const pages=(q.get('p')||'./;meter/;live/?demo;board/?demo;board/?demo&t=미터;report/?demo&r=HGD;report/?demo;report/?demo&r=KMS&p=y;guide/#meter;guide/#live;guide/#board;hilltime/;gate/;laptime/;form/;clip/;weight/;interval/;randomgate/;perf/').split(';'),zs=size(q.get('z')||'360x740,402x874,874x402,820x1180,1180x820,1440x860');
   for(const p of pages)await Promise.all(zs.map(async([a,b])=>{const o=await open(p,a,b,.12);await wait(3500);const r=await sweep(o.f.contentWindow);const ls=[...r].map(([k,c])=>'  '+k+(c>1?' ×'+c:''));log((ls.length||o.er.length?'✗ ':'✓ ')+p+' '+a+'x'+b+(o.er.length?' 오류:'+o.er.join('/'):'')+(ls.length?'\n'+ls.slice(0,14).join('\n'):''));o.g.remove()}));
   log('끝');return}
- const s=S[q.get('s')],zs=size(q.get('z')||'874x402'),c=+(q.get('c')||1);
- await Promise.all(zs.map(async([a,b])=>{const o=await open(s[0],a,b,c);if(s[1])await s[1](o.f.contentWindow,o.f);const r=audit(o.f.contentWindow);log(a+'x'+b+(o.er.length?' 오류:'+o.er.join('/'):'')+' '+[...r].map(([k,c])=>k+(c>1?' ×'+c:'')).join('\n   '))}));
+ const ss=q.get('s').split(','),zs=size(q.get('z')||'874x402'),c=+(q.get('c')||1),jobs=[];for(const n of ss)for(const z of zs)jobs.push([n,...z]);
+ await Promise.all(jobs.map(async([n,a,b])=>{try{const s=S[n],o=await open(s[0],a,b,c,n+' '+a+'x'+b);if(s[1])await s[1](o.f.contentWindow,o.f);const r=audit(o.f.contentWindow);log(n+' '+a+'x'+b+(o.er.length?' 오류:'+o.er.join('/'):'')+' '+[...r].map(([k,c])=>k+(c>1?' ×'+c:'')).join('\n   '))}catch(e){log('✗ '+n+' '+a+'x'+b+' '+e.message)}}));
  log('끝');
 }catch(e){log('실패 '+e.stack)}})();
 </script></body></html>
