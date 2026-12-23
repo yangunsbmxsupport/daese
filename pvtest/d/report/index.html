@@ -146,7 +146,9 @@ td.sp .spg{display:block;text-align:right;font-size:11px;line-height:1.2;color:#
 .sec span{display:block;font-size:13px;color:var(--dim)}
 .sec strong{display:block;font:800 30px/1.1 var(--num);font-variant-numeric:tabular-nums;color:var(--ink)}
 .sec em{display:block;font-style:normal;font-weight:700;font-size:12px;line-height:1.35;color:var(--dim);white-space:nowrap}
+.sec em+em{font-weight:400}
 .sec.up strong,.sec.up .c{color:var(--acc)}.sec.eq .c{color:var(--ink)}.sec.dn strong,.sec.dn .c{color:var(--dim)}
+@container (max-width:330px){.sec em{font-size:11px;letter-spacing:-.04em}}
 @container (min-width:620px){.secR{grid-template-columns:110px repeat(4,1fr);align-items:center}.secR>b{grid-column:auto}}
 .sum{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
 .sum span{background:var(--tile2);border-radius:10px;padding:5px 10px;font-size:13px;color:var(--dim)}
@@ -605,7 +607,7 @@ function secDay(t, k, recs, day) {   // day 그날의 최고와, 그 전에 탄 
 }
 function secBest(t, recs, P) {
   if (t.app !== '미터') return '';
-  const p = inR(recs, P), top = V.p === 'y' ? `${V.y}년 최고` : `${V.m + 1}월 최고`;
+  const p = inR(recs, P), top = V.p === 'y' ? '연 최고' : '월 최고';
   let cmp = false;
   const row = (name, u, ks) => {
     const has = p.filter(o => ks.some(k => nums([o], k).length));
