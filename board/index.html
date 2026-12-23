@@ -1321,7 +1321,7 @@ function drawStats() {
   const cFirst = ss.length > 1 ? change(k, last.best.v[k], first.best.v[k]) : null;
   const cls = c => !c || c.same ? '' : c.good ? 'up' : 'down';
   // 초 기록은 숫자만 크게, '초 빨라짐 (5%)'은 작게 적어서 좁은 칸에서도 한두 줄에 들어가요
-  const chg = c => { const t = esc(changeText(k, c, true)); return c && !c.same && lowBetter(A.name, k) ? t.replace(/^([\d.,]+)(.*)$/, '$1 <small>$2</small>') : t; };
+  const chg = c => { const t = esc(changeText(k, c, true)); return c && !c.same && lowBetter(A.name, k) ? t.replace(/^([\d.,]+)(\S+) (.*)$/, '$1<small>$2</small> <small>$3</small>') : t; };
   $('statTitle').textContent = `${V.rider} · ${bare(k)}`;
   $('stats').innerHTML = [
     tile('최근 ' + W(), val(last.best.v[k]), `${day(last.at)} · ${isRace() ? esc(last.best.v['대회'] || '') : rides(last.n)}`),
