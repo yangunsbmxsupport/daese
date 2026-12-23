@@ -1163,8 +1163,8 @@ function drawGrowth(A, k, recs, low) {
 // 한 선수: 훈련한 날마다 그날 최고 기록 꺾은선 (일주일에 한 번이라 날짜 간격은 고르게)
 function drawTrend(A, k, recs, low) {
   $('chartWrap').style.height = '';
-  const ss = sessions(recs, k);
-  ctTitle(`${V.rider}의 ${W()}별`, low ? unit(k) === '위' ? '1위가 맨 아래예요' : '낮을수록 빨라요' : '');
+  const ss = sessions(recs, k), rankUp = unit(k) === '위'; // 순위만 순위표처럼 1위가 맨 위예요
+  ctTitle(`${V.rider}의 ${W()}별`, rankUp ? '1위가 맨 위예요' : low ? '낮을수록 빨라요' : '');
   const [w, h] = fit(); cx.clearRect(0, 0, w, h);
   marks = [];
   if (!ss.length) { $('legend').innerHTML = ''; return; }
@@ -1172,10 +1172,11 @@ function drawTrend(A, k, recs, low) {
   const vals = ss.map(s => s.best.v[k]);
   let lo = Math.min(...vals), hi = Math.max(...vals);
   const pad0 = (hi - lo) * 0.15 || Math.abs(hi) * 0.1 || 1; lo = Math.max(0, lo - pad0); hi = hi + pad0;
-  const step = niceMax((hi - lo) / 4); lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step) * step;
+  let step = niceMax((hi - lo) / 4); lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step) * step;
+  if (rankUp) { const top = Math.max(2, ...vals); lo = 1; step = Math.ceil((top - 1) / 4); hi = 1 + step * Math.ceil((top - 1) / step); } // 눈금은 1위부터, 소수 없이
   const X = i => ss.length === 1 ? L + pw / 2 : L + i / (ss.length - 1) * pw;
   // 보통 그래프처럼 작은 숫자가 늘 아래예요 (뒤집지 않아요). 초로 재는 기록은 내려갈수록 빨라진 거예요. 리포트 흐름도 같아요
-  const Y = v => T + ph - (v - lo) / (hi - lo) * ph;
+  const Y = v => { const p = (v - lo) / (hi - lo) * ph; return rankUp ? T + p : T + ph - p; };
   cx.font = '400 12px "Noto Sans KR",sans-serif'; cx.textBaseline = 'middle'; cx.textAlign = 'right';
   for (let v = lo; v <= hi + step / 2; v += step) {
     const y = Y(v); cx.strokeStyle = GRID; cx.lineWidth = 1; cx.beginPath(); cx.moveTo(L, y); cx.lineTo(w - R, y); cx.stroke();
@@ -1220,8 +1221,8 @@ function drawTrend(A, k, recs, low) {
     const m = marks[i]; m.ty = Math.min(m.ty, top.p.t + 6); m.by = Math.max(m.by, top.p.b - 4);
   };
   const bi = ss.indexOf(best), li = ss.length - 1;
-  label(bi, '최고 ' + fmt(k, best.best.v[k]), INK, low);
-  if (li !== bi && li > 0) { const c = change(k, ss[li].best.v[k], ss[li - 1].best.v[k]); label(li, changeText(k, c), c.good ? ACC : DIM, ss[li].best.v[k] < ss[li - 1].best.v[k]); }
+  label(bi, '최고 ' + fmt(k, best.best.v[k]), INK, low && !rankUp);
+  if (li !== bi && li > 0) { const c = change(k, ss[li].best.v[k], ss[li - 1].best.v[k]); label(li, changeText(k, c), c.good ? ACC : DIM, Y(ss[li].best.v[k]) > Y(ss[li - 1].best.v[k])); }
   $('legend').innerHTML = `<span><i style="background:${LINE}"></i>${isRace() ? '대회마다 기록' : '훈련한 날의 최고 기록'}${good ? ' · 처음보다 좋아짐' : ''}</span><span><i style="background:${INK};border-radius:50%"></i>지금까지 최고</span>`;
 }
 
