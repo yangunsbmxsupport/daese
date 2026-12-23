@@ -36,8 +36,12 @@ const S={
  badges:['board/?demo#badges=PMK',async w=>{await wait(3000)}],
  guideM:['guide/#meter',async w=>{await wait(1500)}],
  guideL:['guide/#live',async w=>{await wait(1500)}],
+ ...Object.fromEntries([['imgkidm','LJH&2026-12'],['imgkidy','LJH&2026'],['imgteamm','team&2026-12'],['imgteamy','team&2026'],['imgprem','HGD&2026-11']].map(([n,h])=>[n,['board/?demo&x='+n+'#recap='+h,async(w,f)=>{for(let i=0;i<40&&!w.document.querySelector('[data-shot]');i++)await wait(250);await wait(500);click(w,'[data-shot]');await grab(w,f)}]])),
+ imgday:['board/?demo&x=1',async(w,f)=>{await wait(3000);click(w,'#dayShot');await grab(w,f)}],
+ imgdaymax:['board/?demo&x=2',async(w,f)=>{await wait(3000);w.eval("(()=>{const L=Math.max(...V.apps.filter(a=>!isRaceName(a.name)).flatMap(a=>a.recs.map(o=>+new Date(o.at))));V.apps.forEach(a=>{if(!isRaceName(a.name))a.recs.forEach(o=>{if(L-new Date(o.at)<25*864e5)o.at=new Date(L-Math.random()*36e5)})})})()");click(w,'#dayShot');await grab(w,f)}],
  home:['./',async w=>{await wait(2000)}],
 };
+async function grab(w,f){const d=w.document;for(let i=0;i<60&&(d.getElementById('shot').hidden||!d.getElementById('shotImg').src);i++)await wait(200);const im=new Image();im.src=await(await w.fetch(d.getElementById('shotImg').src)).blob().then(b=>new Promise(r=>{const R=new FileReader;R.onload=()=>r(R.result);R.readAsDataURL(b)}));await im.decode();im.style.height='900px';f.parentElement.style.cssText='';f.style.display='none';f.parentElement.append(im);log(im.naturalWidth+'x'+im.naturalHeight)}
 function log(t){L.textContent=(L.textContent==='진행 중'?'':L.textContent+'\n')+t}
 // ---------- 겹침·잘림 찾기 ----------
 const sel=e=>{let s=e.tagName.toLowerCase();if(e.id)s+='#'+e.id;else if(e.className&&e.className.baseVal===undefined&&e.className)s+='.'+String(e.className).trim().split(/\s+/)[0];const p=e.parentElement;return (p&&!e.id?(p.id?'#'+p.id:p.tagName.toLowerCase()+(p.className&&p.className.baseVal===undefined&&p.className?'.'+String(p.className).trim().split(/\s+/)[0]:''))+'>':'')+s};

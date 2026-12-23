@@ -133,8 +133,8 @@ window.PedalFun = (() => {
     });
     ctx.globalAlpha = 1;
 
-    // 테두리: 단계가 오를 때 분홍 번쩍, 불꽃이면 계속 일렁
-    // 아이 화면: 분홍 대신 흰색으로 번쩍, 신기록 중에는 금색 테두리가 계속 빛나요 (분홍 바탕에서도 잘 보이게)
+    // 테두리: 단계가 오를 때 주황 번쩍, 불꽃이면 계속 일렁
+    // 아이 화면: 주황 대신 흰색으로 번쩍, 신기록 중에는 금색 테두리가 계속 빛나요 (주황 바탕에서도 잘 보이게)
     const fireGlow = r >= 200 ? 0.35 + 0.25 * Math.sin(F.time * 14) : 0, goldGlow = F.big && F.gold ? 0.6 + 0.35 * Math.sin(F.time * 9) : 0;
     if (F.flash > 0 || fireGlow > 0 || goldGlow > 0) {
       const lw = (goldGlow > 0 ? 11 : 8) * K, e = lw / 2; ctx.lineWidth = lw;
