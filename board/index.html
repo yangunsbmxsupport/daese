@@ -840,7 +840,7 @@ function changeText(k, c, withPct) {
   if (!c) return '–';
   if (c.same) return '그대로';
   const sign = c.d > 0 ? '+' : '−';
-  if (lowBetter(V.app, k)) return `${fmt(k, Math.abs(c.d))}${unit(k)} ${c.good ? '빨라짐' : '느려짐'}${withPct && c.pct != null && isFinite(c.pct) ? ` (${Math.abs(c.pct).toFixed(0)}%)` : ''}`;
+  if (lowBetter(V.app, k)) return `${fmt(k, Math.abs(c.d))}${unit(k)} ${c.good ? '빨라짐' : '느려짐'}${withPct && Math.abs(c.pct) >= .5 && isFinite(c.pct) ? ` (${Math.abs(c.pct).toFixed(0)}%)` : ''}`; // 0%는 적지 않아요
   const p = withPct && c.pct != null && isFinite(c.pct) ? ` (${sign}${Math.abs(c.pct).toFixed(0)}%)` : '';
   return `${c.good ? '▲' : '▼'} ${sign}${fmt(k, Math.abs(c.d))}${unit(k) ? ' ' + unit(k) : ''}${p}`;
 }
