@@ -138,7 +138,7 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 #empty{color:var(--dim);text-align:center;padding:40px 0}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
 .st{background:#1f1f1f;border-radius:10px;padding:8px 12px}
-.st span{display:block;font-size:13px;color:var(--dim)}
+.st>span{display:block;font-size:13px;color:var(--dim)}
 .st b{font:800 30px/1.1 var(--num);font-variant-numeric:tabular-nums}
 .st b.pk{color:var(--acc)}
 .st b.pk small{color:var(--dim)}
@@ -222,6 +222,7 @@ body.bOnly main>*:not(#bPage){display:none!important}
 .seg button{flex:1 1 0;min-height:42px;font-size:15px;padding:0 8px}
 .up{color:#f4f4f4;font-weight:700}.down{color:var(--dim)}
 .st b.up,.st b.down{font-size:26px}
+.st b.up small,.st b.down small{font-family:"Noto Sans KR",sans-serif;font-weight:700;white-space:nowrap}.st b.up small{color:inherit}
 .foot{color:var(--dim);font-size:13px;text-align:center}
 .footRow{display:flex;justify-content:center;align-items:center;gap:12px;flex-wrap:wrap}
 .footRow .foot{margin:0}
@@ -1319,13 +1320,15 @@ function drawStats() {
   const cPrev = prev ? change(k, last.best.v[k], prev.best.v[k]) : null;
   const cFirst = ss.length > 1 ? change(k, last.best.v[k], first.best.v[k]) : null;
   const cls = c => !c || c.same ? '' : c.good ? 'up' : 'down';
+  // 초 기록은 숫자만 크게, '초 빨라짐 (5%)'은 작게 적어서 좁은 칸에서도 한두 줄에 들어가요
+  const chg = c => { const t = esc(changeText(k, c, true)); return c && !c.same && lowBetter(A.name, k) ? t.replace(/^([\d.,]+)(.*)$/, '$1 <small>$2</small>') : t; };
   $('statTitle').textContent = `${V.rider} · ${bare(k)}`;
   $('stats').innerHTML = [
     tile('최근 ' + W(), val(last.best.v[k]), `${day(last.at)} · ${isRace() ? esc(last.best.v['대회'] || '') : rides(last.n)}`),
-    tile('지난번보다', esc(changeText(k, cPrev, true)), prev ? `${day(prev.at)} ${esc(fmt(k, prev.best.v[k]))} ${esc(unit(k))}` : W() + ' 두 번째부터 나와요', cls(cPrev)),
-    tile('처음보다', esc(changeText(k, cFirst, true)), ss.length > 1 ? `${day(first.at)} ${esc(fmt(k, first.best.v[k]))} ${esc(unit(k))}` : W() + ' 두 번째부터 나와요', cls(cFirst)),
+    tile('지난번보다', chg(cPrev), prev ? `${day(prev.at)} ${esc(fmt(k, prev.best.v[k]))} ${esc(unit(k))}` : W() + ' 두 번째부터 나와요', cls(cPrev)),
+    tile('처음보다', chg(cFirst), ss.length > 1 ? `${day(first.at)} ${esc(fmt(k, first.best.v[k]))} ${esc(unit(k))}` : W() + ' 두 번째부터 나와요', cls(cFirst)),
     tile('최고 기록', val(best.v[k]), day(best.at), 'pk'),
-    tile('평균', val(Math.round(avg * 10) / 10), isRace() ? `대회 ${ss.length}번 기준` : `훈련한 날 ${ss.length}일 기준`),
+    tile('평균', val(avg), isRace() ? `대회 ${ss.length}번 기준` : `훈련한 날 ${ss.length}일 기준`),
     tile('팀 순위', rank + '<small>위</small>', `팀 최고 ${esc(fmt(k, teamBest.v[k]))} ${esc(unit(k))} (${whoH(teamBest.rider)})`)
   ].join('');
   $('statCard').hidden = false;
@@ -1372,7 +1375,7 @@ function drawDays() {
       const per = [...new Set(recs.map(o => o.rider))].map(r => bestOf(recs.filter(o => o.rider === r), k).v[k]);
       const avg = per.reduce((a, v) => a + v, 0) / per.length;
       const c = prevAvg == null ? null : change(k, avg, prevAvg); prevAvg = avg;
-      return `<tr${byDay() ? ` class="goDay" data-day="${d.key}"` : ''}><td>${d.key.replace(/-/g, '.')}</td><td>${per.length}</td><td>${esc(fmt(k, Math.round(avg * 10) / 10))}</td><td>${c ? changeHtml(k, c) : '–'}</td><td class="txt">${esc(fmt(k, d.best.v[k]))} <span class="rider">${whoH(d.best.rider)}</span></td></tr>`;
+      return `<tr${byDay() ? ` class="goDay" data-day="${d.key}"` : ''}><td>${d.key.replace(/-/g, '.')}</td><td>${per.length}</td><td>${esc(fmt(k, avg))}</td><td>${c ? changeHtml(k, c) : '–'}</td><td class="txt">${esc(fmt(k, d.best.v[k]))} <span class="rider">${whoH(d.best.rider)}</span></td></tr>`;
     }).reverse().join('');
     $('dayTable').innerHTML = `<thead><tr><th>날짜</th><th>선수</th><th>팀 평균${esc(u)}</th><th>지난번보다</th><th class="txt">그날 최고</th></tr></thead><tbody>${rows}</tbody>`;
   }
