@@ -109,6 +109,7 @@ body{padding-top:0}
 header{position:sticky;top:0;z-index:4;padding-top:calc(6px + env(safe-area-inset-top))}
 /* 폰 가로처럼 칸이 좁고 낮으면 작은 숫자는 한 줄로만 (큰 숫자와 안 겹치게) */
 @container (max-width:340px) and (max-height:230px){.top{column-gap:1.4cqw}.goal{padding:.15em .5em}.sm{grid-template-columns:repeat(auto-fit,minmax(56px,1fr))}.sm div{padding:1px 1.2cqw}.sm span{font-size:10px}}
+@container (max-width:250px) and (max-height:230px){.time{display:none}}
 </style>
 </head>
 <body>
