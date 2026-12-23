@@ -266,7 +266,7 @@ function draw() {
   const live = handle ? handle.count() : 0;
   const net = $('net');
   net.className = live || demo ? 'on' : '';
-  net.textContent = demo ? '예시 화면' : live ? `실시간 연결됨 · ${[...riders.values()].filter(x => now - x.at <= LOST).length}명` : '연결하는 중…';
+  net.textContent = demo ? '예시 화면' : live ? `연결됨 · ${[...riders.values()].filter(x => now - x.at <= LOST).length}명` : '연결 중…';
 }
 
 // ---------- 시작·종료 (아이들 모두 한꺼번에) ----------
