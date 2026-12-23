@@ -31,6 +31,7 @@ header button{flex:none;font:700 14px "Noto Sans KR",sans-serif;min-height:38px;
 @media (max-width:600px){header{flex-wrap:wrap;row-gap:4px}}
 @media (max-width:400px){.home span{display:none}.home{padding:0 9px}}
 main{max-width:860px;margin:0 auto;padding:10px 10px 30px;display:grid;gap:10px}
+@media (max-width:599.9px){main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}}
 button,select{font:700 15px "Noto Sans KR",sans-serif;min-height:44px;padding:0 14px;border-radius:12px;border:1px solid #444;background:#262626;color:var(--ink);cursor:pointer}
 button:disabled{opacity:.35;cursor:default}
 button.go{background:var(--acc);color:#000;border-color:var(--acc)}

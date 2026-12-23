@@ -32,6 +32,7 @@ button.go{background:var(--acc);color:#000;border-color:var(--acc)}
 button:disabled{opacity:.45;cursor:default}
 :focus-visible{outline:3px solid var(--me);outline-offset:2px}
 main{display:grid;gap:8px;padding:8px;max-width:720px;margin:0 auto}
+@media (max-width:599.9px){main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}}
 #clock{position:relative;overflow:hidden;background:var(--tile);border-radius:18px;padding:14px 14px 16px;text-align:center;user-select:none;-webkit-user-select:none;transition:background-color .25s}
 #ph{font:400 clamp(24px,7vw,38px)/1.2 "Black Han Sans","Noto Sans KR",sans-serif;color:var(--dim)}
 #clock{--n:clamp(110px,42vw,230px)}

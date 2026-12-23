@@ -38,6 +38,7 @@ button.hand{background:#0d2730;color:var(--me);border-color:var(--me)}
 button:disabled{opacity:.45;cursor:default}
 :focus-visible{outline:3px solid var(--me);outline-offset:2px}
 main{display:grid;gap:8px;padding:8px;max-width:1100px;margin:0 auto}
+@media (max-width:599.9px){main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}}
 @media (orientation:landscape) and (min-width:700px){main{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:start}#camBox{grid-row:span 5}}
 #camBox{position:sticky;top:var(--hh,52px);z-index:3;background:#0a0a0a;border-radius:14px;overflow:hidden;height:min(46vh,62vw);touch-action:none;border:5px solid #2c2c2c;transition:border-color .2s,box-shadow .2s}
 #camBox.shaky{border-color:#ff2d2d;box-shadow:0 0 16px rgba(255,45,45,.6)}
