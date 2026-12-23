@@ -3,6 +3,7 @@
 <script>
 // ?s=장면&t=d|r&z=폭x높이,... &c=배율   또는 ?a=1&t=d|r (모든 쪽 자동 점검)
 const q=new URLSearchParams(location.search),T=q.get('t')==='r'?'r':'d',W=document.getElementById('w'),L=document.getElementById('log');
+for(const k of Object.keys(sessionStorage))if(k.startsWith('pvt:'))sessionStorage.removeItem(k);
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const click=(w,s)=>{const e=w.document.querySelector(s);if(!e)throw Error('없음 '+s);e.click()};
 const cp=(w,revs,time)=>{const v=new DataView(new ArrayBuffer(8));v.setUint16(0,32,true);v.setInt16(2,w,true);v.setUint16(4,revs&65535,true);v.setUint16(6,time&65535,true);return v};
