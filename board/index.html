@@ -103,6 +103,7 @@ td.rank.pod{color:#f4f4f4}
 #dayPick .sect.mini:last-child{margin-bottom:0}
 #dayTable.dayRank th{white-space:normal;word-break:keep-all;vertical-align:bottom}
 #dayTable.dayRank th,#dayTable.dayRank td{padding:8px 7px}
+@media (max-width:599.9px){#dayTable .yr{display:none}#dayTable th{white-space:normal;word-break:keep-all;vertical-align:bottom}#dayTable td{white-space:normal;word-break:keep-all}#dayTable td:first-child,#dayTable td.txt{white-space:nowrap}#dayTable th,#dayTable td{padding:8px 5px}#dayTable th:first-child,#dayTable td:first-child{padding-left:0}#dayTable th:last-child,#dayTable td:last-child{padding-right:0}}
 #dayTitle small.hint{color:var(--dim);font-weight:400;font-size:13px;white-space:nowrap}
 tr.meRow td.rider{color:var(--me)}
 td.note{white-space:normal;min-width:180px;color:var(--dim);font-size:13px}
@@ -145,6 +146,7 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .st small{font-size:13px;color:var(--dim)}
 .st>small{display:block;margin-top:2px}
 .tbl{overflow-x:auto}
+.tbl.wide::before{content:"옆으로 밀면 더 보여요 →";position:sticky;left:0;display:inline-block;color:var(--dim);font-size:13px;padding-bottom:4px}
 table{border-collapse:collapse;width:100%;font-size:14px;white-space:nowrap}
 th,td{padding:8px 10px;text-align:right;border-bottom:1px solid var(--line)}
 th{color:var(--dim);font-weight:700;position:sticky;top:0;background:var(--tile)}
@@ -975,6 +977,7 @@ function raceList() {
   }
   return [...m.values()].sort((a, b) => b.date < a.date ? -1 : b.date > a.date ? 1 : (b.name < a.name ? -1 : 1));
 }
+const dotDay = s => { const [y, m, d] = s.split('-'); return `${+y === new Date().getFullYear() ? `<span class="yr">${y}.</span>` : y + '.'}${m}.${d}`; }; // 폰에서는 올해 글자를 숨겨 표가 화면 폭에 들어가요
 const ymd = s => { const [y, m, d] = s.split('-'); return `${y}.${+m}.${+d}`; };
 function drawResults() {
   const list = raceRaw ? raceList() : [], FK = '가장 빠른 기록(초)';
@@ -1381,7 +1384,7 @@ function drawDays() {
     const ss = sessions(all.filter(o => o.rider === V.rider), k);
     if (!ss.length) { $('dayCard').hidden = true; return; }
     $('dayTitle').textContent = `${V.rider}의 ${W()}별 ${bare(k)}`;
-    const rows = ss.map((s, i) => `<tr><td>${dayKey(s.at).replace(/-/g, '.')}</td><td>${esc(fmt(k, s.best.v[k]))}</td><td>${i ? changeHtml(k, change(k, s.best.v[k], ss[i - 1].best.v[k])) : '–'}</td><td>${i ? changeHtml(k, change(k, s.best.v[k], ss[0].best.v[k]), true) : '첫 기록'}</td><td${isRace() ? ' class="txt"' : ''}>${isRace() ? esc(s.best.v['대회'] || '') : s.n}</td></tr>`).reverse().join('');
+    const rows = ss.map((s, i) => `<tr><td>${dotDay(dayKey(s.at))}</td><td>${esc(fmt(k, s.best.v[k]))}</td><td>${i ? changeHtml(k, change(k, s.best.v[k], ss[i - 1].best.v[k])) : '–'}</td><td>${i ? changeHtml(k, change(k, s.best.v[k], ss[0].best.v[k]), true) : '첫 기록'}</td><td${isRace() ? ' class="txt"' : ''}>${isRace() ? esc(s.best.v['대회'] || '') : s.n}</td></tr>`).reverse().join('');
     $('dayTable').innerHTML = `<thead><tr><th>날짜</th><th>그날 최고${esc(u)}</th><th>지난번보다</th><th>처음보다</th><th>${isRace() ? '대회' : '탄 횟수'}</th></tr></thead><tbody>${rows}</tbody>`;
   } else {
     const days = sessions(all, k);
@@ -1392,7 +1395,7 @@ function drawDays() {
       const per = [...new Set(recs.map(o => o.rider))].map(r => bestOf(recs.filter(o => o.rider === r), k).v[k]);
       const avg = per.reduce((a, v) => a + v, 0) / per.length;
       const c = prevAvg == null ? null : change(k, avg, prevAvg); prevAvg = avg;
-      return `<tr${byDay() ? ` class="goDay" data-day="${d.key}"` : ''}><td>${d.key.replace(/-/g, '.')}</td><td>${per.length}</td><td>${esc(fmt(k, avg))}</td><td>${c ? changeHtml(k, c) : '–'}</td><td class="txt">${esc(fmt(k, d.best.v[k]))} <span class="rider">${whoH(d.best.rider)}</span></td></tr>`;
+      return `<tr${byDay() ? ` class="goDay" data-day="${d.key}"` : ''}><td>${dotDay(d.key)}</td><td>${per.length}</td><td>${esc(fmt(k, avg))}</td><td>${c ? changeHtml(k, c) : '–'}</td><td class="txt">${esc(fmt(k, d.best.v[k]))} <span class="rider">${whoH(d.best.rider)}</span></td></tr>`;
     }).reverse().join('');
     $('dayTable').innerHTML = `<thead><tr><th>날짜</th><th>선수</th><th>팀 평균${esc(u)}</th><th>지난번보다</th><th class="txt">그날 최고</th></tr></thead><tbody>${rows}</tbody>`;
   }
@@ -1481,6 +1484,8 @@ $('tblTog').addEventListener('click', () => {
   tblOpen = !tblOpen; try { sessionStorage.setItem(K_TBL, tblOpen ? '1' : '0'); } catch (e) {}
   foldTable();
 });
+// 표가 화면보다 넓으면 옆으로 더 있다고 알려요
+if (window.ResizeObserver) { const ro = new ResizeObserver(es => es.forEach(e => { const b = e.target.closest('.tbl'); b.classList.toggle('wide', e.target.offsetWidth > b.clientWidth + 4); })); for (const t of document.querySelectorAll('.tbl table')) { ro.observe(t); } }
 function drawTable() {
   foldTable();
   if (V.app === RES) return drawAdminBar();
