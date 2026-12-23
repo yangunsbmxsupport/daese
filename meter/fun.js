@@ -166,7 +166,7 @@ window.PedalFun = (() => {
 
     // 트랙 바퀴 (위 오른쪽, 기록 중에만)
     if (o.dist > 0) {
-      const frac = (o.dist % LAP) / LAP, bw = 74, bx = w - bw - 10, by = 32;
+      const frac = (o.dist % LAP) / LAP, bw = 74, bx = w - bw - 10, by = Math.max(12, (o.top || 0) + 7);   // 오른쪽 위 알림 글자(단체 화면·좌우 비율) 바로 아래
       ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(bx - 6, by - 3, bw + 12, 30);
       ctx.font = '400 15px "Black Han Sans","Noto Sans KR",sans-serif'; ctx.textAlign = 'right'; ctx.fillStyle = '#fff';
       ctx.fillText('트랙 ' + laps + '바퀴', bx + bw, by);
