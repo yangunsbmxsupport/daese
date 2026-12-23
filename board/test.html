@@ -1,6 +1,6 @@
 <!doctype html><meta charset=utf-8><body style="margin:0;background:#456;display:flex;flex-wrap:wrap;gap:6px"><script>
 const h=new URLSearchParams(location.search);const w=+h.get('w')||390,ht=+h.get('h')||470;
-for(const c of (h.get('c')||'').split('|')){const [t,r,tip,k]=c.split(',');const f=document.createElement('iframe');f.style.cssText='border:0;width:'+w+'px;height:'+ht+'px';
+for(const c of (h.get('c')||'').split('|')){const [t,r,tip,k]=c.split(',');const f=document.createElement('iframe');f.setAttribute('aria-hidden','true');f.style.cssText='border:0;width:'+w+'px;height:'+ht+'px';
 f.src=(h.get('p')||'index.html')+'?demo&t='+encodeURIComponent(t)+(r?'&r='+r:'')+(tip!==''&&tip!=null?'&tip='+tip:'')+(k?'&'+k:'');document.body.append(f);
 setTimeout(()=>{try{const d=f.contentDocument;d.head.insertAdjacentHTML('beforeend','<style>#dsFx,.ds-toast,.ds-snow{display:none!important}header{position:static!important}</style>');const s=h.get('sel')||'#chartWrap';d.querySelector(s).scrollIntoView({block:h.get('b')||'center'});}catch(e){}},5000);}
 </script>
