@@ -123,9 +123,11 @@ function rgb(h, s, l) {
 }
 // accent: '#e10600' 처럼 적으면 핑크 강조 자리에 그 색을 써요 (없으면 검정)
 const ACC = /^#[0-9a-f]{6}$/i.test(T.accent || '') ? hsl(...[1, 3, 5].map(i => parseInt(T.accent.slice(i, i + 2), 16))) : null;
+const ACCN = !ACC || ACC[1] < .15 ? '검정' : [[15, '빨강'], [45, '주황'], [70, '노랑'], [165, '초록'], [250, '파랑'], [290, '보라'], [345, '분홍'], [361, '빨강']].find(([h]) => ACC[0] < h)[1];
 // 어두운 색 ↔ 밝은 색을 뒤집고, 핑크(강조색)는 검정(또는 accent)으로
 function light(r, g, b) {
   if (r === 0x5f && g === 0xe0 && b === 0x8c) return [0x15, 0x80, 0x3d];  // 코치 이니셜 초록: 흰 바탕에서 글자로 읽히게 진하게
+  if (r === 0 && g === 0xe0 && b === 0x7a) return [0x0b, 0x8f, 0x4b];     // 저장했어요·목표 % 초록: 흰 바탕에서 읽히게 진하게
   let [h, s, l] = hsl(r, g, b);
   const pink = s > .45 && h >= 305 && h <= 348;
   if (pink) {
@@ -162,6 +164,7 @@ function themeColors(s) {
     const prev = all[i - 1] || '';
     if (/[\w&]/.test(prev)) return m;                                        // URL 조각, &#… 같은 것
     if (all.slice(Math.max(0, i - 4), i) === 'PR ' || /\(#$/.test(all.slice(i - 1, i + 1))) return m;
+    if (m === '#cad' || m === '#add') return m;                              // 색이 아니라 칸 이름(id)이에요. 바꾸면 케이던스 색·사용법 그림이 멈춰요
     return mapHex(m);
   });
   s = s.replace(/rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*(,[^()]*(?:\([^()]*\)[^()]*)*)?\)/g, (m, r, g, b, a) => {
@@ -185,6 +188,8 @@ for (const f of files) {
   }
   if (T.theme === 'light' && /\.(html|js|svg|webmanifest)$/.test(f) && rel !== 'team-config.js' && !rel.startsWith('apps-script')) {
     s = themeColors(s);
+    if (!/^fun\/q\d+\.js$/.test(rel)) s = s.replace(/분홍/g, ACCN);   // 퀴즈 문제는 진짜 색 이름이라 그대로 둬요
+    // 글로 적은 색 이름(분홍 동그라미 등)도 그 팀 색으로
     // 흰 바탕에서 눈송이가 검은 점이 되지 않게 옅은 하늘빛으로
     if (rel === 'daese.js') s = s.replace("fx === 'snow' && !f.emo) { g.fillStyle = 'rgba(0,0,0,.85)'", "fx === 'snow' && !f.emo) { g.fillStyle = 'rgba(140,170,205,.75)'");
   }
