@@ -1192,7 +1192,7 @@ function drawTrend(A, k, recs, low) {
     cx.beginPath(); cx.arc(x, y, isBest ? 6 : 4.5, 0, Math.PI * 2); cx.fillStyle = isBest ? INK : LINE; cx.fill();
     cx.lineWidth = 2; cx.strokeStyle = SURF; cx.stroke();
     const c = i ? change(k, s.best.v[k], ss[i - 1].best.v[k]) : null;
-    marks.push({ px: x, py: y, tx: x, ty: y, by: y + 8, html: `<b>${esc(fmt(k, s.best.v[k]))} ${esc(unit(k))}${isBest ? ' · 최고' : ''}</b>${day(s.at)}${isRace() ? ' ' + esc(s.best.v['대회'] || '') + ' · ' + esc(s.best.v['종목'] || '') : ' · ' + rides(s.n)}${c ? ' · 지난번보다 ' + esc(changeText(k, c)) : ''}` });
+    marks.push({ px: x, py: y, tx: x, ty: y, by: y + 8, html: `<b>${esc(fmt(k, s.best.v[k]))} ${esc(unit(k))}${isBest ? ' · 최고' : ''}</b>${day(s.at)}${isRace() ? ' ' + esc(s.best.v['대회'] || '') + ' · ' + esc(s.best.v['종목'] || '') : ' · ' + rides(s.n)}${c ? c.same ? ' · 지난번과 같음' : ' · 지난번보다 ' + esc(changeText(k, c)) : ''}` });
   });
   // 이름표: 최고 기록, 그리고 마지막 날의 지난번 대비. 점 위아래 여섯 자리 가운데 선·점·다른 이름표와 가장 덜 겹치는 곳에 놓아요
   const busy = []; // 선이 지나는 자리
