@@ -61,8 +61,7 @@ button.go{background:var(--acc);color:#000;border-color:var(--acc)}
 .sect a,.sect button{display:flex;align-items:center;justify-content:center;min-height:44px;border:0;border-radius:11px;font:400 18px "Black Han Sans","Noto Sans KR",sans-serif;background:none;color:#f4f4f4;text-decoration:none}
 .sect[hidden]{display:none}
 .sect button[aria-pressed=true]{background:#fff;color:#000}
-.uline{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid #333}
-.uline::-webkit-scrollbar{display:none}
+.uline{display:flex;flex-wrap:wrap;gap:2px;border-bottom:1px solid #333}
 .uline.sub{border-bottom:0;margin-top:2px}
 .uline.sub button{min-height:38px;font-size:14px;padding:0 10px}
 /* 랩타임 장소 줄: 앞에 작은 '장소' 글자, 기록이 아직 없는 장소는 흐리게 (못 눌러요) */
@@ -108,10 +107,10 @@ tr.meRow td.rider{color:var(--me)}
 td.note{white-space:normal;min-width:180px;color:var(--dim);font-size:13px}
 #demoNote{background:#2b0a1a;color:#ffb3d6;border:1px solid #5a1838;border-radius:12px;padding:8px 12px;font-size:14px}
 button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
-.chips::-webkit-scrollbar{display:none}
+.chips{display:flex;flex-wrap:wrap;gap:6px;padding-bottom:2px}
 .tabs button{font-family:"Black Han Sans","Noto Sans KR",sans-serif;font-weight:400;font-size:17px}
 .chips button{flex:none;min-width:56px;font:800 19px var(--num);letter-spacing:.4px}
+@media (max-width:599.9px){.chips:not([hidden]){display:grid;grid-template-columns:repeat(auto-fill,minmax(50px,1fr));gap:5px}.chips button{min-width:0;min-height:40px;padding:0;font-size:17px}.chips button.all{grid-column:span 2;padding:0}}
 .chips button.all{font:700 15px "Noto Sans KR",sans-serif;min-width:0;padding:0 14px}
 .chips button[aria-pressed=true]{background:#fff;color:#000;border-color:#fff}
 .chips button.mine{border-color:var(--me)}
@@ -374,7 +373,7 @@ header button.busy{opacity:1;animation:dsPulse 1.2s ease-in-out infinite}
  </div>
 </div>
 <script src="../team-config.js?v=5"></script>
-<script src="../daese.js?v=76"></script>
+<script src="../daese.js?v=77"></script>
 <script>
 {
 const $ = id => document.getElementById(id);

@@ -73,8 +73,7 @@ fieldset:disabled{opacity:.5}
 /* 셔틀런 · 인터벌 메뉴 탭 (랩타임과 같은 밑줄 탭) */
 header{flex-wrap:wrap;row-gap:4px}
 #tabs{flex:1 1 100%;margin:0 -14px -6px -8px;padding:0 4px;background:#000;border-bottom:1px solid #333}
-.uline{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
-.uline::-webkit-scrollbar{display:none}
+.uline{display:flex;gap:2px}
 .uline button{position:relative;flex:none;min-height:42px;padding:0 14px;border:0;border-radius:0;background:none;color:var(--dim)}
 .uline button[aria-selected=true]{background:none;color:#fff}
 .uline button[aria-selected=true]::after{content:"";position:absolute;left:8px;right:8px;bottom:0;height:3px;border-radius:3px 3px 0 0;background:#fff}
@@ -205,7 +204,7 @@ body.tab-iv #shMain,body:not(.tab-iv) #ivMain{display:none!important}
 </main>
 
 <script src="../team-config.js?v=5"></script>
-<script src="../daese.js?v=76"></script>
+<script src="../daese.js?v=77"></script>
 <script>
 'use strict';
 const $ = id => document.getElementById(id);

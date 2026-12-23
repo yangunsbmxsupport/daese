@@ -45,10 +45,10 @@ main{max-width:980px;margin:0 auto;padding:14px 14px 50px}
 .tabs .tg:first-child .gl,.tabs .tg:first-child .ti,.tabs .tg.tl{display:none}
 .tabs .tg:first-child button,.tabs #toolB{position:relative;display:flex;justify-content:center;gap:5px;min-width:0;min-height:46px;padding:0 4px;font-size:15px;white-space:nowrap}
 .tabs .tg:first-child button.seen::after{content:"✓";position:absolute;right:-3px;top:-5px;width:17px;height:17px;border-radius:50%;background:#3ddc84;color:#000;font:800 11px/17px var(--num);text-align:center}
-.tabs #toolB img{width:20px;height:20px;flex:none}
+.tabs #toolB img{width:20px;height:20px;flex:none;filter:invert(.95)}
 .tabs #toolB i{font:700 11px/1 "Noto Sans KR",sans-serif;color:var(--dim)}
 .tabs #toolB[aria-expanded=true] i{transform:rotate(180deg)}
-.tabs.open .tg.tl{display:block;grid-column:1/-1}
+.tabs.all .tg.tl{display:block;grid-column:1/-1}
 .tabs .tl .tb{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:5px}
 .tabs .tl button{flex-direction:column;justify-content:center;gap:3px;min-height:64px;padding:5px 0;font-size:13.5px;letter-spacing:-.3px;white-space:nowrap}
 .tabs .tl button .ti{width:30px;height:30px}
@@ -260,7 +260,7 @@ main{max-width:980px;margin:0 auto;padding:14px 14px 50px}
  </div>
 </main>
 <script src="../team-config.js?v=5"></script>
-<script src="../daese.js?v=76"></script>
+<script src="../daese.js?v=77"></script>
 <script src="videos.js"></script>
 <script>
 {
@@ -935,14 +935,14 @@ function setMode(m) {
 $('tabs').innerHTML = GROUPS.map(([name, ks]) => `<div class="tg${name === '처음' ? '' : ' tl'}" role="presentation"><span class="gl">${name}</span><div class="tb" role="presentation">${ks.map(k => { const g = G[k]; return `<button role="tab" data-k="${k}" aria-selected="false"><span class="ti">${g.ic ? `<img src="../icons/${g.ic}.svg" alt="">` : g.ti}</span>${g.tab}</button>`; }).join('')}</div></div>`).join('');
 $('tabs').firstElementChild.insertAdjacentHTML('afterend', '<button type="button" id="toolB" aria-expanded="false"></button>');
 // 폰에서만 보이는 '도구 고르기' 칸: 고른 도구 이름이 보이고, 누르면 도구가 모두 펼쳐져요
-function openTools(on) { $('tabs').classList.toggle('open', on); $('toolB').setAttribute('aria-expanded', on); }
+function openTools(on) { $('tabs').classList.toggle('all', on); $('toolB').setAttribute('aria-expanded', on); }
 function drawTool(home) {
   const t = !GROUPS[0][1].includes(home) && G[home];
   $('toolB').innerHTML = `${t && t.ic ? `<img src="../icons/${t.ic}.svg" alt="">` : ''}<span>${t ? t.tab : '도구 고르기'}</span><i aria-hidden="true">▼</i>`;
   $('toolB').classList.toggle('on', !!t); openTools(false);
 }
 drawSeen();
-$('toolB').onclick = () => openTools(!$('tabs').classList.contains('open'));
+$('toolB').onclick = () => openTools(!$('tabs').classList.contains('all'));
 $('tabs').addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (b) pick(b.dataset.k); });
 $('subs').addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (b) pick(b.dataset.k); });
 // '자세히'를 펴 둔 채로 새로고침해도 그대로 있게

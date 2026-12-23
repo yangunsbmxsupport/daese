@@ -138,8 +138,7 @@ select{min-height:42px;font:700 15px "Noto Sans KR",sans-serif;background:#222;c
 /* 일반 트랙 · BMX 트랙 메뉴 탭 (보드·리포트의 작은 탭과 같은 밑줄 모양) */
 header{flex-wrap:wrap;row-gap:4px}
 #tabs{flex:1 1 100%;margin:0 -8px -6px;padding:0 4px;background:#000;border-bottom:1px solid #333}
-.uline{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
-.uline::-webkit-scrollbar{display:none}
+.uline{display:flex;gap:2px}
 .uline button{position:relative;flex:none;min-height:42px;padding:0 14px;border:0;border-radius:0;background:none;color:var(--dim)}
 .uline button[aria-selected=true]{background:none;color:#fff}
 .uline button[aria-selected=true]::after{content:"";position:absolute;left:8px;right:8px;bottom:0;height:3px;border-radius:3px 3px 0 0;background:#fff}
@@ -353,7 +352,7 @@ body.bmx:not(.r-start):not(.r-fin) .roleOnly{display:none!important}
 </div>
 
 <script src="../team-config.js?v=5"></script>
-<script src="../daese.js?v=76"></script>
+<script src="../daese.js?v=77"></script>
 <script>
 'use strict';
 const APP = '랩타임';
