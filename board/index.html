@@ -772,10 +772,11 @@ function app_() {
   memo = { key, A: Object.assign({}, A, { recs, keys, nums }) };
   return memo.A;
 }
+const decs = k => /\(초\)/.test(k) ? (isRace() ? 3 : 2) : /km|kJ|분\)/.test(k) ? (/거리/.test(k) ? 2 : 1) : 0; // 소수점 아래 자릿수
 const fmt = (k, v) => {
   if (v === '' || v == null) return '–';
   if (typeof v !== 'number') return String(v);
-  const d = /\(초\)/.test(k) ? (isRace() ? 3 : 2) : /km|kJ|분\)/.test(k) ? (/거리/.test(k) ? 2 : 1) : 0;
+  const d = decs(k);
   return v.toLocaleString('ko-KR', { minimumFractionDigits: d, maximumFractionDigits: d });
 };
 const unit = k => (k.match(/\(([^)]+)\)\s*$/) || [])[1] || '';
@@ -832,7 +833,8 @@ function dayOpt(d) {
 // 바뀐 값: 늘면 ▲ +, 줄면 ▼ −. 초로 재는 기록(작을수록 좋은 항목)은 기호 대신 '0.96초 빨라짐'처럼 글자로 적어요
 function change(k, now, before) {
   if (typeof now !== 'number' || typeof before !== 'number') return null;
-  const d = now - before, good = lowBetter(V.app, k) ? d < 0 : d > 0;
+  // 화면에 적힌 숫자끼리 빼요. 그래야 0.41 → 0.41이 '0.00초 느려짐'으로 나오지 않아요
+  const n = decs(k), d = +(+now.toFixed(n) - +before.toFixed(n)).toFixed(n), good = lowBetter(V.app, k) ? d < 0 : d > 0;
   const pct = before ? d / Math.abs(before) * 100 : null;
   return { d, good, same: Math.abs(d) < 1e-9, pct };
 }
@@ -1254,7 +1256,7 @@ function showTip(m) {
 }
 function hideTip() { $('tip').hidden = true; tipOn = null; labels.forEach(x => { x.el.style.visibility = ''; }); }
 cv.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') showTip(markAt(e)); });
-cv.addEventListener('pointerdown', e => { const m = markAt(e); if (m && m === tipOn) return hideTip(); showTip(m); });
+cv.addEventListener('pointerdown', e => { const m = markAt(e); if (e.pointerType !== 'mouse' && m && m === tipOn) return hideTip(); showTip(m); }); // 마우스는 올려 두면 이미 떠 있으니 눌러도 그대로 둬요
 cv.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') hideTip(); });
 document.addEventListener('pointerdown', e => { if (tipOn && e.target !== cv) hideTip(); }, true);
 addEventListener('scroll', () => { if (tipOn) hideTip(); }, { passive: true });
