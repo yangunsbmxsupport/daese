@@ -2497,7 +2497,7 @@ function drawBasket(r, S) {
   v += `<path d="M28 88Q130 104 232 88L216 124Q130 136 44 124z" fill="${BR}"/>` +
     `<path d="M36 101Q130 116 224 101M41 113Q130 127 219 113" fill="none" stroke="${LT}" stroke-width="4" stroke-dasharray="13 9"/><path d="M28 89Q130 105 232 89" fill="none" stroke="${LT}" stroke-width="7" stroke-linecap="round"/><path d="M28 89Q130 105 232 89" fill="none" stroke="${DK}" stroke-width="2" stroke-dasharray="3 9"/>`;
   $('fruitSvg').innerHTML = v;
-  const names = [...n].map(([f, k]) => FRUITS[f].n + (k > 1 ? ` ×${k}` : '')).join(' · ');
+  const names = [...n].map(([f, k]) => FRUITS[f].n + (k > 1 ? `\u00a0×${k}` : '')).join('\u00a0· ');
   $('fruitSvg').setAttribute('aria-label', S.done ? `과일 바구니: ${names}` : '빈 과일 바구니');
   $('fruitNote').innerHTML = S.done ? `<b>과일 바구니 ${S.done}개</b><br>${names}` : '아직 빈 바구니예요. 한 송이를 다 채우면 여기에 담겨요.';
 }
