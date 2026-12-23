@@ -188,6 +188,7 @@ for (const f of files) {
   }
   if (T.theme === 'light' && /\.(html|js|svg|webmanifest)$/.test(f) && rel !== 'team-config.js' && !rel.startsWith('apps-script')) {
     s = themeColors(s);
+    s = s.replace(/흰 날짜가 훈련한 날/g, '검은 날짜가 훈련한 날').replace(/검은 화면에 분홍/g, '흰 화면에 분홍');
     if (!/^fun\/q\d+\.js$/.test(rel)) s = s.replace(/분홍/g, ACCN);   // 퀴즈 문제는 진짜 색 이름이라 그대로 둬요
     // 글로 적은 색 이름(분홍 동그라미 등)도 그 팀 색으로
     // 흰 바탕에서 눈송이가 검은 점이 되지 않게 옅은 하늘빛으로
