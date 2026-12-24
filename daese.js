@@ -1494,7 +1494,6 @@ input,textarea,select,[contenteditable]{-webkit-user-select:text;user-select:tex
 [data-ad][aria-pressed=true]{color:#4b2aa8!important}
 [data-co]:not([aria-pressed=true]){color:#5fe08c!important}
 [data-co][aria-pressed=true]{color:#0b6b2e!important}
-@media not all and (pointer:coarse){html .chips,html .uline,html .tabs{flex-wrap:wrap;overflow-x:visible}html .chips>*,html .uline>*,html .tabs>*{flex-shrink:0}}
 .ds-kids{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .ds-kids[hidden]{display:none}
 .ds-kids .ds-kl{font:700 13px "Noto Sans KR",sans-serif;color:#a6a6a6;margin-right:2px}
