@@ -1,0 +1,103 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>화면 점검</title>
+<style>body{margin:0;background:#345;color:#fff;font:13px sans-serif}#w{display:flex;gap:10px;flex-wrap:wrap;padding:6px;align-items:flex-start}iframe{border:0;background:#fff;display:block;transform-origin:0 0}figure{margin:0}figcaption{padding:2px 0}#log{white-space:pre-wrap;background:#fff;color:#000;padding:8px;font:12px monospace}</style></head><body><div id="w" aria-hidden="true"></div><div id="log">진행 중</div>
+<script>
+// ?s=장면&t=d|r&z=폭x높이,... &c=배율   또는 ?a=1&t=d|r (모든 쪽 자동 점검)
+const q=new URLSearchParams(location.search),T=q.get('t')==='r'?'r':'d',W=document.getElementById('w'),L=document.getElementById('log');
+for(const k of Object.keys(sessionStorage))if(k.startsWith('pvt:'))sessionStorage.removeItem(k);
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const click=(w,s)=>{const e=w.document.querySelector(s);if(!e)throw Error('없음 '+s);e.click()};
+const cp=(w,revs,time)=>{const v=new DataView(new ArrayBuffer(8));v.setUint16(0,32,true);v.setInt16(2,w,true);v.setUint16(4,revs&65535,true);v.setUint16(6,time&65535,true);return v};
+const csc=(revs,time)=>{const v=new DataView(new ArrayBuffer(5));v.setUint8(0,2);v.setUint16(1,revs&65535,true);v.setUint16(3,time&65535,true);return v};
+function feed(w,kind){const P=w.__pv,mk=n=>({device:{id:n,name:n},name:n,state:'connected',want:true,hasCP:/ASS/.test(n),hasCSC:n==='CAD',ok:true});
+ const ss=kind==='pm'?[mk('ASSIOMA12345L'),mk('ASSIOMA12345R')]:[mk('CAD')];ss.forEach(s=>P.sensors.set(s.name,s));P.cfg.wgt=P.cfg.wgt||35;
+ let rev=0,last=0,t=0,n=0;const f=()=>{t+=.25;const c=100+30*Math.sin(t/4);const a=Math.floor(rev);rev+=c/240;if(Math.floor(rev)>a){n++;last=t-(rev-Math.floor(rev))*60/c}
+  const rt=Math.round((500+last)*1024),p=Math.round((c*2.2)/2);try{ss.forEach(s=>kind==='pm'?P.onCP(s,cp(p,n,rt)):P.onCSC(s,csc(n,rt)))}catch(e){}};w.setInterval(f,250)}
+const S={
+ meter:['meter/'],
+ meterkid:['meter/',async w=>{feed(w,'cad');await wait(1500);if(!w.document.querySelector('main').classList.contains('kid'))click(w,'#stage');await wait(500);click(w,'#recBtn');await wait(6000)}],
+ meteridle:['meter/',async w=>{await wait(1500)}],
+ meterdemo:['meter/',async w=>{w.document.getElementById('demo').click();await wait(300);click(w,'#recBtn');await wait(9000)}],
+ metercad:['meter/',async w=>{feed(w,'cad');await wait(1500);click(w,'#recBtn');await wait(12000)}],
+ meterpm:['meter/',async w=>{feed(w,'pm');await wait(1500);click(w,'#recBtn');await wait(12000)}],
+ meterask:['meter/',async w=>{feed(w,'pm');await wait(1500);click(w,'#recBtn');await wait(8000);click(w,'#endBtn');await wait(700)}],
+ meterend:['meter/',async w=>{feed(w,'pm');await wait(1500);click(w,'#recBtn');await wait(13000);click(w,'#endBtn');await wait(500);click(w,'.rrAsk [data-a="1"]');await wait(1500)}],
+ metercadend:['meter/',async w=>{feed(w,'cad');await wait(1500);click(w,'#recBtn');await wait(35000);click(w,'#endBtn');await wait(500);click(w,'.rrAsk [data-a="1"]');await wait(1500)}],
+ metercancel:['meter/',async w=>{feed(w,'cad');await wait(1500);click(w,'#recBtn');await wait(6000);click(w,'#endBtn');const a=w.document.getElementById('clock')||w.document.querySelector('[id*=clock]');const x=w.__pv.S.elapsed;await wait(3000);const y=w.__pv.S.elapsed;click(w,'.rrAsk [data-a="0"]');await wait(3000);log('취소 시험: 누를 때 '+x.toFixed(1)+' 팝업 3초 뒤 '+y.toFixed(1)+' 취소 3초 뒤 '+w.__pv.S.elapsed.toFixed(1))}],
+ live:['live/?demo',async w=>{await wait(3000)}],
+ liverun:['live/?demo',async w=>{await wait(1500);click(w,'#runBtn');await wait(5000)}],
+ liveask:['live/?demo',async w=>{await wait(1500);click(w,'#runBtn');await wait(5000);click(w,'#runBtn');await wait(700)}],
+ liveend:['live/?demo',async w=>{await wait(1500);click(w,'#runBtn');await wait(34000);click(w,'#runBtn');await wait(600);click(w,'.rrAsk [data-a="1"]');await wait(1500)}],
+ livepeek:['live/?demo',async w=>{await wait(2000);click(w,'#peek');await wait(600)}],
+ board:['board/?demo&t=미터',async w=>{await wait(2500)}],
+ board5:['board/?demo&t=미터&m=5초 최대 케이던스(rpm)',async w=>{await wait(2500);const m=w.document.getElementById('metric');m.value='5초 최대 케이던스(rpm)';m.dispatchEvent(new Event('change',{bubbles:true}));await wait(1200)}],
+ boardw:['board/?demo&t=미터',async w=>{await wait(2500);const m=w.document.getElementById('metric');log([...m.options].map(o=>o.value).join(' | '));m.value='1분 최대 파워(W)';m.dispatchEvent(new Event('change',{bubbles:true}));await wait(1200)}],
+ report:['report/?demo&r=HGD',async w=>{await wait(2500);const e=w.document.querySelector('.secs');if(e){e.scrollIntoView({block:'start'});w.scrollBy(0,-70)};await wait(400)}],
+ reporty:['report/?demo&r=LJH&p=y',async w=>{await wait(2500);const e=w.document.querySelector('.secs');if(e){e.scrollIntoView({block:'start'});w.scrollBy(0,-70)};await wait(400)}],
+ reportk:['report/?demo&r=KMS',async w=>{await wait(2500);const e=w.document.querySelector('.secs');if(e){e.scrollIntoView({block:'start'});w.scrollBy(0,-70)};await wait(400)}],
+ reporthy:['report/?demo&r=HGD&y=2026',async w=>{await wait(2500);const e=w.document.querySelector('.secs');if(e){e.scrollIntoView({block:'start'});w.scrollBy(0,-70)};await wait(400)}],
+ reportmix:['report/?demo&r=HGD&mix',async w=>{await wait(2500);const e=w.document.querySelector('.secs');if(e){e.scrollIntoView({block:'start'});w.scrollBy(0,-70)};await wait(400)}],
+ reportold:['report/?demo&r=HGD&old',async w=>{await wait(2500);const e=w.document.querySelector('.secs');if(e){e.scrollIntoView({block:'start'});w.scrollBy(0,-70)};await wait(400)}],
+ reportnov:['report/?demo&r=LJH&m=2026-11',async w=>{await wait(2500);const e=w.document.querySelector('.secs');if(e){e.scrollIntoView({block:'start'});w.scrollBy(0,-70)};await wait(400)}],
+ reportfirst:['report/?demo&r=HGD&m=2025-10',async w=>{await wait(2500);const e=w.document.querySelector('.secs');if(e){e.scrollIntoView({block:'start'});w.scrollBy(0,-70)};await wait(400)}],
+ badges:['board/?demo#badges=PMK',async w=>{await wait(3000)}],
+ guideM:['guide/#meter',async w=>{await wait(1500)}],
+ guideL:['guide/#live',async w=>{await wait(1500)}],
+ ...Object.fromEntries([['imgkidm','LJH&2026-12'],['imgkidy','LJH&2026'],['imgteamm','team&2026-12'],['imgteamy','team&2026'],['imgprem','HGD&2026-11']].map(([n,h])=>[n,['board/?demo&x='+n+'#recap='+h,async(w,f)=>{for(let i=0;i<40&&!w.document.querySelector('[data-shot]');i++)await wait(250);await wait(500);click(w,'[data-shot]');await grab(w,f)}]])),
+ imgday:['board/?demo&x=1',async(w,f)=>{await wait(3000);click(w,'#dayShot');await grab(w,f)}],
+ imgdaymax:['board/?demo&x=2',async(w,f)=>{await wait(3000);w.eval("(()=>{const L=Math.max(...V.apps.filter(a=>!isRaceName(a.name)).flatMap(a=>a.recs.map(o=>+new Date(o.at))));V.apps.forEach(a=>{if(!isRaceName(a.name))a.recs.forEach(o=>{if(L-new Date(o.at)<25*864e5)o.at=new Date(L-Math.random()*36e5)})})})()");click(w,'#dayShot');await grab(w,f)}],
+ bfull:['board/?demo&t=미터&r=team',async w=>{await wait(2500)}],
+ bmix:['board/?demo&mix&t=미터&r=team',async w=>{await wait(2500)}],
+ bold:['board/?demo&old&t=미터&r=team',async w=>{await wait(2500)}],
+ bmany:['board/?demo&many&t=미터&r=team',async w=>{await wait(2500);const e=w.document.querySelector('#secCard');if(e){e.scrollIntoView({block:'start'});w.scrollBy(0,-70)};await wait(400)}],
+ sfull:['board/?demo&t=미터&r=team',async w=>{await wait(2500);const e=w.document.querySelector('#secCard');if(e){e.scrollIntoView({block:'start'});w.scrollBy(0,-70)};await wait(400)}],
+ smix:['board/?demo&mix&t=미터&r=team',async w=>{await wait(2500);const e=w.document.querySelector('#secCard');if(e){e.scrollIntoView({block:'start'});w.scrollBy(0,-70)};await wait(400)}],
+ sold:['board/?demo&old&t=미터&r=team',async w=>{await wait(2500);const e=w.document.querySelector('#secCard');if(e){e.scrollIntoView({block:'start'});w.scrollBy(0,-70)};await wait(400)}],
+ kfull:['board/?demo&t=미터&r=PMK',async w=>{await wait(2500);const e=w.document.querySelector('#secCard');if(e){e.scrollIntoView({block:'start'});w.scrollBy(0,-70)};await wait(400)}],
+ kmix:['board/?demo&mix&t=미터&r=PMK',async w=>{await wait(2500);const e=w.document.querySelector('#secCard');if(e){e.scrollIntoView({block:'start'});w.scrollBy(0,-70)};await wait(400)}],
+ kold:['board/?demo&mix&t=미터&r=HGD&m=x',async w=>{await wait(2500);const m=w.document.getElementById('metric');m.value='5초 최대 케이던스(rpm)';m.dispatchEvent(new Event('change',{bubbles:true}));await wait(800)}],
+ rold:['report/?demo&old&r=HGD',async w=>{await wait(2500);const e=w.document.querySelector('.secs');if(e){e.scrollIntoView({block:'start'});w.scrollBy(0,-70)};await wait(400)}],
+ rfull:['report/?demo&r=HGD',async w=>{await wait(2500);const e=w.document.querySelector('.secs');if(e){e.scrollIntoView({block:'start'});w.scrollBy(0,-70)};await wait(400)}],
+ rteam:['report/?demo&r=team',async w=>{await wait(2500);const e=w.document.querySelector('.secs');if(e){e.scrollIntoView({block:'start'});w.scrollBy(0,-70)};await wait(400)}],
+ tbl:['board/?demo&t=미터&r=team',async w=>{await wait(2500);const b=[...w.document.querySelectorAll('button')].find(x=>/모든 기록 보기/.test(x.textContent));b.click();await wait(500);w.document.getElementById('table').scrollIntoView({block:'start'});await wait(400)}],
+ bday:['board/?demo&mix&t=미터&r=team',async w=>{await wait(2500);click(w,'#dayMode [data-dm="day"]');await wait(1000)}],
+ imgmix:['board/?demo&mix&x=3',async(w,f)=>{await wait(3000);click(w,'#dayShot');await grab(w,f)}],
+ imgold:['board/?demo&old&x=4',async(w,f)=>{await wait(3000);click(w,'#dayShot');await grab(w,f)}],
+ imgmany:['board/?demo&many&x=5',async(w,f)=>{await wait(3000);click(w,'#dayShot');await grab(w,f)}],
+ // 예시 값 (같은 기록 두 번, 표에 없는 아이 한 명)
+ ...Object.fromEntries([['u5',''],['u30','30초 최대 케이던스(rpm)'],['u60','1분 최대 케이던스(rpm)'],['umax','최대 케이던스(rpm)']].map(([n,m])=>[n,['board/?demo&t=미터&r=team',async w=>{await wait(2500);seed(w);click(w,'#dayMode [data-dm="day"]');await wait(500);if(m){const b=w.document.querySelector('#secTable button[data-m="'+m+'"]');if(b){b.scrollIntoView({block:'center'});const y=b.getBoundingClientRect().top;b.click();await wait(200);const c=w.document.querySelector('#secTable button[data-m="'+m+'"]');log(n+' 누른 자리 움직임 '+(c.getBoundingClientRect().top-y).toFixed(1)+' 주소 '+decodeURIComponent(w.location.search))}else{const e=w.document.getElementById('metric');e.value=m;e.dispatchEvent(new Event('change',{bubbles:true}))}}await wait(700);w.scrollTo(0,0);rep(w,n)}]])),
+ uall:['board/?demo&t=미터&r=team',async w=>{await wait(2500);seed(w);await wait(500);rep(w,'uall')}],
+ uone:['board/?demo&t=미터&r=team',async w=>{await wait(2500);seed(w,1);click(w,'#dayMode [data-dm="day"]');await wait(700);rep(w,'uone')}],
+ oldday:['board/?demo&old&t=미터&r=team',async w=>{await wait(2500);click(w,'#dayMode [data-dm="day"]');await wait(700);rep(w,'oldday')}],
+ lapday:['board/?demo&t=랩타임&r=team',async w=>{await wait(2500);click(w,'#dayMode [data-dm="day"]');await wait(700);rep(w,'lapday')}],
+ daydef:['board/?demo&t=미터&r=team',async w=>{await wait(2500);click(w,'#dayMode [data-dm="day"]');await wait(700);rep(w,'daydef')}],
+ home:['./',async w=>{await wait(2000)}],
+};
+function seed(w,one){const R=[['HGD',180,160,140,110],['KMS',170,160,150,110],['LJH',165,155,120,80],['PMK',160,150,130,105],['KKY',150,140,115,100],['KTY',145,138,125,90],['QAB',140,130,120,108],['QCD',120,115,95,70],['QEF',null,null,null,null]].slice(0,one||9);
+ w.__R=R;w.eval("(()=>{const A=V.apps.find(a=>a.name==='미터'),t=new Date();t.setHours(9,0,0,0);A.recs=A.recs.filter(o=>dayKey(o.at)!==dayKey(t));window.__R.forEach((r,i)=>{const o=Object.assign({},A.recs[0],{rider:r[0],at:new Date(+t+i*6e4),id:'u'+i,v:Object.assign({},A.recs[0].v)});SEC_C.forEach((k,j)=>{if(r[j+1]==null)delete o.v[k];else o.v[k]=r[j+1]});SEC_P.forEach(k=>delete o.v[k]);o.v['최대 케이던스(rpm)']=(r[1]||140)+4;A.recs.push(o)});V.day='';drawAll()})()")}
+const rep=(w,n)=>{const d=w.document,v=id=>{const e=d.getElementById(id);return !e.hidden&&e.getClientRects().length>0};log(n+' 구간표 '+v('secCard')+' 순위표 '+v('dayCard')+' | '+d.getElementById('secTitle').textContent+' | 알림 '+d.getElementById('secNote').textContent+' / '+d.getElementById('legend').textContent+'\n'+[...d.querySelectorAll('#secTable tr')].slice(0,12).map(r=>[...r.cells].map(c=>c.textContent.trim()+(c.classList.contains('pb')?'*':'')+(c.classList.contains('on')?'▾':'')).join(' ')).join('\n'))};
+async function grab(w,f){const d=w.document;for(let i=0;i<60&&(d.getElementById('shot').hidden||!d.getElementById('shotImg').src);i++)await wait(200);const im=new Image();im.src=await(await w.fetch(d.getElementById('shotImg').src)).blob().then(b=>new Promise(r=>{const R=new FileReader;R.onload=()=>r(R.result);R.readAsDataURL(b)}));await im.decode();im.style.height='900px';f.parentElement.style.cssText='';f.style.display='none';f.parentElement.append(im);log(im.naturalWidth+'x'+im.naturalHeight)}
+function log(t){L.textContent=(L.textContent==='진행 중'?'':L.textContent+'\n')+t}
+// ---------- 겹침·잘림 찾기 ----------
+const sel=e=>{let s=e.tagName.toLowerCase();if(e.id)s+='#'+e.id;else if(e.className&&e.className.baseVal===undefined&&e.className)s+='.'+String(e.className).trim().split(/\s+/)[0];const p=e.parentElement;return (p&&!e.id?(p.id?'#'+p.id:p.tagName.toLowerCase()+(p.className&&p.className.baseVal===undefined&&p.className?'.'+String(p.className).trim().split(/\s+/)[0]:''))+'>':'')+s};
+function audit(w){const d=w.document,out=new Map(),vw=w.innerWidth,vh=w.innerHeight;const add=(k,m)=>{const x=k+' '+m;out.set(x,(out.get(x)||0)+1)};
+ const de=d.documentElement;if(de.scrollWidth>vw+1)add('가로넘침',de.scrollWidth+'>'+vw);
+ const it=[];const tw=d.createTreeWalker(d.body,4);let n;while(n=tw.nextNode()){if(!n.data.trim())continue;const e=n.parentElement;if(!e||/SCRIPT|STYLE|OPTION|NOSCRIPT/.test(e.tagName))continue;const cs=w.getComputedStyle(e);if(cs.visibility==='hidden'||+cs.opacity===0)continue;const r=d.createRange();r.selectNodeContents(n);for(const b of r.getClientRects()){if(b.width<3||b.height<3)continue;it.push({e,b,t:n.data.trim().slice(0,16),cs})}}
+ for(const {e,b,t,cs} of it){let a=e,scroller=false,cut='';while(a&&a!==d.body){const c=w.getComputedStyle(a);if(/auto|scroll/.test(c.overflowX+c.overflowY))scroller=true;if(/hidden|clip/.test(c.overflowX+c.overflowY)&&c.textOverflow!=='ellipsis'&&!scroller){const r=a.getBoundingClientRect();if(b.right>r.right+2||b.left<r.left-2||b.bottom>r.bottom+3||b.top<r.top-3)cut=sel(a)}if(c.display==='none'||+c.opacity===0)return out;a=a.parentElement}
+  if(!scroller&&(b.right>vw+2||b.left<-2))add('화면밖',sel(e)+' “'+t+'”');else if(cut&&b.top<vh&&b.bottom>0)add('잘림',sel(e)+' “'+t+'” in '+cut);
+  if(e.scrollWidth>e.clientWidth+2&&cs.textOverflow==='ellipsis'&&cs.overflowX==='hidden')add('줄임…',sel(e)+' “'+e.textContent.trim().slice(0,20)+'”');
+  if(b.bottom>0&&b.top<vh&&b.right>0&&b.left<vw){const cx=Math.min(vw-1,Math.max(0,b.left+b.width/2)),cy=b.top+b.height/2;if(cy>0&&cy<vh){const p=d.elementFromPoint(cx,cy);if(p&&p!==e&&!p.contains(e)&&!e.contains(p)){let f=p,fix=false;while(f&&f!==d.body){const c=w.getComputedStyle(f);if(/fixed|sticky/.test(c.position))fix=true;f=f.parentElement}if(!fix&&w.getComputedStyle(e).pointerEvents!=='none')add('덮임',sel(e)+' “'+t+'” by '+sel(p))}}}}
+ // 글자끼리 겹침 (화면에 보이는 것만)
+ const v=it.filter(x=>x.b.bottom>0&&x.b.top<vh);for(let i=0;i<v.length;i++)for(let j=i+1;j<v.length;j++){const A=v[i],B=v[j];if(A.e===B.e||A.e.contains(B.e)||B.e.contains(A.e))continue;const ox=Math.min(A.b.right,B.b.right)-Math.max(A.b.left,B.b.left),oy=Math.min(A.b.bottom,B.b.bottom)-Math.max(A.b.top,B.b.top);if(ox>4&&oy>Math.min(A.b.height,B.b.height)*.3){const ta=d.elementFromPoint(A.b.left+A.b.width/2,A.b.top+A.b.height/2),tb=d.elementFromPoint(B.b.left+B.b.width/2,B.b.top+B.b.height/2);if(ta&&tb&&(ta===A.e||A.e.contains(ta)||ta.contains(A.e))&&(tb===B.e||B.e.contains(tb)||tb.contains(B.e)))add('겹침',sel(A.e)+' “'+A.t+'” × '+sel(B.e)+' “'+B.t+'”')}}
+ return out}
+async function sweep(w){const all=new Map();const h=w.document.documentElement.scrollHeight,vh=w.innerHeight;for(let y=0;y<Math.max(1,h-vh+1);y+=Math.round(vh*.8)){w.scrollTo(0,y);await wait(60);for(const [k,c] of audit(w))all.set(k,Math.max(c,all.get(k)||0));if(y>14000)break}w.scrollTo(0,0);return all}
+const CC={};async function open(url,wd,ht,c,cap){const f=document.createElement('iframe'),g=document.createElement('figure'),k=document.createElement('figcaption');k.textContent=cap||url+' '+wd+'x'+ht;f.width=wd;f.height=ht;f.style.transform='scale('+c+')';g.style.width=wd*c+'px';g.style.height=ht*c+20+'px';g.append(k,f);W.append(g);const er=[];try{await fetch(T+'/'+url,{cache:'reload'})}catch(e){}f.src=T+'/'+url;await new Promise(r=>f.onload=r);const wn=f.contentWindow.document.getElementById('warn');if(wn&&!q.get('warn'))wn.hidden=true;f.contentWindow.addEventListener('error',e=>er.push(e.message));f.contentWindow.addEventListener('unhandledrejection',e=>er.push('약속 '+e.reason));return{f,g,er}}
+const size=s=>s.split(',').map(x=>x.split('x').map(Number));
+(async()=>{try{
+ if(q.get('a')){const pages=(q.get('p')||'./;meter/;live/?demo;board/?demo;board/?demo&t=미터;report/?demo&r=HGD;report/?demo;report/?demo&r=KMS&p=y;guide/#meter;guide/#live;guide/#board;hilltime/;gate/;laptime/;form/;clip/;weight/;interval/;randomgate/;perf/').split(';'),zs=size(q.get('z')||'360x740,402x874,874x402,820x1180,1180x820,1440x860');
+  for(const p of pages)await Promise.all(zs.map(async([a,b])=>{const o=await open(p,a,b,.12);await wait(3500);const r=await sweep(o.f.contentWindow);const ls=[...r].map(([k,c])=>'  '+k+(c>1?' ×'+c:''));log((ls.length||o.er.length?'✗ ':'✓ ')+p+' '+a+'x'+b+(o.er.length?' 오류:'+o.er.join('/'):'')+(ls.length?'\n'+ls.slice(0,14).join('\n'):''));o.g.remove()}));
+  log('끝');return}
+ const ss=q.get('s').split(','),zs=size(q.get('z')||'874x402'),c=+(q.get('c')||1),jobs=[];for(const n of ss)for(const z of zs)jobs.push([n,...z]);
+ await Promise.all(jobs.map(async([n,a,b])=>{try{const s=S[n],o=await open(s[0],a,b,c,n+' '+a+'x'+b);if(s[1])await s[1](o.f.contentWindow,o.f);const r=audit(o.f.contentWindow);log(n+' '+a+'x'+b+(o.er.length?' 오류:'+o.er.join('/'):'')+' '+[...r].map(([k,c])=>k+(c>1?' ×'+c:'')).join('\n   '))}catch(e){log('✗ '+n+' '+a+'x'+b+' '+e.message)}}));
+ log('끝');
+}catch(e){log('실패 '+e.stack)}})();
+</script></body></html>
