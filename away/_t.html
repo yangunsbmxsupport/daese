@@ -5,7 +5,7 @@ const o=document.getElementById('o'),f=document.getElementById('f'),log=(...x)=>
 const load=src=>new Promise(r=>{f.onload=()=>setTimeout(r,1200);f.src=src;});
 const W=()=>f.contentWindow,$=i=>f.contentDocument.getElementById(i),tx=i=>$(i).textContent;
 let tapes=[],errs=[];
-function hook(){const w=W(),T=w.DaeseAway.Tape;tapes=[];w.onerror=(m,u,l)=>errs.push(m+' '+l);w.addEventListener('unhandledrejection',e=>errs.push('rej '+(e.reason&&e.reason.message)));w.DaeseAway.Tape=class extends T{constructor(x){super(x);tapes.push(this);}};}
+function hook(){const w=W(),T=(w.DaeseAway||{}).Tape;tapes=[];w.onerror=(m,u,l)=>errs.push(m+' '+l);w.addEventListener('unhandledrejection',e=>errs.push('rej '+(e.reason&&e.reason.message)));if(T)w.DaeseAway.Tape=class extends T{constructor(x){super(x);tapes.push(this);}};}
 let vis='visible';function setV(v,skip){const d=f.contentDocument,w=W();Object.defineProperty(d,'visibilityState',{configurable:true,get:()=>v});Object.defineProperty(d,'hidden',{configurable:true,get:()=>v!=='visible'});if(skip){const n=w.Date.now;w.Date.now=()=>n()+skip;}d.dispatchEvent(new w.Event('visibilitychange'));}
 const ok=(n,c,x)=>log(c?'PASS':'FAIL',n,x||'');
 document.getElementById('a').onclick=async()=>{try{
