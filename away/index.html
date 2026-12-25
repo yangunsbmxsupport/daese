@@ -87,8 +87,9 @@ const KEY = 'daese_away_test', WANT = 60;   // 60초 넘게 나갔다 와야 판
 let saved = {}; try { saved = JSON.parse(sessionStorage.getItem(KEY)) || {}; } catch (e) {}
 const keep = () => { try { sessionStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) {} };
 const say = (id, cls, big, small) => { const r = $(id); r.hidden = false; r.className = 'res ' + cls; r.innerHTML = '<b></b><span></span>'; r.firstChild.textContent = big; r.lastChild.textContent = small || ''; if (cls) { saved[id] = [cls, big, small]; delete saved.on; keep(); } };
+const was = saved.on;   // 시험하다 꺼졌으면 여기 남아 있어요
 for (const id of ['r1', 'r2']) if (saved[id]) say(id, ...saved[id]);
-if (saved.on) { say(saved.on, 'no', '폰이 이 화면을 닫았어요', '나가 있는 동안 폰이 페이지를 껐어요. 한 번 더 해 봐 주세요.'); }
+if (was) { say(was, 'no', '폰이 이 화면을 닫았어요', '나가 있는 동안 폰이 페이지를 껐어요. 한 번 더 해 봐 주세요.'); }
 
 let test = null, out = null, beats = 0, timer = 0;
 function beat() { beats++; if (test && test.n === 2) W.paint(); }
