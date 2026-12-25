@@ -40,12 +40,21 @@ document.getElementById('a').onclick=async()=>{try{
  t.el.currentTime=t.o.total-2;await Z(3500);ok('iv finish',tx('num')==='끝!',I());ok('iv tape gone',t.dead);
  $('goBtn').click();await Z(1500);t=tapes[1];ok('iv again',t&&t.live&&t.playing,I());$('stopBtn').click();await Z(300);ok('iv stop',t.dead,I());
  log('errors:',errs.join(' / ')||'none');log('DONE');}catch(e){log('EXC',e.stack);}};
+const cam=()=>{const w=W(),k=f.contentDocument.createElement('canvas');k.width=640;k.height=360;const g=k.getContext('2d');let n=0;w.setInterval(()=>{g.fillStyle='#456';g.fillRect(0,0,640,360);g.fillStyle='#567';g.fillRect(n++%3,0,5,5);},33);const ac=new w.AudioContext(),d=ac.createMediaStreamDestination();w.navigator.mediaDevices.getUserMedia=async c=>{const m=k.captureStream(30);if(c.audio)d.stream.getAudioTracks().forEach(t=>m.addTrack(t.clone()));return m;};};
+const tap=async i=>{const w=W(),e=$(i);e.dispatchEvent(new w.PointerEvent('pointerdown',{bubbles:true}));await Z(60);e.dispatchEvent(new w.MouseEvent('click',{bubbles:true,detail:1}));await Z(900);};
 document.getElementById('c').onclick=async()=>{try{
- localStorage.setItem('daese_win','1');
- await load('../away/index.html?x=1');hook();$('t1').click();await Z(2500);setV('hidden');await Z(200);setV('visible',90000);await Z(300);
- $('t1').click();await Z(800);await load('../away/index.html?x=3');ok('away killed',/닫았어요/.test(tx('r1')),tx('r1'));
- const A=W().DaeseAway.Win;for(const c of [{top:'달려! · 3 / 6',num:'27',sub:'남은 시간 5:07'},{top:'HGD · 12:34',num:1180,sub:'W · 128 rpm',subC:'#40d9ff'},{top:'20단계 이번 단계 10/16',num:'224',sub:'18.0km/h'}]){const k=document.createElement('canvas');k.width=640;k.height=360;k.style.width='150px';A.card(k.getContext('2d'),640,360,c);o.before(k);}
- localStorage.removeItem('daese_win');log('DONE4');}catch(e){log('EXC',e.stack);}};
+ await load('../laptime/index.html?x=1');hook();cam();$('startBtn').click();await Z(2500);ok('lap cam',!$('mainBtn').disabled,tx('state')+$('startErr').textContent);
+ await tap('mainBtn');log('lap',tx('state'));await tap('mainBtn');ok('lap run',$('mainBtn').textContent==='손으로 한 바퀴',tx('state')+' '+tx('clock'));
+ setV('hidden');await Z(200);setV('visible',500);await Z(300);ok('lap short stay',$('mainBtn').textContent==='손으로 한 바퀴',tx('state'));
+ setV('hidden');await Z(200);setV('visible',60000);await Z(300);ok('lap long end',$('mainBtn').textContent==='준비'&&/다녀와서/.test(tx('state')),tx('state')+' '+tx('clock'));
+ await tap('mainBtn');await tap('mainBtn');ok('lap again',$('mainBtn').textContent==='손으로 한 바퀴',tx('state')+' '+tx('clock'));$('stopBtn').dispatchEvent(new (W().MouseEvent)('click',{bubbles:true,detail:0}));
+ await load('../hilltime/index.html?x=1');hook();cam();$('startBtn').click();await Z(3000);ok('hill cam',!$('handBtn').hidden&&!$('handBtn').disabled,tx('state')+$('startErr').textContent);
+ await tap('handBtn');ok('hill run',$('armBtn').textContent==='취소',tx('state')+' '+tx('clock'));
+ setV('hidden');await Z(100);setV('visible',100);await Z(300);log('hill short',tx('state'));
+ setV('hidden');await Z(200);setV('visible',60000);await Z(300);ok('hill long end',$('armBtn').textContent==='준비'&&/다녀와서/.test(tx('state')),tx('state'));
+ await tap('handBtn');ok('hill again',$('armBtn').textContent==='취소',tx('state'));
+ localStorage.setItem('daese_win','1');await load('../meter/index.html?x=1');
+ log('errors:',errs.join(' / ')||'none');log('DONE5');}catch(e){log('EXC',e.stack);}};
 const PG=['','interval/?t=shuttle','interval/?t=interval','meter/','meter/?demo','live/?demo','laptime/','laptime/?tab=bmx','hilltime/','gate/','weight/','clip/','randomgate/','board/?demo','report/?demo','form/','guide/','perf/','away/'];
 document.getElementById('b').onclick=async()=>{for(const [w,h] of [[360,740],[375,667],[390,844],[430,932],[844,390],[820,1180],[1440,900]]){f.style.width=w+'px';f.style.height=h+'px';const bad=[];
  for(const p of PG){let e=[];const q=p.split('?');await new Promise(r=>{f.onload=()=>{const x=W();x.onerror=(m,u,l)=>e.push(m+':'+l);setTimeout(r,900);};f.src='../'+q[0]+'index.html'+(q[1]?'?'+q[1]:'');});
