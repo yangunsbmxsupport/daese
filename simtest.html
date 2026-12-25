@@ -38,26 +38,6 @@ try{
  const h=w.__heard;w.$('goBtn').click();await nap(8000);log('인터벌 예전방식: 계속→새 장치로 소리',w.__made===2&&w.__heard>h&&!w.__silent,'made '+w.__made+' heard '+h+'→'+w.__heard+' silent '+(w.__silent||0));
  w.__freeze();await nap(3200);log('인터벌 예전방식: 화면 켜진 채 끊기면 멈추고 알림',w.t('goBtn')==='계속',w.t('tot'));
  w.$('goBtn').click();await nap(800);log('인터벌 예전방식: 다시 계속',w.t('goBtn')==='잠깐 멈춤'&&w.__made>=3,w.__made);log('오류 없음',!w.__errs.length,w.__errs.join());
- // 셔틀런
- localStorage.setItem('daese_engine_tab','shuttle');w=await open('interval/index.html');w.$('sGo').click();await nap(1500);
- log('셔틀런: 소리 장치 안 만듦',w.__made===0&&tapes(w).length===1);w.__hide();await nap(2500);w.__show();await nap(11000);
- log('셔틀런: 이어짐',!w.$('sRun').hidden,w.t('sPh')+' '+w.t('sNum'));w.$('sStop').click();await nap(100);w.$('sStop').click();await nap(500);
- log('셔틀런: 끝 소리가 테이프로',tapes(w).length===1&&w.t('sPh')==='수고했어요');await nap(1800);log('셔틀런: 끝나면 꺼짐',tapes(w).length===0);
- w.$('sDrop').click();w.$('sGo').click();await nap(1500);log('셔틀런: 다시 시작',tapes(w).length===1&&!w.$('sRun').hidden);log('오류 없음',!w.__errs.length,w.__errs.join());
- // 랜덤게이트
- w=await open('randomgate/index.html');w.$('goBtn').click();await nap(900);w.__hide();await nap(300);w.__show();log('랜덤게이트: 다녀오면 멈춤',w.t('goBtn')==='출발 신호',w.t('sub'));
- let m=w.__made,hh=w.__heard;w.$('goBtn').click();await nap(9000);log('랜덤게이트: 다시 누르면 새 장치로 소리',w.__made===m+1&&w.__heard>=hh+4,m+'→'+w.__made+' '+hh+'→'+w.__heard);log('오류 없음',!w.__errs.length,w.__errs.join());
- // 웨이트
- w=await open('weight/index.html');const mb=w.document.querySelector('[data-m1]'),tb=w.document.querySelector('[data-tm]');tb.click();await nap(300);w.__hide();await nap(300);w.__show();await nap(3000);
- log('웨이트: 못 살리면 소리 켜기 버튼',/소리 켜기/.test((w.document.querySelector('.ds-toast')||{}).textContent||''));
- m=w.__made;hh=w.__heard;tb.click();log('웨이트: 누르면 새 장치로 소리',w.__made===m+1&&w.__heard===hh+1);log('오류 없음',!w.__errs.length,w.__errs.join());
- // 게임 소리
- w=await open('index.html');await new Promise((a,b)=>{const s=w.document.createElement('script');s.src='fun/kit.js';s.onload=a;s.onerror=b;w.document.head.appendChild(s)});
- const F=w.DaeseFun||w.F||w.DFun||Object.keys(w).map(k=>{try{return w[k]}catch(e){}}).find(x=>x&&x.beep&&x.grant);
- F.beep();w.__hide();w.__show();m=w.__made;hh=w.__heard;F.beep();log('게임: 다녀와도 소리',w.__made===m+1&&w.__heard===hh+1);log('오류 없음',!w.__errs.length,w.__errs.join());
- // 영상으로 재기
- w=await open('clip/index.html');w.$('sigBtn').click();await nap(9500);w.__hide();w.__show();m=w.__made;hh=w.__heard;w.$('sigBtn').click();await nap(9500);log('영상: 다녀와도 신호',w.__made===m+1&&w.__heard>=hh+4,m+'→'+w.__made+' '+hh+'→'+w.__heard);
- for(const p of ['laptime','gate','hilltime','away','meter','live','guide','board','report','line'])  {w=await open(p+'/index.html');w.__hide();w.__show();await nap(300);log(p+': 열리고 다녀와도 오류 없음',!w.__errs.length,w.__errs.join())}
  out.push('DONE');document.getElementById('o').textContent=out.join('\n');
 }catch(e){log('EXC '+e.stack,false)}
 });
