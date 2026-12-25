@@ -1,4 +1,4 @@
-<!DOCTYPE html><meta charset="utf-8"><title>T</title><body style="background:#fff;font:14px monospace"><button id="a">sim</button> <button id="b">pages</button><pre id="o"></pre>
+<!DOCTYPE html><meta charset="utf-8"><title>T</title><body style="background:#fff;font:14px monospace"><button id="a">sim</button> <button id="b">pages</button><button id="c">win</button><pre id="o"></pre>
 <iframe id="f" src="../interval/index.html?t=shuttle" style="width:390px;height:844px;border:1px solid"></iframe>
 <script>
 const o=document.getElementById('o'),f=document.getElementById('f'),log=(...x)=>{o.textContent+=x.join(' ')+'\n';},Z=ms=>new Promise(r=>setTimeout(r,ms));
@@ -40,6 +40,21 @@ document.getElementById('a').onclick=async()=>{try{
  t.el.currentTime=t.o.total-2;await Z(3500);ok('iv finish',tx('num')==='끝!',I());ok('iv tape gone',t.dead);
  $('goBtn').click();await Z(1500);t=tapes[1];ok('iv again',t&&t.live&&t.playing,I());$('stopBtn').click();await Z(300);ok('iv stop',t.dead,I());
  log('errors:',errs.join(' / ')||'none');log('DONE');}catch(e){log('EXC',e.stack);}};
+document.getElementById('c').onclick=async()=>{try{
+ localStorage.setItem('daese_win','1');
+ await load('../away/index.html?x=1');hook();const shot=W().DaeseAway.Win;
+ $('t1').click();await Z(2500);ok('away running',/지금 홈/.test(tx('r1')),tx('r1'));
+ setV('hidden');await Z(300);setV('visible',30000);await Z(200);ok('away short',/초 만에/.test(tx('r1')),tx('r1'));
+ setV('hidden');await Z(200);tapes[0].el.currentTime+=90;setV('visible',90000);await Z(300);ok('away sound ok',$('r1').className.includes('ok'),tx('r1'));
+ $('t1').click();await Z(1500);setV('hidden');await Z(200);setV('visible',90000);await Z(300);ok('away sound cut',$('r1').className.includes('no'),tx('r1'));
+ await load('../away/index.html?x=2');ok('away kept',$('r1').className.includes('no'),tx('r1'));$('t1').click();await Z(800);
+ await load('../away/index.html?x=3');ok('away killed',/닫았어요/.test(tx('r1')),tx('r1'));
+ await load('../interval/index.html?t=interval&x=5');hook();ok('iv win hidden idle',$('winBtn').hidden);$('goBtn').click();await Z(1500);ok('iv win shown',!$('winBtn').hidden&&$('winBtn').offsetHeight>=40,$('winBtn').getBoundingClientRect().height);
+ $('winBtn').click();await Z(2500);ok('iv pip',!!f.contentDocument.pictureInPictureElement,W().DaeseAway.Win.err||'');log('hold');await Z(6000);$('stopBtn').click();await Z(800);ok('iv pip closed on stop',!f.contentDocument.pictureInPictureElement);
+ await load('../interval/index.html?t=shuttle&x=5');hook();$('sGo').click();await Z(1500);ok('sh win shown',!$('sWin').hidden);W().DaeseAway.Win.paint();log('hold2');await Z(5000);$('sStop').click();await Z(100);$('sStop').click();await Z(300);W().sessionStorage.clear();
+ localStorage.removeItem('daese_win');
+ await load('../interval/index.html?t=shuttle&x=6');hook();$('sGo').click();await Z(1500);ok('sh win hidden when off',$('sWin').hidden);$('sStop').click();$('sStop').click();W().sessionStorage.clear();
+ log('errors:',errs.join(' / ')||'none');log('DONE3');}catch(e){log('EXC',e.stack);}};
 const PG=['','interval/?t=shuttle','interval/?t=interval','meter/','meter/?demo','live/?demo','laptime/','laptime/?tab=bmx','hilltime/','gate/','weight/','clip/','randomgate/','board/?demo','report/?demo','form/','guide/','perf/','away/'];
 document.getElementById('b').onclick=async()=>{for(const [w,h] of [[360,740],[375,667],[390,844],[430,932],[844,390],[820,1180],[1440,900]]){f.style.width=w+'px';f.style.height=h+'px';const bad=[];
  for(const p of PG){let e=[];const q=p.split('?');await new Promise(r=>{f.onload=()=>{const x=W();x.onerror=(m,u,l)=>e.push(m+':'+l);setTimeout(r,900);};f.src='../'+q[0]+'index.html'+(q[1]?'?'+q[1]:'');});
