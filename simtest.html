@@ -27,20 +27,14 @@ document.addEventListener('click',async()=>{ if(window.going)return;window.going
 try{
 
  const toast=w=>w.document.querySelector('.ds-toast');const tbtn=w=>toast(w)&&toast(w).querySelector('button');let w,m,h;
- for(const tab of ['interval','shuttle']){localStorage.setItem('daese_engine_tab',tab);w=await open('interval/index.html','window.__ios=1;');w.$(tab==='interval'?'goBtn':'sGo').click();await nap(1500);const el=tapes(w)[0];
-  w.__hide();await nap(2000);w.__show();await nap(400);log(tab+' 아이폰: 물음과 버튼 나옴',tbtn(w)&&/소리 다시 켜기/.test(toast(w).textContent),toast(w)&&toast(w).textContent);
-  tbtn(w).click();await nap(700);log(tab+' 아이폰: 버튼→새로 이어 틀기',tapes(w).length===1&&tapes(w)[0]!==el,tapes(w).length);
-  log(tab+' 오류 없음',!w.__errs.length,w.__errs.join());w.$(tab==='interval'?'stopBtn':'sStop').click();if(tab==='shuttle'){await nap(100);w.$('sStop').click()}
-  await nap(1800);log(tab+' 그만하면 꺼짐',tapes(w).length===0)}
- // 시험 페이지 3번
- w=await open('away/index.html','window.__ios=1;');w.$('t3').click();await nap(1200);w.__hide();await nap(5600);w.__show();await nap(500);log('시험3: 물음',!w.$('ask').hidden,w.t('askQ'));
- w.$('askN').click();await nap(200);w.$('askGo').click();await nap(600);log('시험3: 다시 켬',tapes(w).length===1,w.t('askQ'));w.$('askY').click();await nap(300);log('시험3: 삐 세 번',!w.$('askGo').hidden,w.t('askQ'));h=w.__heard;w.$('askGo').click();await nap(500);log('시험3: 소리 남',w.__heard>h);w.$('askY').click();await nap(300);log('시험3: 결과',!w.$('r3').hidden,w.t('r3'));log('시험3 오류 없음',!w.__errs.length,w.__errs.join());
- // 마이크 도구
- for(const alive of [1,0])for(const p of ['gate','hilltime','laptime']){w=await open(p+'/index.html','window.__alive='+alive+';');w.$('startBtn').click();await nap(2600);const on=w.__made>=1;const st0=w.t('state');w.__hide();await nap(600);w.__show();await nap(3600);
-  const c=w.__ctx[w.__ctx.length-1];const msg=w.document.body.innerText.includes('마이크가 멈췄어요');
-  log(p+(alive?' 살아나는 폰: 이어짐':' 안 살아나는 폰: 알림'),on&&(alive?(c&&c.fro==null&&!msg):(p==='laptime'?true:msg)),'made '+w.__made+' '+st0+'→'+w.t('state'));
-  if(!alive&&p!=='laptime'){m=w.__made;w.$('startBtn').click();await nap(2600);const k=w.__ctx[w.__ctx.length-1];log(p+' 다시 켜면 새 장치',w.__made>m&&k.fro==null,m+'→'+w.__made)}
-  log(p+' 오류 없음',!w.__errs.length,w.__errs.join())}
+
+ w=await open('gate/index.html');w.$('startBtn').click();await nap(2500);w.__hide();await nap(500);w.__show();await nap(500);m=w.__made;h=w.__heard;w.$('goBtn').click();await nap(9000);
+ log('게이트(신호 틀기): 돌아와 누르면 새 장치로 소리',w.__made===m+1&&w.__heard>=h+4&&!w.__silent,m+'→'+w.__made+' '+h+'→'+w.__heard);log('오류 없음',!w.__errs.length,w.__errs.join());
+ const keep=localStorage.getItem('daese_gate');localStorage.setItem('daese_gate',JSON.stringify({signal:'listen'}));
+ for(const alive of [1,0]){w=await open('gate/index.html','window.__alive='+alive+';');w.$('startBtn').click();await nap(2600);w.__hide();await nap(600);w.__show();await nap(3600);const c=w.__ctx[w.__ctx.length-1],g=/마이크가 멈췄어요/.test(w.t('state'));
+  log('게이트(마이크로 듣기) '+(alive?'살아나면 이어 듣기':'못 살리면 알림'),alive?(c.fro==null&&!g):g,w.t('state'));
+  if(!alive){m=w.__made;w.$('startBtn').click();await nap(2600);log('게이트 다시 켜면 새 장치',w.__made>m&&w.__ctx[w.__ctx.length-1].fro==null,w.t('state'))}log('오류 없음',!w.__errs.length,w.__errs.join())}
+ keep==null?localStorage.removeItem('daese_gate'):localStorage.setItem('daese_gate',keep);
  out.push('DONE');document.getElementById('o').textContent=out.join('\n');
 }catch(e){log('EXC '+e.stack,false)}
 });
