@@ -1534,7 +1534,7 @@ header:not(.hd) h1{cursor:pointer}
 .ds-row .ds-go{background:#ff3d9a;color:#000;border-color:#ff3d9a}
 .ds-row .ds-skip{margin-right:auto;background:none;border:0;color:#a6a6a6;text-decoration:underline;font-weight:400;font-size:14px;padding:0 4px}
 .ds-err{color:#ff8a5c!important;min-height:1.2em}
-.ds-toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;display:flex;gap:10px;align-items:center;max-width:calc(100% - 24px);background:#222;color:#fff;border:1px solid #444;border-radius:12px;padding:10px 14px;font:700 15px "Noto Sans KR",sans-serif;box-shadow:0 6px 24px #000}
+.ds-toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;display:flex;gap:10px;align-items:center;box-sizing:border-box;width:max-content;max-width:calc(100% - 24px);word-break:keep-all;background:#222;color:#fff;border:1px solid #444;border-radius:12px;padding:10px 14px;font:700 15px "Noto Sans KR",sans-serif;box-shadow:0 6px 24px #000}
 .ds-toast.ok{border-color:#ff3d9a}.ds-toast.bad{border-color:#ff520d}
 h1,h2,h3,h4,th,summary,button,label,.sect,.uline,a.tool,a.rc,.wx,.bh{-webkit-user-select:none;user-select:none}
 input,textarea,select,[contenteditable]{-webkit-user-select:text;user-select:text}
@@ -1612,7 +1612,7 @@ input,textarea,select,[contenteditable]{-webkit-user-select:text;user-select:tex
 .ds-box .ds-pf input,.ds-box .ds-pf select{min-height:42px;font-size:17px}
 .ds-box .ds-pf select{display:block;width:100%;margin-top:6px;background:#222;color:#fff;border:1px solid #444;border-radius:10px;padding:0 8px;font:700 15px "Noto Sans KR",sans-serif;box-sizing:border-box}
 .ds-pfw{grid-column:1/-1}
-.ds-toast button{font:700 14px "Noto Sans KR",sans-serif;min-height:36px;padding:0 12px;border-radius:10px;border:0;background:#ff3d9a;color:#000;cursor:pointer}
+.ds-toast button{font:700 14px "Noto Sans KR",sans-serif;min-height:36px;flex:none;white-space:nowrap;padding:0 12px;border-radius:10px;border:0;background:#ff3d9a;color:#000;cursor:pointer}
 `;
   let styled = false;
   const style = () => { if (styled) return; styled = true; const s = document.createElement('style'); s.textContent = css; document.head.appendChild(s); };
