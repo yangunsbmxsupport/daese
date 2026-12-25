@@ -1,0 +1,4 @@
+<!DOCTYPE html><meta charset=utf-8><title>look</title><body style="margin:0;display:flex;gap:6px;background:#888"></body><script>
+const T=[['interval/',360,'삐 소리가 안 들려요?','소리 다시 켜기'],['weight/',360,'소리가 꺼졌어요','소리 켜기'],['interval/',430,'삐 소리가 안 들려요?','소리 다시 켜기']];
+for(const [p,w,m,l] of T){const f=document.createElement('iframe');f.style.cssText='border:0;height:800px;flex:none;width:'+w+'px';f.src=p+'index.html';document.body.append(f);f.onload=()=>setTimeout(()=>{f.contentWindow.Daese.toast(m,'',{label:l,ms:60000,run(){}})},900)}
+</script>
