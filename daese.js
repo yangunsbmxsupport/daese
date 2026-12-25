@@ -579,7 +579,7 @@
           if (ctx.state === 'running' && await moves(ctx, 300)) return true;
           await within(ctx.suspend(), 600); if (ctx.state === 'closed') return false;
           await within(ctx.resume(), 900);
-          return await moves(ctx, 600);
+          const ok = await moves(ctx, 600); if (!ok) r.gen = -1; return ok;
         } catch (e) { return false; } finally { r.busy = null; }
       })());
     },
@@ -589,7 +589,8 @@
       if (c !== r.sc || p - r.sp > 700) { r.sc = c; r.s0 = p; r.tried = false; }
       r.sp = p;
       if (p - r.s0 > 700 && !r.tried) { r.tried = true; sound.revive(ctx); }
-      return p - r.s0 > 2400;
+      if (p - r.s0 <= 2400) return false;
+      r.gen = -1; return true;   // 못 살렸으니 다음에 버튼을 누르면 새로 만들어요
     },
     /** 버튼을 누른 순간에 불러요. type: 'playback'(소리만) 또는 'play-and-record'(마이크도) */
     on(type) {
