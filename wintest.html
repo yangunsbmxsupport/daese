@@ -1,0 +1,17 @@
+<!DOCTYPE html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><body style="background:#222;color:#fff;font:14px system-ui;margin:8px">
+<button id="iv">interval</button> <button id="sh">shuttle</button> <button id="pip">open pip</button> <button id="pause">tool pause/resume</button> <button id="vp">window pause btn</button> <button id="stop">stop</button>
+<pre id="log" style="white-space:pre-wrap"></pre><div id="vids"></div><iframe id="f" style="width:390px;height:760px;border:0"></iframe>
+<script>
+const $=i=>document.getElementById(i),F=$('f');let t='';const log=x=>{$('log').textContent+=x+'\n'};window.onerror=(m)=>log('ERR '+m);
+const w=()=>F.contentWindow,W=()=>w().DaeseAway.Win,q=s=>F.contentDocument.querySelector(s);
+function go(k){t=k;F.src='interval/?t='+(k==='iv'?'interval':'shuttle');F.onload=()=>{w().onerror=m=>log('IFR ERR '+m);setTimeout(()=>{const a=performance.now();q(k==='iv'?'#goBtn':'#sGo').click();
+ let last='';const i=setInterval(()=>{const st=W().st,b=q(k==='iv'?'#winBtn':'#sWin');const s=st+' | '+b.hidden+' '+b.disabled+' '+b.textContent;if(s!==last){last=s;log(((performance.now()-a)/1000).toFixed(1)+'s '+s)}
+ if(st==='ready'){clearInterval(i);const v=W()._m;log(v?'clip dur '+v.duration.toFixed(1)+' '+v.videoWidth+'x'+v.videoHeight+' rs '+v.readyState:'STREAM fallback');if(v){fetch(v.src).then(r=>r.blob()).then(b=>log('KB '+Math.round(b.size/1024)));const c=document.createElement('video');c.controls=c.muted=true;c.src=v.src;c.style.width='480px';c.currentTime=0;$('vids').replaceChildren(c);window.cv=c;
+ const g=document.createElement('div');$('vids').append(g);let ts=k==='iv'?[1,5,10,15,20,28,31,33.5,v.duration-6.5,v.duration-2]:[1,3.2,4,20,75,76,200,600,v.duration-3];(async()=>{for(const x of ts){c.currentTime=x;await new Promise(r=>c.onseeked=r);const n=document.createElement('canvas');n.width=160;n.height=91;n.style.margin='2px';n.getContext('2d').drawImage(c,0,0,160,91);g.append(n)}log('thumbs ok')})()}}},100)},1500)}}
+$('iv').onclick=()=>go('iv');$('sh').onclick=()=>go('sh');
+$('pip').onclick=async()=>{const r=await W().show();log('show '+r+' '+W().err+' open '+W().open)};
+$('pause').onclick=()=>{const b=q(t==='iv'?'#goBtn':(q('#sGo').hidden?'#sGo':'#sGo'));if(t==='sh'&&b.hidden){log('sh pause n/a')}else b.click();state()};
+$('vp').onclick=()=>{const v=W()._v;v.paused?v.play():v.pause();setTimeout(state,300)};
+$('stop').onclick=()=>{q(t==='iv'?'#stopBtn':'#sStop').click();if(t==='sh')q('#sStop').click();setTimeout(state,300)};
+function state(){const x=W(),v=x._v;log(`open ${x.open} go ${x._go} st ${x.st} vpaused ${v&&v.paused} ct ${v&&v.currentTime.toFixed(2)} pos ${x._p&&x._p.pos().toFixed(2)} btn ${q(t==='iv'?'#goBtn':'#sGo').textContent}`)}
+</script>
