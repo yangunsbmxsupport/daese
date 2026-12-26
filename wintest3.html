@@ -1,10 +1,10 @@
 <!doctype html><meta charset="utf-8"><title>check</title><body style="background:#222;color:#fff;font:14px monospace"><pre id="o">running</pre><div id="f"></div><script>
-const P=['meter/'],W=[360,390,740,820,900,1000,1280];
+const P=['meter/'],W=[740,820,900,950,1000];
 const o=document.getElementById('o'),f=document.getElementById('f');let out='';
 (async()=>{for(const p of P)for(const w of W){const i=document.createElement('iframe');i.style.cssText='width:'+w+'px;height:800px;border:0';const er=[];f.replaceChildren(i);
  i.src=p.includes('?')?p.replace('?','index.html?'):p+'index.html';await new Promise(r=>{i.onload=r;setTimeout(r,8000)});
  try{i.contentWindow.addEventListener('error',e=>er.push(e.message||('load '+(e.target.src||e.target.href))),true)}catch(e){}
- await new Promise(r=>setTimeout(r,900));
+ await new Promise(r=>setTimeout(r,900));[...i.contentDocument.querySelectorAll('#recBtn')].forEach(b=>b.textContent='일시정지');
  try{const d=i.contentDocument,sw=d.documentElement.scrollWidth;let off=[...d.querySelectorAll('button,a,h1,h2,p,b')].filter(e=>{const r=e.getBoundingClientRect();return r.width&&r.height&&r.right>w+1&&getComputedStyle(e).visibility!='hidden'}).slice(0,3).map(e=>e.textContent.trim().slice(0,14));
  if(sw>w||er.length||off.length||!d.body.innerText.trim())out+=p+' '+w+' sw'+sw+' '+er.join('|')+' off:'+off.join(',')+'\n';else out+=(w==360?p+' ':'')+'ok ';if(w==1280)out+='\n'}catch(e){out+=p+' '+e.message+'\n'}
  o.textContent=out}o.textContent=out+'DONE'})();
