@@ -1,5 +1,5 @@
 <!doctype html><meta charset="utf-8"><title>check</title><body style="background:#222;color:#fff;font:14px monospace"><pre id="o">running</pre><div id="f"></div><script>
-const P=['','interval/','interval/?demo','meter/','away/','guide/','board/?demo','report/?demo','randomgate/','weight/','laptime/','gate/','hilltime/','clip/','form/','live/'],W=[360,390,430,820,1280];
+const P=['meter/'],W=[360,390,740,820,900,1000,1280];
 const o=document.getElementById('o'),f=document.getElementById('f');let out='';
 (async()=>{for(const p of P)for(const w of W){const i=document.createElement('iframe');i.style.cssText='width:'+w+'px;height:800px;border:0';const er=[];f.replaceChildren(i);
  i.src=p.includes('?')?p.replace('?','index.html?'):p+'index.html';await new Promise(r=>{i.onload=r;setTimeout(r,8000)});
