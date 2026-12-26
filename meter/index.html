@@ -160,6 +160,7 @@ header{position:sticky;top:0;z-index:4;padding-top:calc(6px + env(safe-area-inse
 #stage{cursor:pointer;-webkit-tap-highlight-color:transparent}
 main.kid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:11fr 89fr auto;grid-template-areas:"cad pow" "stage stage" "rec rec"}
 @media (max-width:380px){#rec{padding:6px;gap:6px}#rec button{padding:0 11px}}   /* 좁은 폰: 종료 버튼이 화면 밖으로 안 나가게 */
+@media (orientation:landscape) and (max-width:950px){#recstate{display:none}}
 #winBtn{position:absolute;right:8px;bottom:8px;z-index:3;min-height:44px}
 #winBtn:not([hidden])~#demoBox{right:96px}
 main.kid #stats,main.kid #graphBox{display:none}
