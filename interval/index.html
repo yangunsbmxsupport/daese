@@ -449,7 +449,7 @@ function winPlan() {
     total: p.total + 5, ready: winBtn, pos: () => (mode === 'pause' ? act : now()),
     look: t => {
       if (t >= p.total) return { top: '수고했어요', num: '끝!', sub: `${p.N}라운드 다 했어요`, bg: '#000', topC: '#f4f4f4', numC: '#f4f4f4' };
-      const v = view(t), w = v.cls === 'work', col = w ? '#000' : v.cls === 'soon' ? '#ffd400' : '#f4f4f4';
+      const v = view(t), w = v.cls === 'work', col = w ? '#000' : v.cls === 'soon' ? '#ffd400' : '#40d9ff';
       return { top: v.ph, num: v.num, sub: `${v.s.r} / ${p.N} 라운드`, bg: w ? '#ff3d9a' : '#000', topC: col, numC: col, subC: w ? '#000' : '#a6a6a6' };
     },
     pause: () => pause(), play: () => { if (mode === 'pause') resume(); }
@@ -901,6 +901,7 @@ document.addEventListener('visibilitychange', () => {
 // 떠 있는 작은 창: 시작하면 숫자 영상을 미리 만들고, 버튼을 누르면 다른 앱 위에 떠요
 function winPlan() {
   const W = window.DaeseAway && DaeseAway.Win; if (!W || !W.can) return;
+  if (W.who === 'sh' && W.st) { winBtn(); return; }   // 멈췄다 이어도 만든 영상은 그대로 써요
   const o = PRE + 3, d = dist;
   W.who = 'sh';
   W.plan({
