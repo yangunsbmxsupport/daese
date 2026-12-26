@@ -1,0 +1,12 @@
+<!DOCTYPE html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><body style="background:#222;color:#fff;font:14px system-ui;margin:8px">
+<button id="go">fake rec</button> <button id="pip">open pip</button> <button id="st">state</button> <button id="off">rec off</button> <select id="w"><option>390x700<option>360x620<option>820x700<option>740x360</select>
+<pre id="log" style="white-space:pre-wrap"></pre><div id="vids"></div><iframe id="f" src="meter/" style="width:390px;height:700px;border:0"></iframe>
+<script>
+const $=i=>document.getElementById(i),F=$('f'),w=()=>F.contentWindow,W=()=>w().DaeseAway.Win;const log=x=>{$('log').textContent+=x+'\n'};let k;
+$('w').onchange=()=>{const [a,b]=$('w').value.split('x');F.style.width=a+'px';F.style.height=b+'px'};
+$('go').onclick=()=>{w().onerror=m=>log('ERR '+m);w().eval('S.rec=true;S.elapsed=0;winShow()');let n=0;k=setInterval(()=>{n++;w().eval(`S.rec=true;S.elapsed=${n/4};S.power=${200+n};S.cadLive=true;S.cadence=${80+n%20}`)},250);
+const v=document.createElement('video');v.muted=true;v.autoplay=true;v.srcObject=W()._s.srcObject;v.style.width='320px';$('vids').append(v);log('gen '+!!W()._w+' btn '+w().document.querySelector('#winBtn').hidden)};
+$('pip').onclick=async()=>{w().DaeseAway.hold('페달','x');const r=await W().show();log('show '+r+' '+W().err)};
+$('st').onclick=()=>log('open '+W().open+' frames '+W().frames+' paused '+W()._v.paused+' ct '+W()._v.currentTime.toFixed(1)+' vf '+W()._v.getVideoPlaybackQuality().totalVideoFrames);
+$('off').onclick=()=>{clearInterval(k);w().eval('S.rec=false;winShow()');log('open '+W().open)};
+</script>
