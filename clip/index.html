@@ -7,6 +7,7 @@
 <link rel="manifest" href="../manifest.webmanifest">
 <meta name="apple-mobile-web-app-title" content="대세 연구소">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>/* 안드로이드 폰도 아이폰(폭 402)과 같은 줄·칸·글씨로 보이게 해요. 폰마다 화면 폭(360~412)과 '글자 크기' 설정이 달라 화면이 달라지던 것을 막아요. 패드·펼친 폴드·노트북·아이폰은 그대로 (2026-12-27) */(function(){if(!/Android/.test(navigator.userAgent)||window.top!==window)return;var d=document,e=d.documentElement,m=d.querySelector('meta[name="viewport"]'),D=m.content,B=402,K='',x=d.createElement('meta');e.classList.add('and');x.name='text-scale';x.content='scale';d.head.appendChild(x);function set(n,i){m.content='width='+n+(i?', initial-scale='+i:'')+', viewport-fit=cover';return e.clientWidth}function fit(){var s=Math.min(screen.width,screen.height),k=screen.width+'x'+screen.height+'/'+window.outerWidth,a,z,r,W,N;if(k===K)return;K=k;m.content=D;e.style.touchAction='';if(!(s>0&&s<600))return;a=window.innerWidth;z=B/set(B);r=a*z/s;if(Math.abs(r-1)<.04)r=1;W=Math.round(B*r);N=Math.round(W*z);if(Math.abs(set(N,Math.ceil(a*z/N*1e4)/1e4)-W)>3){m.content=D;return}e.style.touchAction='manipulation'}try{fit()}catch(g){m.content=D}addEventListener('resize',function(){try{fit()}catch(g){m.content=D}})})();</script>
 <title>대세 · 영상 분석</title>
 <meta name="claude:search" content="대세 영상 분석: 대전BMX유소년팀이 찍어 둔 슬로모션 영상(게이트 출발, 힐 주행)을 올리고 분석하기만 누르면 반응 시간이나 힐 타임을 재는 웹페이지예요. 출발 신호(마지막 긴 삐)는 영상 소리에서, 라이더 움직임과 결승선 통과는 화면에서 알아서 찾아요. 여러 명이 같이 내려간 힐 영상은 결승선을 지난 라이더 사진 중에서 고르면 돼요. 영상은 기기 밖으로 나가지 않고, 결과 숫자만 라이더 이니셜로 대세 보드에 바로 저장돼요.">
 <meta name="theme-color" content="#000000">
@@ -14,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
 <style>
-html{word-break:keep-all;overflow-wrap:break-word}
+html{word-break:keep-all;overflow-wrap:break-word;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 :root{color-scheme:dark;--bg:#000;--tile:#161616;--ink:#f4f4f4;--dim:#a6a6a6;--acc:#ff3d9a;--me:#40d9ff;--bad:#ff520d;--ok:#5be37d;--num:"Barlow Condensed","Noto Sans KR",system-ui,sans-serif}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -214,7 +215,7 @@ select{min-height:42px;font:700 17px "Noto Sans KR",sans-serif;background:#222;c
 </main>
 
 <script src="../team-config.js?v=5"></script>
-<script src="../daese.js?v=78"></script>
+<script src="../daese.js?v=79"></script>
 <script src="motion.js?v=20"></script>
 <script src="auto.js?v=20"></script>
 <script src="mp4audio.js?v=20"></script>
