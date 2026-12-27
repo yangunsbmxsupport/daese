@@ -7,6 +7,7 @@
 <link rel="manifest" href="../manifest.webmanifest">
 <meta name="apple-mobile-web-app-title" content="대세 연구소">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>/* 안드로이드 폰도 아이폰(폭 402)과 같은 줄·칸·글씨로 보이게 해요. 폰마다 화면 폭(360~412)과 '글자 크기' 설정이 달라 화면이 달라지던 것을 막아요. 패드·펼친 폴드·노트북·아이폰은 그대로 (2026-12-27) */(function(){if(!/Android/.test(navigator.userAgent)||window.top!==window)return;var d=document,e=d.documentElement,m=d.querySelector('meta[name="viewport"]'),D=m.content,B=402,K='',x=d.createElement('meta');e.classList.add('and');x.name='text-scale';x.content='scale';d.head.appendChild(x);function set(n,i){m.content='width='+n+(i?', initial-scale='+i:'')+', viewport-fit=cover';return e.clientWidth}function fit(){var s=Math.min(screen.width,screen.height),k=screen.width+'x'+screen.height+'/'+window.outerWidth,a,z,r,W,N;if(k===K)return;K=k;m.content=D;e.style.touchAction='';if(!(s>0&&s<600))return;a=window.innerWidth;z=B/set(B);r=a*z/s;if(Math.abs(r-1)<.04)r=1;W=Math.round(B*r);N=Math.round(W*z);if(Math.abs(set(N,Math.ceil(a*z/N*1e4)/1e4)-W)>3){m.content=D;return}e.style.touchAction='manipulation'}try{fit()}catch(g){m.content=D}addEventListener('resize',function(){try{fit()}catch(g){m.content=D}})})();</script>
 <title>대세 랩타임 · 한 바퀴 시간</title>
 <meta name="claude:search" content="대세 랩타임: 대전BMX유소년팀 BMX 레이싱 바퀴 시간 재기 웹페이지예요. 결승선 옆에 세운 휴대폰이나 패드 카메라 화면의 띠를 라이더가 지날 때마다 한 바퀴 시간을 재요. 소리는 짧은 삐만 내요(준비, 한 바퀴마다). 말소리나 출발 신호는 없고(아이폰이 소리를 낼 때 카메라 화면을 멈추는 일을 막아요), 라이더가 처음 띠를 지날 때 시계가 시작돼요. 폰이 0.4초 넘게 흔들리면 띠와 화면 테두리가 빨강이 되고 멈출 때까지 시작하지 않으며(준비는 언제나 한 번에 눌려요), 재는 중에 폰이 넘어지거나 손에 잡힐 만큼 크게 흔들리면 그동안 지나간 걸 바퀴로 세지 않아요(바람에 살짝 흔들리는 건 그대로 세요). 멈춰 있으면 초록이 돼요. 잘못 잡힌 바퀴는 빼거나 지울 수 있어요. 손으로 시작하거나 바퀴를 누를 수도 있어요. 기록(가장 빠른 랩, 평균 랩, 바퀴 수, 총 시간)은 라이더 이니셜로 팀 기록장(구글 시트)에 저절로 저장돼 대세 보드에서 볼 수 있어요. 맨 위 메뉴 탭은 일반 트랙과 BMX 트랙 두 개예요. BMX 트랙 탭은 출발과 결승이 다른 BMX 트랙용으로 폰 두 대를 써요: 게이트 옆 출발 폰은 랜덤게이트와 같은 출발 신호를 직접 틀어 마지막 긴 삐 순간을 출발로 보내고(진짜 게이트 기계를 쓰면 마이크로 그 소리를 듣고, 지금 출발 버튼도 있어요), 결승선 옆 결승 폰은 카메라 띠로 결승을 잡아요. 두 폰은 같은 팀 코드와 방 번호로 인터넷 중계 서버에서 만나 시계를 맞추고(통신사는 달라도 돼요), 기록은 경기장(강화·세종·양양)별로 보드 BMX 트랙 탭에 저장돼요. 일반 트랙도 오늘 탈 장소(대전 펌프트랙·세종 경기장 일반 도로·기타)를 고르면 장소별로 따로 저장돼요. 한 번에 한 명씩 출발해야 정확해요. 안드로이드, 아이폰, 아이패드 브라우저에서 돌아가요.">
 <meta name="theme-color" content="#000000">
@@ -14,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
 <style>
-html{word-break:keep-all;overflow-wrap:break-word}
+html{word-break:keep-all;overflow-wrap:break-word;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 :root{color-scheme:dark;--bg:#000;--tile:#161616;--ink:#f4f4f4;--dim:#a6a6a6;--acc:#ff3d9a;--me:#40d9ff;--bad:#ff520d;--ok:#5be37d;--num:"Barlow Condensed","Noto Sans KR",system-ui,sans-serif}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -353,7 +354,7 @@ body.bmx:not(.r-start):not(.r-fin) .roleOnly{display:none!important}
 </div>
 
 <script src="../team-config.js?v=5"></script>
-<script src="../daese.js?v=78"></script>
+<script src="../daese.js?v=79"></script>
 <script>
 'use strict';
 const APP = '랩타임';

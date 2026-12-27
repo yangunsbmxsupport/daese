@@ -7,6 +7,7 @@
 <link rel="manifest" href="../manifest.webmanifest">
 <meta name="apple-mobile-web-app-title" content="대세 연구소">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>/* 안드로이드 폰도 아이폰(폭 402)과 같은 줄·칸·글씨로 보이게 해요. 폰마다 화면 폭(360~412)과 '글자 크기' 설정이 달라 화면이 달라지던 것을 막아요. 패드·펼친 폴드·노트북·아이폰은 그대로 (2026-12-27) */(function(){if(!/Android/.test(navigator.userAgent)||window.top!==window)return;var d=document,e=d.documentElement,m=d.querySelector('meta[name="viewport"]'),D=m.content,B=402,K='',x=d.createElement('meta');e.classList.add('and');x.name='text-scale';x.content='scale';d.head.appendChild(x);function set(n,i){m.content='width='+n+(i?', initial-scale='+i:'')+', viewport-fit=cover';return e.clientWidth}function fit(){var s=Math.min(screen.width,screen.height),k=screen.width+'x'+screen.height+'/'+window.outerWidth,a,z,r,W,N;if(k===K)return;K=k;m.content=D;e.style.touchAction='';if(!(s>0&&s<600))return;a=window.innerWidth;z=B/set(B);r=a*z/s;if(Math.abs(r-1)<.04)r=1;W=Math.round(B*r);N=Math.round(W*z);if(Math.abs(set(N,Math.ceil(a*z/N*1e4)/1e4)-W)>3){m.content=D;return}e.style.touchAction='manipulation'}try{fit()}catch(g){m.content=D}addEventListener('resize',function(){try{fit()}catch(g){m.content=D}})})();</script>
 <title>대세 리포트 · 아이별 월간·연간 훈련 통계</title>
 <meta name="claude:search" content="대세 리포트: 대전BMX유소년팀 아이별·팀 전체 훈련 통계 웹페이지예요. '팀 전체'를 고르면 그 기간 누가 많이 했는지 훈련한 날·기록 수·개인 최고 기록 순위와 지난달·작년 대비, 도구별로 가장 많이 한 선수, 팀 훈련 달력, 나간 대회가 나와요. 이니셜을 고르고 월간이나 연간을 고르면, 그 기간에 훈련한 날 수, 기록 수, 개인 최고 기록 수와 지난달·작년보다 얼마나 바뀌었는지, 훈련한 날 달력(월간)이나 달별 훈련 막대(연간), 도구별로 몇 번 했는지, 도구마다 항목별 최고·최저(시간 기록은 가장 빠름·가장 느림) 기록과 작은 평균, 변화량, 흐름 그래프(처음보다 좋아졌으면 핑크), 그 기간 나간 대회를 한 화면에 보여 줘요. 대세 기록장(구글 시트)의 기록을 이니셜로 모아요. 검은 화면에 분홍색 포인트예요.">
 <meta name="theme-color" content="#000000">
@@ -16,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
 <style>
-html{word-break:keep-all;overflow-wrap:break-word}
+html{word-break:keep-all;overflow-wrap:break-word;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 :root{color-scheme:dark;--bg:#000;--tile:#161616;--tile2:#1f1f1f;--line:#2a2a2a;--ink:#f4f4f4;--dim:#a6a6a6;--acc:#ff3d9a;--me:#40d9ff;--num:"Barlow Condensed","Noto Sans KR",system-ui,sans-serif}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Noto Sans KR",system-ui,-apple-system,sans-serif}
@@ -230,7 +231,7 @@ header button.busy{animation:dsPulse 1.2s ease-in-out infinite}
  <p class="foot" id="foot"></p>
 </main>
 <script src="../team-config.js?v=5"></script>
-<script src="../daese.js?v=78"></script>
+<script src="../daese.js?v=79"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
