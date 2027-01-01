@@ -295,7 +295,7 @@
       const b = el.getBoundingClientRect(); W = Math.max(1, b.width); HH = Math.max(1, b.height);
       // 그림판이 너무 크면 맥에서 하얗게 비어 버릴 수 있어서 점 수를 4백만으로 묶고, 크기가 그대로면 다시 만들지 않아요
       dpr = Math.min(2, window.devicePixelRatio || 1, Math.sqrt(4e6 / (W * HH))) * quality; const cw0 = Math.round(W * dpr), ch0 = Math.round(HH * dpr), fresh = cv.width !== cw0 || cv.height !== ch0; if (fresh) { cv.width = cw0; cv.height = ch0; }
-      const n = Math.max(1, R.length); cellW = Math.min(W / n, HH * (opt.solo ? .2 : .45)); P1 = Math.min(cellW / 1.15, opt.solo ? 210 : HH * .265); LANE = cellW / P1; cellH = opt.solo ? clamp(Math.min(HH * .19, cellW * 1.05), 60, 160) : clamp(Math.min(HH * .22, cellW * 1.05), 60, 250);
+      const n = R.length || (opt.solo ? 1 : 8); cellW = Math.min(W / n, HH * (opt.solo ? .2 : .45)); P1 = Math.min(cellW / 1.15, opt.solo ? 210 : HH * .265); LANE = cellW / P1; cellH = opt.solo ? clamp(Math.min(HH * .19, cellW * 1.05), 60, 160) : clamp(Math.min(HH * .22, cellW * 1.05), 60, 250);
       zr = clamp((HH - cellH - P1 * .15) / 4.7 / P1, .5, 1);   // 달릴 때 크기: 가장 가까운 아이가 높이 떠도 화면을 안 움직이고 들어가게
       // 글자는 칸 안에 꼭 들어가게: 글꼴이 늦게 오거나 못 와도 안 잘리도록 그때그때 재요. 큰 글자는 속도, 작은 글자는 순위와 회전 수
       const cw = opt.solo ? Math.min(W, 260) : cellW, room = cw - 10, wide = (w, tx) => { g.font = `${w} 100px "Barlow Condensed","Noto Sans KR",sans-serif`; return Math.max(1, ...tx.map(x => g.measureText(x).width)) / 100; };
