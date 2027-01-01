@@ -157,7 +157,7 @@ body.race.clean #bar #unclean{display:none}
  </form>
 </div>
 <script src="../team-config.js?v=5"></script>
-<script src="../daese.js?v=81"></script>
+<script src="../daese.js?v=82"></script>
 <script src="../live.js?v=3"></script>
 <script src="../power.js?v=1"></script>
 <script src="sensors.js?v=14"></script>
@@ -413,22 +413,23 @@ function raceRiders() {
   if (demo) return demoRace();
   const now = Date.now(), one = (k, x) => {
     const P = D.prof(k), d = x && x.d, lost = !x || now - x.at > LOST, ok = P.ring > 0 && P.cog > 0;
-    return { key: k, cad: lost ? 0 : +d.c || 0, live: !lost && !!d.live && !(d.q >= 2), none: !x, mine: !!(x && x.mine), sp: lost || d.s == null ? null : d.s / 3.6,
+    return { key: k, cad: lost ? 0 : +d.c || 0, live: !lost && !!d.live && !(d.q >= 2), none: !x, mine: !!(x && x.mine), sp: lost || d.s == null || !ok ? null : d.s / 3.6,   // 기어를 안 넣은 아이는 이 기기 페달에 남은 기어가 아니라 44/16으로
       rev: (ok ? P.ring / P.cog : 44 / 16) * (P.wheel > 0 ? P.wheel : 1515) / 1000, h: P.h || 0, noGear: !ok, look: D.look.of(k), best: recs[k] || 0, bye: !!(x && x.bye) };
   };
   const mine = D.kids(), L = [...riders].sort((a, b) => a[1].order - b[1].order).filter(([k, x]) => !raceSolo || x.mine || mine.includes(k)).map(([k, x]) => one(k, x));
   if (raceSolo) mine.forEach(k => { if (!L.some(d => d.key === k)) L.push(one(k, null)); });
   return L.length || !raceSolo ? L : [...riders].map(([k, x]) => one(k, x));
 }
-/** 들어온 아이 기록을 한 명씩 기록장에 (훈련 기록 '로라 경기' 탭). 신호가 없으면 이 기기에 보관했다가 저절로 보내요 */
+/** 들어온 아이 기록을 기록장에 (훈련 기록 '로라 경기' 탭). 먼저 이 기기에 보관하고 보내서, 창을 닫거나 신호가 없거나 기록장이 바빠도 나중에 저절로 보내요 */
 async function raceSave(list) {
   const T = DaeseRace.TRACKS, L = list.filter(r => r.sec > 0 && kidOk(r.key)); if (demo || !L.length || !D.code()) return;
-  const now = Date.now().toString(36), t = T.find(x => x.id === L[0].track); let n = 0, later = 0, bad = '';
-  for (const r of L) {
-    try { const j = await D.save(RACE_APP, { [t.name + ' 기록(초)']: +r.sec.toFixed(1), '최고 케이던스(rpm)': Math.round(r.top), '트랙 길이(m)': t.len, '게이트 힐(m)': r.hill, '같이 달린 선수(명)': list.length }, `race-${now}-${r.rank}`, { rider: r.key, quiet: true }); if (j && j.queued) later++; else n++; }
-    catch (e) { bad = e.message; }
-  }
-  if (bad) D.toast(bad, 'bad'); else D.toast(later ? '인터넷이 돌아오면 경기 기록을 저절로 저장해요' : raceSolo ? '경기 기록을 저장했어요' : `${n}명 경기 기록을 저장했어요`, later ? '' : 'ok');
+  const now = Date.now().toString(36), t = T.find(x => x.id === L[0].track);
+  try {
+    const r = await D.saveAll(RACE_APP, L.map(r => ({ rider: r.key, id: `race-${now}-${r.rank}`, values: { [t.name + ' 기록(초)']: +r.sec.toFixed(1), '최고 케이던스(rpm)': Math.round(r.top), '트랙 길이(m)': t.len, '게이트 힐(m)': r.hill, '같이 달린 선수(명)': list.length } })));
+    if (r.bad) D.toast(r.bad, 'bad');
+    else if (r.later) D.toast(navigator.onLine === false ? '인터넷이 돌아오면 경기 기록을 저절로 저장해요' : '경기 기록을 이 기기에 보관했어요. 곧 저절로 다시 저장해요');
+    else D.toast(raceSolo ? '경기 기록을 저장했어요' : `${r.sent}명 경기 기록을 저장했어요`, 'ok');
+  } catch (e) { D.toast(e.message, 'bad'); }
 }
 function raceMake() {
   raceSolo = small.matches;
