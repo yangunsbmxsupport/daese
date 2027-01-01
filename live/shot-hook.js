@@ -2,6 +2,7 @@
 (function(){
  const Q=new URLSearchParams(location.search),W=window;let T=0;const B=Date.parse('2027-01-02T03:00:00Z'),RD=Date;
  if(!Q.has('keep')){localStorage.clear();sessionStorage.clear();}
+ if(Q.has('trk'))localStorage.setItem('daese_race_track',Q.get('trk'));
  W.Date=class extends RD{constructor(...a){a.length?super(...a):super(B+T)}static now(){return B+T}};
  performance.now=()=>T;
  const q=[];let id=1;const add=(f,ms,ev,a)=>{const o={id:id++,f,at:T+Math.max(ms||0,ev?1:0),ev:ev?Math.max(1,ms):0,a};q.push(o);return o.id},del=i=>{const k=q.findIndex(o=>o.id===i);if(k>=0)q.splice(k,1)};
