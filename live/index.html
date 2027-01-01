@@ -538,7 +538,7 @@ $('fsBtn').onclick = () => {
 const onLand = () => { touchLand._off = false; setClean(); };
 if (touchLand.addEventListener) touchLand.addEventListener('change', onLand); else if (touchLand.addListener) touchLand.addListener(onLand);
 ['fullscreenchange', 'webkitfullscreenchange'].forEach(ev => document.addEventListener(ev, () => { if (!isFs()) manual = false; setClean(); }));
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { $('codeBox').hidden = true; $('goalBox').hidden = true; $('itemBox').hidden = true; } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { $('codeBox').hidden = true; $('goalBox').hidden = true; $('itemBox').hidden = true; const x = document.querySelector('#race .rcBox:not([hidden]) [data-x]'); if (x) x.click(); } });
 
 layout();
 keepAwake();
