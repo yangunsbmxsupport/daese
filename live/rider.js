@@ -57,8 +57,9 @@
     const L = o.look, c = k => PAL[L[k]][1], col = c('top'), slv = c('sl'), hel = c('hel'), pan = c('pan'), pc = c('pc'), TC = rgb(c('tc')), HT = rgb(c('hc'));
     const H = o.h || 1, HW = 1 + (H - 1) * .6, HIP0 = 1 + (H - 1) * .62;   // 키: 자전거와 바퀴는 누구나 같은 크기이고 몸만 커지고 작아져요 (통째로 줄이면 뒤에 선 것처럼 보여요)
     // man 0~1: 매뉴얼 (엉덩이를 뒷바퀴 위로 낮게 빼고 팔을 펴서 앞바퀴를 무릎 높이까지만 들어요), sq 0~1: 펌핑 (꼭대기에서 몸을 접고 내려가며 펴요)
-    const mn = o.man || 0, sq = o.sq || 0, HIP = HIP0 - .3 * H * mn - .2 * sq, BY = -1.06 - .08 * mn * clamp((H - .75) * 4, 0, 1);
-    const lift = o.air ? .1 : 0, sn = Math.sin(o.ph), hard = o.air || mn > .2 ? 0 : clamp((o.cad - 60) / 80, 0, 1), sway = sn * .022 * (.35 + hard), tilt = -sn * .05 * hard;
+    // push 0~1: 피니시 밀기 (엉덩이를 뒤로 낮게 빼고 가슴을 붙이고, 팔을 쭉 펴서 앞바퀴를 내밀어요)
+    const mn = o.man || 0, pu = o.push || 0, sq = (o.sq || 0) * (1 - pu), HIP = HIP0 - .3 * H * mn - .16 * sq - .24 * H * pu, BY = -1.06 - .08 * mn * clamp((H - .75) * 4, 0, 1) + .02 * pu, BX = .17 * pu;
+    const lift = o.air ? .1 : 0, sn = Math.sin(o.ph), hard = o.air || mn > .2 || pu > .2 ? 0 : clamp((o.cad - 60) / 80, 0, 1), sway = sn * .022 * (.35 + hard), tilt = -sn * .05 * hard;
     g.lineCap = 'round'; g.lineJoin = 'round';
     const OUT = 'rgb(10,10,16)', W0 = .024;
     /** 둥근 팔다리 한 토막: a에서 b까지, 굵기 ra에서 rb. 옆이 어둡고 가운데가 밝아서 둥글게 보여요. pat: [가로띠 자리들] 또는 '|' */
@@ -80,12 +81,18 @@
       g.beginPath(); g.ellipse(x, y, rx - .035, ry - .04, .1, 0, 7); g.lineWidth = .02; g.strokeStyle = L.wl ? 'rgb(220,170,255)' : 'rgb(214,218,228)'; g.stroke();
       g.lineWidth = .009; g.strokeStyle = 'rgb(170,174,186)'; g.beginPath(); for (let i = 0; i < 5; i++) { const a = i * .628 + o.roll; g.moveTo(x + (rx - .035) * Math.cos(a), y + .22 * Math.sin(a)); g.lineTo(x - (rx - .035) * Math.cos(a), y - .22 * Math.sin(a)); } g.stroke(); g.restore();
     }
-    bike(() => { limb(g, [-.36, BY, .36, BY], .05, OUT); limb(g, [-.36, BY, .36, BY], .026, 'rgb(190,194,204)'); limb(g, [-.17, BY + .01, -.08, BY + .26, .08, BY + .26, .17, BY + .01], .024, rgb(mixC(BK, BLACK, .2))); });
+    if (pu > .05) {   // 피니시: 몸 앞으로 쭉 내민 앞바퀴
+      const x = .36 * pu, y = -.27 - .2 * pu, rx = .085, ry = .25; g.save(); g.globalAlpha *= clamp(pu * 2.5, 0, 1);
+      for (const [w, cc] of [[.06, OUT], [.036, rgb(BK)]]) { limb(g, [0, -.5, x - .03, BY + .2], w, cc); limb(g, [x - .05, BY + .05, x + .02, BY + .28, x + .02, y], w, cc); }
+      g.beginPath(); g.ellipse(x, y, rx, ry, .16, 0, 7); g.lineWidth = .09; g.strokeStyle = OUT; g.stroke(); g.lineWidth = .06; g.strokeStyle = 'rgb(66,66,76)'; g.stroke();
+      g.beginPath(); g.ellipse(x, y, rx - .032, ry - .04, .16, 0, 7); g.lineWidth = .02; g.strokeStyle = L.wl ? 'rgb(220,170,255)' : 'rgb(214,218,228)'; g.stroke(); g.restore();
+    }
+    bike(() => { limb(g, [-.36 + BX, BY, .36 + BX, BY], .05, OUT); limb(g, [-.36 + BX, BY, .36 + BX, BY], .026, 'rgb(190,194,204)'); limb(g, [-.17 + BX, BY + .01, -.08 + BX, BY + .26, .08 + BX, BY + .26, .17 + BX, BY + .01], .024, rgb(mixC(BK, BLACK, .2))); });
     // 팔: 어깨에서 팔꿈치를 조금 벌려 핸들까지
     const SB = L.slp === 1 ? [[.5, .06]] : L.slp === 2 ? [[.3, .035], [.62, .035]] : L.slp === 3 ? [[-.1, .032], [.2, .032], [.5, .032], [.8, .032], [1.08, .032]] : L.slp === 4 ? '|' : null, SC = c('slc');
     for (const sd of [-1, 1]) {
-      const sx = sd * .215 * HW + sway, sy = -HIP - (.375 - .07 * sq) * H - lift * .5, hx = sd * .315 - tilt * 1.06, hy = BY - .015 + sd * tilt * .32;
-      const ex = mix(sd * (.335 + .1 * sq) + sway * .6, (sx + hx) / 2 + sd * .05, mn), ey = mix(Math.max(mix(-1.075, sy, .42), sy + .13 - .05 * sq), (sy + hy) / 2 + .03, mn);
+      const sx = sd * .215 * HW + sway, sy = -HIP - (.375 - .07 * sq - .15 * pu) * H - lift * .5, hx = sd * .315 - tilt * 1.06 + BX, hy = BY - .015 + sd * tilt * .32;
+      const ex = mix(sd * (.335 + .1 * sq) + sway * .6, (sx + hx) / 2 + sd * .05, Math.max(mn, pu)), ey = mix(Math.max(mix(-1.075, sy, .42), sy + .13 - .05 * sq), (sy + hy) / 2 + .03, Math.max(mn, pu));
       part(ex, ey, hx, hy, .06 * HW, .046 * HW, slv, L.slp === 3 || L.slp === 4 ? SB : null, SC, .14);
       part(mix(ex, hx, .72), mix(ey, hy, .72), hx, hy + .012, .054, .056, GL);
       part(sx, sy, ex, ey, .083 * HW, .066 * HW, slv, SB, SC);
@@ -93,7 +100,7 @@
     // 다리: 옆에서 본 실제 다리 길이로 무릎 자리를 셈해서, 무릎이 자전거 옆에 붙어 위아래로 곧게 움직여요
     const TH = .435 * H, SHN = .435 * H, hipH = HIP + lift * .3, PB = L.pp === 2 ? [[.38, .035], [.56, .035]] : L.pp === 3 ? [[.02, .038], [.24, .038], [.46, .038], [.68, .038], [.9, .038]] : null;
     const legs = [-1, 1].map(sd => {
-      const a0 = o.ph + (sd > 0 ? 0 : Math.PI), lv = sd > 0 ? .15 : Math.PI - .15, a = o.air || mn > .5 ? lv : a0, fx = .24 + .26 * mn + .17 * Math.cos(a), fy = .3 - .17 * Math.sin(a) + .075 + lift * .5;   // 발목: 앞뒤, 높이
+      const a0 = o.ph + (sd > 0 ? 0 : Math.PI), lv = sd > 0 ? .15 : Math.PI - .15, a = o.air || mn > .5 || pu > .4 ? lv : a0, fx = .24 + .26 * mn + .32 * pu + .17 * Math.cos(a), fy = .3 - .17 * Math.sin(a) + .075 + lift * .5;   // 발목: 앞뒤, 높이
       const dx = fx, dy = fy - hipH, d = clamp(Math.hypot(dx, dy), .1, TH + SHN - .002), b = Math.acos(clamp((TH * TH + d * d - SHN * SHN) / (2 * TH * d), -1, 1)), q = Math.atan2(dy, dx) + b;
       return { sd, far: TH * Math.cos(q), ky: -(hipH + TH * Math.sin(q)), fy: -fy, up: fy };
     }).sort((a, b) => b.up - a.up);
@@ -108,14 +115,16 @@
     // 자전거 뒤쪽: 프레임, 안장, 뒷바퀴
     bike(() => {
       if (L.wl) { g.fillStyle = 'rgba(190,120,255,.34)'; rr(g, -.115, -.565, .23, .6, .115); g.fill(); }
+      if (pu > .05) { g.beginPath(); g.ellipse(.035 * pu, -.257, .05 + .05 * pu, .258, .1 * pu, 0, 7); g.fillStyle = 'rgb(18,18,22)'; g.fill(); }   // 밀 때는 자전거가 살짝 틀어져 뒷바퀴 옆면도 보여요
       rr(g, -.05, -.515, .1, .515, .05); g.fillStyle = 'rgb(18,18,22)'; g.fill(); rr(g, -.018, -.495, .036, .475, .018); g.fillStyle = 'rgb(62,62,70)'; g.fill();
       g.strokeStyle = 'rgb(96,96,106)'; g.lineWidth = .011; for (let i = 0; i < 6; i++) { const y = -((i + (o.roll % 1)) / 6) * .48 - .012; g.beginPath(); g.moveTo(-.04, y); g.lineTo(.04, y - .018); g.stroke(); }
       if (L.wl) { g.lineWidth = .024; g.strokeStyle = 'rgb(220,170,255)'; rr(g, -.05, -.515, .1, .512, .05); g.stroke(); }
-      for (const sd of [-1, 1]) { limb(g, [sd * .066, -.255, sd * .034, -.68], .044, OUT); limb(g, [sd * .066, -.255, sd * .034, -.68], .026, rgb(sd < 0 ? BK : mixC(BK, BLACK, .22))); }
-      limb(g, [-.078, -.258, .078, -.258], .036, 'rgb(160,164,174)'); limb(g, [0, -.66, 0, Math.min(-.68, -.8 - (HIP - 1))], .034, rgb(BK)); rr(g, -.06, Math.min(-.7, -.85 - (HIP - 1)), .12, .06, .028); g.fillStyle = 'rgb(18,18,22)'; g.fill();
+      for (const sd of [-1, 1]) { limb(g, [sd * .066, -.255, sd * .034, -.58], .044, OUT); limb(g, [sd * .066, -.255, sd * .034, -.58], .026, rgb(sd < 0 ? BK : mixC(BK, BLACK, .22))); }
+      limb(g, [-.078, -.258, .078, -.258], .036, 'rgb(160,164,174)'); rr(g, -.062, -.625, .124, .055, .026); g.fillStyle = 'rgb(34,34,40)'; g.fill(); g.lineWidth = .018; g.strokeStyle = OUT; g.stroke();   // 안장: 누구나 제일 아래. 아이들은 늘 서서 타요
+     
     });
     g.save(); g.translate(sway, -lift * .5);
-    g.save(); g.translate(0, -HIP); g.scale(HW * (1 + .05 * sq), H * (1 - .16 * sq - .05 * mn)); g.translate(0, 1);   // 몸통: 엉덩이에서 위로
+    g.save(); g.translate(0, -HIP); g.scale(HW * (1 + .05 * sq + .08 * pu), H * (1 - .16 * sq - .05 * mn - .36 * pu)); g.translate(0, 1);   // 몸통: 엉덩이에서 위로
     // 엉덩이: 안장 바로 위
     { const gr = g.createLinearGradient(-.18, 0, .18, 0), P = pan, P5 = L.pp === 5 ? pc : pan; gr.addColorStop(0, rgb(mixC(P, BLACK, .36))); gr.addColorStop(.28, rgb(mixC(P, WHITE, .1))); gr.addColorStop(.49, rgb(mixC(P, BLACK, .3))); gr.addColorStop(.51, rgb(mixC(P5, BLACK, .3))); gr.addColorStop(.72, rgb(mixC(P5, WHITE, .05))); gr.addColorStop(1, rgb(mixC(P5, BLACK, .42)));
       g.beginPath(); g.moveTo(-.145, -1.09); g.bezierCurveTo(-.205, -1.02, -.2, -.89, -.1, -.872); g.quadraticCurveTo(-.03, -.865, 0, -.895); g.quadraticCurveTo(.03, -.865, .1, -.872); g.bezierCurveTo(.2, -.89, .205, -1.02, .145, -1.09); g.closePath(); g.lineWidth = W0 * 2; g.strokeStyle = OUT; g.stroke(); g.fillStyle = gr; g.fill(); }
@@ -136,7 +145,7 @@
     if (o.name) { g.save(); g.scale(.01, .01); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '800 ' + (o.name.length > 3 ? 15 : 21) + 'px "Barlow Condensed","Noto Sans KR",sans-serif'; if (L.tp) { g.strokeStyle = rgb(col); g.lineWidth = 6; g.strokeText(o.name, 0, -122, 38); } g.fillStyle = inkOn(col); g.fillText(o.name, 0, -122, 38); g.restore(); }
     g.restore(); g.restore();
     // 헬멧 (풀페이스 뒷모습): 둥근 뒤통수, 고글 끈, 위로 살짝 보이는 챙
-    { const k = .9 * (1 + (H - 1) * .25); g.save(); g.translate(sway * .4, -HIP - (.439 - .09 * sq - .02 * mn) * H); g.scale(k, k); g.translate(0, 1.46); }
+    { const k = .9 * (1 + (H - 1) * .25); g.save(); g.translate(sway * .4, -HIP - (.439 - .09 * sq - .02 * mn - .17 * pu) * H); g.scale(k, k); g.translate(0, 1.46); }
     g.fillStyle = OUT; g.beginPath(); g.moveTo(-.15, -1.78); g.lineTo(-.185, -1.885); g.quadraticCurveTo(0, -1.95, .185, -1.885); g.lineTo(.15, -1.78); g.closePath(); g.fill();
     g.fillStyle = HT; g.beginPath(); g.moveTo(-.13, -1.79); g.lineTo(-.165, -1.874); g.quadraticCurveTo(0, -1.932, .165, -1.874); g.lineTo(.13, -1.79); g.closePath(); g.fill();
     const hl = () => { g.beginPath(); g.moveTo(-.135, -1.46); g.bezierCurveTo(-.2, -1.5, -.215, -1.6, -.205, -1.68); g.bezierCurveTo(-.19, -1.82, -.09, -1.86, 0, -1.86); g.bezierCurveTo(.09, -1.86, .19, -1.82, .205, -1.68); g.bezierCurveTo(.215, -1.6, .2, -1.5, .135, -1.46); g.quadraticCurveTo(0, -1.425, -.135, -1.46); g.closePath(); };

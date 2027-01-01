@@ -246,7 +246,7 @@
     let all = [], solo = (() => { try { return localStorage.getItem('daese_race_solo') || ''; } catch (e) { return ''; } })();
     let C = course(TRACKS.find(x => x.id === (opt.track || T0)) || TRACKS[0]);
         let mode = 'idle', t = 0, raceT = 0, gate = 0, gateV = 0, firstAt = 0, base = 0, vb = 0, span = 0, fade = 0, cut = null, pan = 0, W = 0, HH = 0, dpr = 1, cellW = 100, cellH = 90, lights = 0, slowMs = 0, quality = 1;
-    const mk = key => ({ key, kit: 0, cad: 0, sp: 0, noGear: false, h: 0, up: 0, live: false, seen: 0, v: 0, s: 0, ph: Math.random() * 6, roll: 0, fin: 0, jump: null, jumps: 0, top: 0, rank: 0, el: null, lastVis: 0, whip: 0, pv: 0, mn: 0, sq: 0, man: null, mans: 0, free: 0, hi: 0, buf: [], hold: 0, gapped: null, pre: 0, gain: 0, lost: 0 });
+    const mk = key => ({ key, kit: 0, cad: 0, sp: 0, noGear: false, h: 0, up: 0, live: false, seen: 0, v: 0, s: 0, ph: Math.random() * 6, roll: 0, fin: 0, jump: null, jumps: 0, top: 0, rank: 0, el: null, lastVis: 0, whip: 0, pv: 0, mn: 0, sq: 0, pu: 0, man: null, mans: 0, free: 0, hi: 0, buf: [], hold: 0, gapped: null, pre: 0, gain: 0, lost: 0 });
     // 꾸미기를 안 한 아이는 남들이 안 입은 색으로 골라 줘요. 꾸민 아이끼리는 옷 색이 겹쳐도 돼요
     function takeKit(r) {
       const S = k => saved[k] && saved[k].k, O = R.filter(x => x !== r), mine = new Set(O.filter(x => !x.own).map(x => x.kit)), used = new Set(mine); all.forEach(d => { const L = d.key !== r.key && D.parse(d.look); if (L) for (let i = 0; i < D.KITS; i++) if (D.base(i).hel === tagI(L)) used.add(i); }); let n = S(r.key);
@@ -377,7 +377,7 @@
     function setLights(n) { lights = n; [...LT.children].forEach((x, i) => { x.className = i < n ? ['r', 'y', 'y', 'g'][i] : ''; }); }
     function toIdle() {
       sig.stop(); mode = 'idle'; whoDraw = null; raceT = 0; gate = gateV = 0; firstAt = 0; base = vb = span = 0; cut = null; pan = 0; zoom = 1; cheer = popAt = -9; came = [];
-      R.forEach(r => Object.assign(r, { rs: null, vb: 0, vbT: 0, sayAt: -9, s: 0, v: 0, pv: 0, fin: 0, jump: null, jumps: 0, top: 0, rank: 0, lastVis: 0, mn: 0, sq: 0, man: null, mans: 0, free: 0, hi: 0, buf: [], hold: 0, gapped: null, bump: 0, pre: 0, gain: 0, lost: 0 }));
+      R.forEach(r => Object.assign(r, { rs: null, vb: 0, vbT: 0, sayAt: -9, s: 0, v: 0, pv: 0, fin: 0, jump: null, jumps: 0, top: 0, rank: 0, lastVis: 0, mn: 0, sq: 0, pu: 0, man: null, mans: 0, free: 0, hi: 0, buf: [], hold: 0, gapped: null, bump: 0, pre: 0, gain: 0, lost: 0 }));
       TW.innerHTML = POP.innerHTML = ''; came = []; popAt = -9; PK.parentNode.hidden = false;
       box.hidden = true; q('.rcEnd').hidden = true; q('.rcGo').hidden = false; LT.hidden = true; setLights(0); B.hidden = false; B.textContent = '출발'; sync(); drawCells();
     }
@@ -433,7 +433,9 @@
     /** 몸 모양: mn 매뉴얼(앞바퀴 들기), sq 펌핑(꼭대기에서 접고 내려가며 펴기) */
     function pose(r, vs, dt) {
       const e = k => 1 - Math.exp(-dt / k); r.mn += ((r.man && vs >= r.man.a ? 1 : 0) - r.mn) * e(.09);
-      const up = r.jump || r.man ? 0 : clamp(C.bump(vs + .2) / .8, 0, 1); r.sq += (Math.max(up, r.jump ? .55 : 0, t - (r.landed || -9) < .18 ? .8 : 0) - r.sq) * e(.07);
+      // 피니시: 들어가기 직전에 몸을 접었다가, 몸을 낮추고 엉덩이를 뒤로 빼며 앞바퀴를 쭉 밀어요 (모습만이고 기록은 그대로예요)
+      const left = (C.goal - vs) / Math.max(3, r.v), on = racing() && !r.jump; r.pu += ((on && left < .32 && left > -.5 ? 1 : 0) - r.pu) * e(on && left > -.5 ? .07 : .16); const coil = on && left < .7 && left >= .32 ? .9 : 0;
+      const up = r.jump || r.man ? 0 : clamp(C.bump(vs + .2) / .8, 0, 1); r.sq += (Math.max(up, coil, r.jump ? .55 : 0, t - (r.landed || -9) < .18 ? .8 : 0) - r.sq) * e(.07);
     }
     function step(dt) {
       t += dt; sync();
@@ -522,7 +524,7 @@
     const CROWD = [[196, 200, 214], [120, 130, 158], [84, 92, 122], [164, 150, 138]];   // 관중: 선수보다 튀지 않게 차분한 색
     const STARS = Array.from({ length: 70 }, (_, i) => [(i * 137.5) % 1000 / 1000, ((i * 71.3) % 100) / 100, .5 + (i % 3) * .4]);
     const ZC = 18;   // 카메라가 뒤로 물러선 거리. 클수록 앞뒤 크기 차이가 작아요
-    let Hor = 0, F = 1, camH = 5, fz = 1;
+    let Hor = 0, F = 1, camH = 5, fz = 1, bowl = { half: 1, BH: 0 };
     const px = (x, sc) => W / 2 + x * sc;
     function draw() {
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -545,6 +547,9 @@
       for (const [off, ww, hh] of [[0, .95, .42], [1.5, .6, .3]]) { const c = (((off - pan * .95) % 3 + 4.5) % 3 - 1.5) * W + W / 2, w = W * ww, x0 = c - w / 2, h = Hor * hh, y = Hor + 5; if (x0 > W || x0 + w < 0) continue; g.fillStyle = 'rgb(24,26,54)'; g.beginPath(); g.moveTo(x0, y); g.lineTo(x0 + w * .04, y - h); g.lineTo(x0 + w * .96, y - h); g.lineTo(x0 + w, y); g.closePath(); g.fill();
         for (let i = 0; i < 180; i++) { const a = (i * 61.8) % 100 / 100, b = (i * 37.7) % 100 / 100, c = CROWD[i % 4]; g.globalAlpha = .28 + .3 * Math.abs(Math.sin(t * 2 + i)); g.fillStyle = rgb(c); g.fillRect(x0 + w * (.05 + .9 * a), y - h * (.1 + .78 * b), 3, 3); } g.globalAlpha = 1; }
 
+      // 코너: 안쪽은 평평하고 바깥으로 갈수록 가팔라지는 그릇 모양이고, 그 위로 높은 흙벽이 이어져요. 선수는 바깥쪽 비탈을 타요
+      const BH = Math.min(half * .8, 2.7), LIP = 1.2, bow = (T, l) => { const A = Math.abs(T); if (!A) return 0; const o = T > 0 ? -l : l; if (o <= half) return A * BH * Math.pow(Math.max(0, (o + half) / (2 * half)), 2); const w = (o - half) / (LIP * A); return w <= 1 ? A * (BH + WL * w) : A * (BH + WL) * Math.max(0, 2 - w); };
+      const wide = Math.max(0, half - (n - 1) / 2 * LANE - .45) * .6, laneX = (i, s) => (i - (n - 1) / 2) * LANE - C.turnAt(s) * wide; bowl = { half, BH };
       // 길: 앞에서 뒤로 점을 잡고, 뒤에서 앞으로 칠해요
       const near = -11 / k, far = 62 / k, S0 = Math.floor(base + near), pts = [];
       let hd = 0, xo = 0, lz = null; const hb = C.ground(base), dip = (s, z) => z < 0 ? Math.max(0, C.ground(s) - hb + z / ZC * (camH - hb) * .85) : 0;   // 지나온 비탈과 모글이 맨 뒤 아이를 가리지 않게 낮춰 그려요
@@ -552,23 +557,24 @@
       for (let s = S0, grid = S0; s < base + far;) {
         const z = (s - base) * k, T = C.turnAt(s);
         if (z > 0) { const dz = lz == null || lz < 0 ? z : z - lz; hd = clamp(hd + T * (.06 + .03 / k) * dz, -1.5, 1.5); xo += hd * dz; } lz = z;
-        const bk = T * -.11, over = dip(s, z);
-        pts.push({ s, z, sc: F / (z + ZC), x: xo, T, bk, h: C.ground(s) - over + Math.abs(bk) * half, hill: Math.min(C.hill(s), C.ground(s) - over) });
+        const over = dip(s, z);
+        pts.push({ s, z, sc: F / (z + ZC), x: xo, T, h: C.ground(s) - over, hill: Math.min(C.hill(s), C.ground(s) - over) });
         if (s === grid) grid += s - base < 40 ? 1 : s - base < 100 ? 2 : 4; while (ki < keys.length && keys[ki] <= s) ki++; s = ki < keys.length && keys[ki] < grid ? keys[ki] : grid;
       }
       // 코너: 길은 많이 휘게 하되, 카메라가 코너 안쪽을 봐서 1등도 꼴찌도 화면 밖으로 안 나가요
+      for (let i = pts.length - 1, h = 0, x = 0; i >= 0; i--) { const a = pts[i], b = pts[i + 1]; if (a.z >= 0 || !b) continue; const dz = Math.min(b.z, 0) - a.z; h = clamp(h - a.T * .05 * dz, -1, 1); x -= h * dz; a.x = clamp(x, -half * .3, half * .3); }   // 지나온 쪽도 같이 휘게
       const raw = z => { let i = 0, j = pts.length - 1; while (j - i > 1) { const m = (i + j) >> 1; if (pts[m].z <= z) i = m; else j = m; } const a = pts[i], b = pts[j] || a; return mix(a.x, b.x, clamp((z - a.z) / Math.max(.001, b.z - a.z), 0, 1)); };
-      const Q = R.map((r, i) => { const z = (Math.max(r.vis || 0, base) - base) * k; return { z, lat: (i - (n - 1) / 2) * LANE, x: raw(z), A: W / 2 * (z + ZC) / F - .56 * Math.pow(1 + z / ZC, .4) }; }).filter(o => o.z > .05);
+      const Q = R.map((r, i) => { const z = (Math.max(r.vis || 0, base) - base) * k; return { z, lat: laneX(i, r.vis || 0), x: raw(z), A: W / 2 * (z + ZC) / F - .56 * Math.pow(1 + z / ZC, .4) }; }).filter(o => o.z > .05);
       const range = q => { let lo = -9, hi = 9; for (const o of Q) { lo = Math.max(lo, (o.x * q + o.lat - o.A) / o.z); hi = Math.min(hi, (o.x * q + o.lat + o.A) / o.z); } return [lo, hi]; };
       let q = 1, lim = range(1); if (lim[0] > lim[1]) { let a = 0, b = 1; for (let i = 0; i < 14; i++) { const m = (a + b) / 2, e = range(m); if (e[0] <= e[1]) a = m; else b = m; } q = a; lim = range(a); }
       const zl = Math.max(6, ...Q.map(o => o.z)), yaw = lim[0] > lim[1] ? 0 : clamp(raw(zl) * q / zl * .5, lim[0], lim[1]);
-      for (const p of pts) { p.x = p.x * q - yaw * p.z; p.X = px(p.x, p.sc); p.y = Hor + (camH - p.h) * p.sc; p.yl = Hor + (camH - p.h + p.bk * half) * p.sc; p.yr = Hor + (camH - p.h - p.bk * half) * p.sc; }
+      const side = n === 1 ? laneX(0, base) * .75 : 0;   // 폰 화면은 내 선수를 옆으로도 따라가요
+      for (const p of pts) { if (p.z < 0) p.T *= clamp(1 + p.z / 14, .3, 1); p.x = p.x * q - yaw * p.z - side; p.X = px(p.x, p.sc); p.y = Hor + (camH - p.h) * p.sc; }
       const at = (s, lat) => {   // 길 위의 점 (보이는 거리 s, 가운데에서 옆으로 lat)
         let i = 0, j = pts.length - 1; while (j - i > 1) { const m = (i + j) >> 1; if (pts[m].s <= s) i = m; else j = m; }
-        const a = pts[i], b = pts[j] || a, u = clamp((s - a.s) / Math.max(.001, b.s - a.s), 0, 1), z = (s - base) * k, sc = F / (z + ZC), x = mix(a.x, b.x, u) + lat, bk = mix(a.bk, b.bk, u), h = C.ground(s) - dip(s, z) + (Math.abs(lat) > half ? (bk * lat > 0 ? Math.abs(bk) * half * 2 * Math.max(0, 1 - (Math.abs(lat) - half)) : 0) : Math.abs(bk) * half + bk * lat);
+        const a = pts[i], b = pts[j] || a, u = clamp((s - a.s) / Math.max(.001, b.s - a.s), 0, 1), z = (s - base) * k, sc = F / (z + ZC), x = mix(a.x, b.x, u) + lat, h = C.ground(s) - dip(s, z) + bow(mix(a.T, b.T, u), lat);
         return { X: px(x, sc), Y: Hor + (camH - h) * sc, sc, z, h };
       };
-      const laneX = i => (i - (n - 1) / 2) * LANE;
       // 길 위에 세울 것들 (뒤에서부터)
       const things = [];
       R.forEach((r, i) => things.push({ s: Math.max(r.vis || 0, base), r, i }));
@@ -587,21 +593,31 @@
         const gyA = Hor + (camH - a.hill) * a.sc, gyB = Hor + (camH - b.hill) * b.sc;
         g.fillStyle = rgb(mixC(GRASS[even], FOG, fog)); g.fillRect(0, Math.min(gyA, gyB) - .5, W, Math.abs(gyA - gyB) + 1.5);
         // 둔덕 옆면
-        if (a.h - a.hill > .05 || b.h - b.hill > .05 || a.bk || b.bk) { g.fillStyle = rgb(mixC([92, 66, 44], FOG, fog)); g.beginPath(); g.moveTo(a.X - (half + .9) * a.sc, gyA); g.lineTo(a.X - half * a.sc, a.yl); g.lineTo(b.X - half * b.sc, b.yl); g.lineTo(b.X + half * b.sc, b.yr); g.lineTo(a.X + half * a.sc, a.yr); g.lineTo(a.X + (half + .9) * a.sc, gyA); g.closePath(); g.fill(); }
-        const quad = (l0, l1, c) => { const ya = l => a.y - a.bk * l * a.sc, yb = l => b.y - b.bk * l * b.sc; g.fillStyle = c; g.beginPath(); g.moveTo(a.X + l0 * a.sc, ya(l0) + .8); g.lineTo(a.X + l1 * a.sc, ya(l1) + .8); g.lineTo(b.X + l1 * b.sc, yb(l1) - .8); g.lineTo(b.X + l0 * b.sc, yb(l0) - .8); g.closePath(); g.fill(); };
+        const yAt = (p, l) => p.y - bow(p.T, l) * p.sc, lip = (p, sd) => sd * (half + (p.T * sd < 0 ? LIP * Math.abs(p.T) : 0));
+        if (a.h - a.hill > .05 || b.h - b.hill > .05 || a.T || b.T) {   // 둑의 옆면과 속
+          const al = lip(a, -1), ar = lip(a, 1), bl = lip(b, -1), br = lip(b, 1), poly = p => { g.beginPath(); p.forEach((q, i) => i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.closePath(); g.fill(); }; g.fillStyle = rgb(mixC([92, 66, 44], FOG, fog));
+          if (a.T || b.T) { for (const [la, lb, sd] of [[al, bl, -1], [ar, br, 1]]) poly([[a.X + (la + sd * .9) * a.sc, gyA], [a.X + la * a.sc, yAt(a, la)], [b.X + lb * b.sc, yAt(b, lb)], [b.X + (lb + sd * .9) * b.sc, Hor + (camH - b.hill) * b.sc]]); }
+          else poly([[a.X + (al - .9) * a.sc, gyA], [a.X + al * a.sc, a.y], [b.X + bl * b.sc, b.y], [b.X + br * b.sc, b.y], [a.X + ar * a.sc, a.y], [a.X + (ar + .9) * a.sc, gyA]]);
+        }
+        const strip = (a0, a1, b0, b1, c) => { g.fillStyle = c; g.beginPath(); g.moveTo(a.X + a0 * a.sc, yAt(a, a0) + .8); g.lineTo(a.X + a1 * a.sc, yAt(a, a1) + .8); g.lineTo(b.X + b1 * b.sc, yAt(b, b1) - .8); g.lineTo(b.X + b0 * b.sc, yAt(b, b0) - .8); g.closePath(); g.fill(); }, quad = (l0, l1, c) => strip(l0, l1, l0, l1, c);
         const d = DIRT[even], dc = mixC([clamp(d[0] * sh, 0, 255), clamp(d[1] * sh, 0, 255), clamp(d[2] * sh, 0, 255)], FOG, fog);
         const mid = (a.s + b.s) / 2;
         if (C.gap && mid > C.gap.grass[0] && mid < C.gap.grass[1]) {   // 첫 점프 밑의 잔디밭
           quad(-half - .9, half + .9, rgb(mixC(even ? [74, 150, 66] : [62, 134, 58], FOG, fog))); g.strokeStyle = rgb(mixC([128, 200, 96], FOG, fog)); g.lineWidth = Math.max(1, a.sc * .03); g.beginPath();
           for (let i = 0; i < n * 5; i++) { const x = (((i * 61.8 + a.s * 23.7) % 100) / 100 - .5) * 2 * half, X = a.X + x * a.sc; g.moveTo(X, a.y); g.lineTo(X + a.sc * .04 * (i % 3 - 1), a.y - a.sc * .16); } g.stroke(); continue;
         }
-        quad(-half, half, rgb(dc));
+        const Tm = a.T || b.T;
+        if (!Tm) quad(-half, half, rgb(dc));
+        else {   // 그릇 모양 비탈: 높을수록 밝게 칠하고, 길을 따라 휘는 줄을 그어서 얼마나 가파른지 보이게 해요
+          const sd = Tm > 0 ? -1 : 1, A = Math.abs(a.T + b.T) / 2, X = (p, u) => sd * (-half + u * 2 * half), N = 7;
+          for (let i = 0; i < N; i++) { const u0 = i / N, u1 = (i + 1) / N, f = mix(1, .8 + .5 * Math.pow((u0 + u1) / 2, 1.4), A); strip(X(a, u0), X(a, u1), X(b, u0), X(b, u1), rgb(mixC(dc.map(v => Math.min(255, v * f)), FOG, 0))); }
+          const top = [[204, 154, 104], [190, 142, 94]][even]; for (let i = 0; i < 2; i++) { const e = (p, u) => sd * (half + LIP * Math.abs(p.T) * u); strip(e(a, i / 2), e(a, (i + 1) / 2), e(b, i / 2), e(b, (i + 1) / 2), rgb(mixC(mixC(top, [236, 190, 136], i * .45), FOG, fog))); }
+          const ln = (u, w, c) => { g.strokeStyle = c; g.lineWidth = Math.max(.7, a.sc * w); g.lineCap = 'butt'; g.beginPath(); g.moveTo(a.X + X(a, u) * a.sc, yAt(a, X(a, u))); g.lineTo(b.X + X(b, u) * b.sc, yAt(b, X(b, u))); g.stroke(); };
+          for (const u of [.3, .5, .68, .84, 1]) ln(u, .035, rgb(mixC([84, 56, 34], FOG, fog), .5 * A));
+          const la = lip(a, sd), lb = lip(b, sd); g.strokeStyle = rgb(mixC([255, 246, 228], FOG, fog)); g.lineWidth = Math.max(1, a.sc * .1); g.lineCap = 'round'; g.beginPath(); g.moveTo(a.X + la * a.sc, yAt(a, la)); g.lineTo(b.X + lb * b.sc, yAt(b, lb)); g.stroke();
+        }
         for (const j of C.jumps) if (j.k === 'T' && mid > j.lip && mid < j.land) quad(-half, half, rgb(mixC(mixC(d, [226, 196, 150], .5), FOG, fog)));   // 테이블탑의 평평한 윗면
-        const edge = rgb(mixC(even ? [226, 228, 234] : [84, 88, 104], FOG, fog)); quad(-half, -half + .16, edge); quad(half - .16, half, edge);
-        // 코너 바깥쪽 높은 흙벽
-        if (a.T || b.T) { const sd = -Math.sign(a.T || b.T), W3 = o => [o.X + sd * half * o.sc, sd < 0 ? o.yl : o.yr, o.X + sd * (half + 1.3 * Math.abs(o.T)) * o.sc, (sd < 0 ? o.yl : o.yr) - WL * Math.abs(o.T) * o.sc], u = W3(a), v = W3(b);
-          g.fillStyle = rgb(mixC(even ? [176, 128, 84] : [156, 110, 70], FOG, fog)); g.beginPath(); g.moveTo(u[0], u[1]); g.lineTo(u[2], u[3]); g.lineTo(v[2], v[3] - .8); g.lineTo(v[0], v[1] - .8); g.closePath(); g.fill();
-          g.strokeStyle = rgb(mixC([250, 240, 220], FOG, fog)); g.lineWidth = Math.max(1, a.sc * .09); g.beginPath(); g.moveTo(u[2], u[3]); g.lineTo(v[2], v[3]); g.stroke(); }
+        const edge = rgb(mixC(even ? [226, 228, 234] : [84, 88, 104], FOG, fog)); if (!(Tm > 0)) quad(-half, -half + .16, edge); if (!(Tm < 0)) quad(half - .16, half, edge);
         // 모글 끝선: 뜨는 곳은 굵게, 꼭대기는 가늘게
         while (mi >= 0 && C.marks[mi][0] >= b.s - .01) mi--;
         if (mi >= 0 && C.marks[mi][0] >= a.s - .01) { const m = C.marks[mi], e = at(m[0], 0), w = m[1] > 1 ? .13 : .07; g.strokeStyle = rgb(mixC([255, 244, 222], FOG, fog), m[1] > 1 ? .95 : .6); g.lineWidth = Math.max(1, e.sc * w); g.lineCap = 'butt'; g.beginPath(); g.moveTo(e.X - half * e.sc, e.Y); g.lineTo(e.X + half * e.sc, e.Y); g.stroke(); }
@@ -614,7 +630,7 @@
     /** 넣은 키만큼 몸이 커지고 작아져요 (자전거는 모두 같은 크기, 멀리서도 보이게 차이를 1.4배로). 키를 안 넣은 아이는 나머지의 평균. 빠르기·순위와는 상관없어요 */
     function tall(r) { const hs = R.filter(x => x.h).map(x => x.h), h = r.h || (hs.length ? hs.reduce((a, b) => a + b, 0) / hs.length : 145); return clamp(1 + (h - 145) / 145 * 1.4, .74, 1.32); }
     function thing(o, at, half, laneX, WL) {
-      if (o.r) { rider(o.r, o.s, at, laneX(o.i)); return; }
+      if (o.r) { rider(o.r, o.s, at, laneX(o.i, o.s)); return; }
       const fogA = z => clamp(1 - (z * fz - 20) / 40, 0, 1);
       if (o.gate) {   // 게이트: 긴 삐에 앞으로 넘어가요
         const L = at(o.s, -half + .1), Rr = at(o.s, half - .1), ang = gate * Math.PI / 2, h = .62 * Math.cos(ang), fw = at(o.s + .9 * Math.sin(ang), -half + .1), fr = at(o.s + .9 * Math.sin(ang), half - .1);
@@ -636,8 +652,8 @@
         g.fillStyle = 'rgb(255,255,255)'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `800 ${h * .8}px "Barlow Condensed",sans-serif`; g.fillText(o.board + 'm', a.X, a.Y - a.sc * 2.6 + h * .54, w * .9); g.globalAlpha = 1; return;
       }
       if (o.chev) {   // 코너 화살표 판
-        const d = Math.sign(o.chev), A = Math.abs(o.chev), e = at(o.s, -d * half), a = at(o.s, -d * (half + 1.3 * A)), al = fogA(a.z); if (al < .05) return; g.globalAlpha = al;
-        const h = a.sc * WL * .6, w = h * 1.6, y = e.Y - (WL * A + .2) * a.sc - h, x = a.X; g.fillStyle = 'rgb(60,60,70)'; g.fillRect(x - a.sc * .05, y + h, a.sc * .1, a.sc * .25); g.fillStyle = 'rgb(232,234,240)'; rr(g, x - w / 2, y, w, h, h * .12); g.fill();
+        const d = Math.sign(o.chev), A = Math.abs(o.chev), a = at(o.s, -d * (half + 1.2 * A)), al = fogA(a.z); if (al < .05) return; g.globalAlpha = al;
+        const h = a.sc * WL * .6, w = h * 1.6, y = a.Y - a.sc * .2 - h, x = a.X; g.fillStyle = 'rgb(60,60,70)'; g.fillRect(x - a.sc * .05, y + h, a.sc * .1, a.sc * .25); g.fillStyle = 'rgb(232,234,240)'; rr(g, x - w / 2, y, w, h, h * .12); g.fill();
         g.strokeStyle = 'rgb(16,16,20)'; g.lineWidth = h * .2; g.lineJoin = 'miter'; g.lineCap = 'butt'; for (const c of [-.2, .2]) { g.beginPath(); g.moveTo(x + (c - d * .11) * w, y + h * .18); g.lineTo(x + (c + d * .11) * w, y + h * .5); g.lineTo(x + (c - d * .11) * w, y + h * .82); g.stroke(); } g.globalAlpha = 1; return;
       }
       // 길옆: 깃발, 조명탑, 관중
@@ -672,14 +688,15 @@
     const racing = () => mode === 'race' || mode === 'done';
     function rider(r, vs, at, lat) {
       // 선수는 길보다 조금 덜 작아져요: 앞서가도 뒷줄에서 알아보게
-      const p = at(vs, lat), sc = P * Math.pow(p.sc / P, .75); r.X = p.X; r.Yh = p.Y - r.up * p.sc - sc * 1.95 * Math.max(.85, tall(r));
+      const p = at(vs + .5 * r.pu, lat), sc = P * Math.pow(p.sc / P, .75); r.X = p.X; r.Yh = p.Y - r.up * p.sc - sc * 1.95 * Math.max(.85, tall(r));
       // 높이 뛰어도 헬멧이 화면 위로 잘리지 않게: 천장 가까이에서는 부드럽게 눌러요
       const room = Math.max(0, p.Y - HH * .012 - sc * 1.95 * Math.max(.85, tall(r))) / p.sc, soft = Math.min(.6, room * .3), lim = room - soft, upm = r.up > lim ? lim + soft * (1 - Math.exp(-(r.up - lim) / (soft || 1))) : r.up;
       let whip = 0; const up = upm * p.sc / sc;
       if (r.jump) { const j = r.jump.j, u = clamp((vs - j.lip) / (j.land - j.lip), 0, 1); whip = r.jump.w * Math.sin(u * Math.PI); }
-      const tl = C.turnAt(vs) * clamp(r.v / 9, 0, 1) * .42, fast = r.cad >= 150 && !r.fin && (mode === 'race');
+      const T = C.turnAt(vs), out = clamp(((T > 0 ? -lat : lat) + bowl.half) / (2 * bowl.half), 0, 1), bank = Math.sign(T) * Math.atan(Math.abs(T) * bowl.BH * .9 * Math.pow(out, .8) / bowl.half);   // 그 자리 비탈의 기울기
+      const tl = clamp(T * clamp(r.v / 9, 0, 1) * .3 + bank * .8, -.72, .72), fast = r.cad >= 150 && !r.fin && (mode === 'race');
       // 그림자
-      g.fillStyle = `rgba(0,0,0,${up > .1 ? .55 : .42})`; g.beginPath(); g.ellipse(p.X, p.Y + sc * .02, sc * (up > .1 ? .32 : .36), sc * (up > .1 ? .085 : .1), 0, 0, 7); g.fill();
+      g.fillStyle = `rgba(0,0,0,${up > .1 ? .55 : .42})`; g.beginPath(); g.ellipse(p.X, p.Y + sc * .02, sc * (up > .1 ? .32 : .36), sc * (up > .1 ? .085 : .1), bank * .8, 0, 7); g.fill();
       // 빠를수록 길어지는 바람 꼬리
       if (r.v > 5.5 && mode === 'race') { const k = clamp((r.v - 5.5) / 5, 0, 1); g.lineCap = 'round'; for (let i = 0; i < 6; i++) { const u = (t * 3 + i * .37 + r.ph * .02) % 1, x = p.X + (i % 2 ? 1 : -1) * sc * (.3 + (i % 3) * .07), y = p.Y - up * sc - sc * (.25 + (i * .31 % 1) * 1.1); g.strokeStyle = rgb([255, 255, 255], (1 - u) * .55 * k); g.lineWidth = sc * .022; g.beginPath(); g.moveTo(x, y + sc * u * .3); g.lineTo(x + (i % 2 ? 1 : -1) * sc * .05 * k, y + sc * (u * .3 + .12 + .3 * k)); g.stroke(); } }
       // 흙먼지, 150rpm이 넘으면 불꽃
@@ -688,7 +705,7 @@
       if (r.look.fx && racing() && r.v > 3) D.trail(g, { fx: r.look.fx, t: t + r.ph * .02, x: p.X, y: p.Y - up * sc, sc, k: clamp(r.v / 10, .35, 1) });
       g.save(); g.translate(p.X, p.Y - up * sc); g.scale(sc, sc); g.rotate(tl + whip); if (r.landed && t - r.landed < .22) g.scale(1.04, .94);
       if (!r.live) g.globalAlpha = .55;
-      drawRider(g, { look: r.look, name: r.key, ph: r.ph, cad: r.fin ? 0 : r.cad, roll: r.roll, air: r.jump && up > .12, h: tall(r), man: r.mn, sq: r.sq });
+      drawRider(g, { look: r.look, name: r.key, ph: r.ph, cad: r.fin ? 0 : r.cad, roll: r.roll, air: r.jump && up > .12, h: tall(r), man: r.mn, sq: r.sq, push: r.pu });
       g.restore(); g.globalAlpha = 1;
     }
     let mapA = 1; const hides = (x0, x1, y1) => R.some(r => r.X > x0 - P * .3 && r.X < x1 + P * .3 && r.Yh < y1);   // 높이 뛴 선수가 지도 뒤에 숨지 않게
