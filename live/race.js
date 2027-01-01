@@ -249,7 +249,7 @@
     const mk = key => ({ key, kit: 0, cad: 0, sp: 0, noGear: false, h: 0, up: 0, live: false, seen: 0, v: 0, s: 0, ph: Math.random() * 6, roll: 0, fin: 0, jump: null, jumps: 0, top: 0, rank: 0, el: null, lastVis: 0, whip: 0, pv: 0, mn: 0, sq: 0, man: null, mans: 0, free: 0, hi: 0, buf: [], hold: 0, gapped: null, pre: 0, gain: 0, lost: 0 });
     // 꾸미기를 안 한 아이는 남들이 안 입은 색으로 골라 줘요. 꾸민 아이끼리는 옷 색이 겹쳐도 돼요
     function takeKit(r) {
-      const S = k => saved[k] && saved[k].k, O = R.filter(x => x !== r), mine = new Set(O.filter(x => !x.own).map(x => x.kit)), used = new Set(mine); O.forEach(x => { if (x.own) for (let i = 0; i < D.KITS; i++) if (D.base(i).hel === tagI(x.look)) used.add(i); }); let n = S(r.key);
+      const S = k => saved[k] && saved[k].k, O = R.filter(x => x !== r), mine = new Set(O.filter(x => !x.own).map(x => x.kit)), used = new Set(mine); all.forEach(d => { const L = d.key !== r.key && D.parse(d.look); if (L) for (let i = 0; i < D.KITS; i++) if (D.base(i).hel === tagI(L)) used.add(i); }); let n = S(r.key);
       if (n == null || n >= D.KITS || used.has(n)) { const far = new Set(all.filter(d => d.key !== r.key).map(d => S(d.key))); n = 0; for (const u of [x => used.has(x) || far.has(x), x => used.has(x), x => mine.has(x)]) { let i = 0; while (i < D.KITS && u(i)) i++; if (i < D.KITS) { n = i; break; } } }
       saved[r.key] = Object.assign({}, saved[r.key], { k: n }); keep(); return n;
     }
