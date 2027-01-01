@@ -187,6 +187,19 @@
     }
   }
 
+  /** 여러 아이 기록을 한꺼번에 (경기 결과). 먼저 모두 이 기기에 보관하고 차례로 보내서, 도중에 창을 닫거나 신호가 끊기거나 기록장이 바빠도 안 사라져요.
+   *  rows: [{ rider, id, values }] → { sent 보낸 수, later 보관 중, bad 기록장이 안 받은 까닭 } */
+  async function saveAll(app, rows) {
+    if (!API) throw fail('noapi');
+    const at = new Date().toISOString(), L = rows.map(r => ({ code: get(K_CODE), action: 'save', app, rider: whoFor(app, r.id, r.rider), id: r.id, at, values: r.values }));
+    L.forEach(keepOut);
+    while (flushing) await new Promise(ok => setTimeout(ok, 200));
+    await flush();
+    const left = L.filter(i => outbox().some(x => x.app === i.app && x.id === i.id)), no = L.filter(i => flushBad[i.id]), bad = no.length ? flushBad[no[0].id] : '';
+    no.forEach(i => { delete flushBad[i.id]; });
+    return { sent: L.length - left.length - no.length, later: left.length, bad };
+  }
+
   /** 기록 하나를 다른 아이 이니셜로 옮겨요. src: { at, values } (보드에서 옮길 때 그 줄 값) */
   async function move(app, id, to, src) {
     if (!RIDER_RE.test(to || '')) throw fail('', '이니셜이 맞지 않아요.');
@@ -541,6 +554,7 @@
 
 
   let flushing = false;
+  const flushBad = {}, BUSY_MAX = 15;   // 기록장이 안 받은 까닭 (기록ID별) · 기록장이 바쁠 때 다시 보내 보는 횟수
   async function flush() {
     if (flushing || !API || !outbox().length) return 0;
     flushing = true;
@@ -554,7 +568,11 @@
             try { await send(Object.assign({}, item, { code: get(K_CODE) }), true); done.push(item); sent.push(item); continue; }
             catch (e2) { if (e2.kind === 'net') break; }
           }
-          if (['server', 'rider', 'limit', 'many'].includes(e.kind)) { done.push(item); continue; }   // 기록장이 받을 수 없는 기록이에요. 다시 보내도 안 돼요
+          if (e.kind === 'server') {   // 여러 기기가 한꺼번에 보내서 기록장이 바쁠 수 있어요. 남겨 뒀다가 몇 번 더 보내요
+            const b = outbox(), x = b.find(y => sameItem(y, item)), n = ((x && x.n) || 0) + 1;
+            if (x && n < BUSY_MAX) { x.n = n; setOut(b); continue; }
+          }
+          if (['server', 'rider', 'limit', 'many'].includes(e.kind)) { done.push(item); flushBad[item.id] = e.message; continue; }   // 기록장이 받을 수 없는 기록이에요. 다시 보내도 안 돼요
           break;   // 팀 코드가 틀렸거나 기록장 설정 전: 고칠 때까지 기다려요
         }
       }
@@ -1445,6 +1463,7 @@
     left: () => readList(K_LEFT),
     /** 기록 저장. 같은 id로 다시 보내면 그 줄을 고쳐 써요. 신호가 없으면 이 폰에 보관하고 { queued: true }를 돌려줘요 */
     save,
+    saveAll,
     /** 기록 하나를 다른 아이로 옮기기 (app, id, 새 이니셜, 보드에서 옮길 때 { at, values, rider }) */
     move,
     /** 재는 화면에 지금 누구 기록인지 크게: whoTag(넣을 곳, 이니셜) */
