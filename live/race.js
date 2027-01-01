@@ -219,6 +219,7 @@
 .rcF .go{background:rgb(255,61,154);border-color:rgb(255,61,154);color:rgb(0,0,0)}.rcRs .rcF .go{background:rgb(255,255,255);border-color:rgb(255,255,255)}
 .rcBox p{margin:0 0 10px;color:rgb(166,166,166);font-size:14px}
 @container (max-width:640px){.rcWow{top:24%}.rcL{grid-auto-flow:row;grid-template-rows:none}.rcL div{font-size:19px;padding:3px 8px;grid-template-columns:2.15em 3.6em 1fr auto;gap:6px}.rcL div.w .rcTm{font-size:25px}}
+@container (min-width:641px) and (max-width:999px){.rcL.two div{grid-template-columns:2.15em 3.6em 1fr;row-gap:2px}.rcL.two small{grid-column:1/-1;min-width:0}.rcL.two s{display:inline}.rcL.two br{display:none}}
 @container (max-width:460px){.rcL div{grid-template-columns:2.15em 3.6em 1fr;padding:6px 8px}.rcL small{grid-column:1/-1;min-width:0}.rcL s{display:inline}.rcL br{display:none}}
 @media (max-width:640px){.rcGo button{min-height:52px;font-size:24px;padding:0 40px}.rcLt{gap:9px}.rcLt i{width:25px;height:25px}}
 @media (min-height:600px){@container (min-width:1000px){.rcBox>.rcRs{--f:min(3cqw,5.2vh);width:min(96%,calc(var(--f)*32));padding:calc(var(--f)*.6)}.rcRs h2{font-size:var(--f)}.rcBox .rcRs .rcK{--k:calc(var(--f)*.85)}.rcRs .rcL{gap:calc(var(--f)*.18)}.rcRs .rcL div{font-size:var(--f);padding:calc(var(--f)*.12) calc(var(--f)*.4);gap:calc(var(--f)*.35);grid-template-columns:2.15em 3.4em 1fr auto}.rcRs .rcL div.w .rcTm{font-size:calc(var(--f)*1.15)}.rcRs .rcL small{font-size:calc(var(--f)*.42)}.rcRs .rcF button{min-height:calc(var(--f)*1.5);font-size:calc(var(--f)*.62);padding:0 calc(var(--f)*.7)}}}
@@ -420,7 +421,7 @@
     function finish() {
       if (mode !== 'race') return; mode = 'done'; const king = startKing(), none = !king && !opt.solo && R.length > 1 && !R.some(past); learn(); sig.crowd(0); POP.innerHTML = ''; TW.innerHTML = ''; q('.rcEnd').hidden = true; q('.rcGo').hidden = true;
       const o = order(), two = o.length > 6;
-      box.innerHTML = `<div class="rcRs"><div class="rcH"><h2>경기 결과 <small>${C.def.name}</small></h2>${king ? `<p class="rcK"><b>스타트왕</b><i style="${king.chip}">${esc(king.key)}</i><span>5초 안에 자기 최고 속도에 가장 가까이 갔어요</span></p>` : none ? '<p class="rcK"><span>스타트왕은 다음 경기부터 뽑아요</span></p>' : ''}</div><div class="rcL" style="--r:${two ? Math.ceil(o.length / 2) : o.length}">${o.map((r, i) => { return `<div class="${i === 0 && r.fin ? 'w' : ''}"><em>${r.fin || r.s > 1 ? i + 1 + '위' : '–'}</em><i style="${r.chip}">${esc(r.key)}</i><em class="rcTm">${r.fin ? r.fin.toFixed(1) + '초' : Math.floor(r.s) + 'm'}</em><small>${r.gapped ? '첫 점프 성공 · ' : '최고 '}${Math.round(r.top)}rpm<s> · </s><br>점프 ${r.jumps} · 매뉴얼 ${r.mans}</small></div>`; }).join('')}</div><div class="rcF">${opt.solo ? '' : '<button type="button" data-a="who">선수 바꾸기</button>'}<button type="button" class="go" data-a="again">다시 달리기</button></div></div>`;
+      box.innerHTML = `<div class="rcRs"><div class="rcH"><h2>경기 결과 <small>${C.def.name}</small></h2>${king ? `<p class="rcK"><b>스타트왕</b><i style="${king.chip}">${esc(king.key)}</i><span>5초 안에 자기 최고 속도에 가장 가까이 갔어요</span></p>` : none ? '<p class="rcK"><span>스타트왕은 다음 경기부터 뽑아요</span></p>' : ''}</div><div class="rcL${two ? ' two' : ''}" style="--r:${two ? Math.ceil(o.length / 2) : o.length}">${o.map((r, i) => { return `<div class="${i === 0 && r.fin ? 'w' : ''}"><em>${r.fin || r.s > 1 ? i + 1 + '위' : '–'}</em><i style="${r.chip}">${esc(r.key)}</i><em class="rcTm">${r.fin ? r.fin.toFixed(1) + '초' : Math.floor(r.s) + 'm'}</em><small>${r.gapped ? '첫 점프 성공 · ' : '최고 '}${Math.round(r.top)}rpm<s> · </s><br>점프 ${r.jumps} · 매뉴얼 ${r.mans}</small></div>`; }).join('')}</div><div class="rcF">${opt.solo ? '' : '<button type="button" data-a="who">선수 바꾸기</button>'}<button type="button" class="go" data-a="again">다시 달리기</button></div></div>`;
       box.hidden = false; box.onclick = e => { const b = e.target.closest('[data-a]'); if (!b) return; toIdle(); if (b.dataset.a === 'who') whoBox(); };
       G.ran = R.map(r => r.key); keepG();
       if (opt.onEnd) opt.onEnd(o.map((r, i) => ({ key: r.key, rank: i + 1, sec: r.fin || null, m: Math.min(C.goal, r.s), top: r.top, jumps: r.jumps, mans: r.mans, gap: r.gapped, start: r === king, track: C.def.id, hill: C.def.hill })));
@@ -436,6 +437,8 @@
         const r = came.shift(), n = TW.children.length + 1, st = r.chip, row = document.createElement('div');
         row.innerHTML = `<b>${n}</b><i style="${st}">${esc(r.key)}</i><em>${r.fin.toFixed(1)}초</em>`; TW.appendChild(row);
         POP.innerHTML = `<div class="rcPop"><b>${opt.solo ? '도착' : n + '위'}</b><i style="${st}">${esc(r.key)}</i><em>${r.fin.toFixed(1)}초</em></div>`; popAt = t; sig.bell(n > 1 ? 1 : 0);
+        // 세워 둔 아이패드처럼 좁으면 왼쪽 순위를 가리지 않게 오른쪽으로 비켜요
+        const pop = POP.firstChild, half = pop.offsetWidth / 2, free = TW.offsetLeft + TW.offsetWidth + 12 + half; if (free > W / 2) pop.style.left = Math.min(free, W - half - 8) + 'px';
       }
     }
     /** 긴 첫 점프를 넘었는지. 센서가 1초쯤 늦게 알려 줘서, 뜰 때가 아니라 공중에서 (끝의 반을 지날 때) 정해요 */
