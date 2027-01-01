@@ -116,23 +116,23 @@
 .rdE [hidden]{display:none!important}
 .rdH{flex:none;display:flex;align-items:center;gap:8px}.rdH h2{flex:1;margin:0;font:400 24px/1.1 "Black Han Sans","Noto Sans KR",sans-serif;color:inherit}
 .rdWho{flex:none;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}.rdE .rdWho button{flex:none;min-height:40px;font:800 19px/1 "Barlow Condensed","Noto Sans KR",sans-serif}.rdE .rdWho button.on{background:rgb(244,244,244);color:rgb(0,0,0);border-color:rgb(244,244,244)}
-.rdM{flex:1;min-height:0;display:grid;grid-template-columns:minmax(190px,38%) 1fr;gap:12px}
+.rdM{flex:0 1 460px;min-height:0;display:grid;grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(190px,38%) 1fr;gap:12px}
 .rdP{position:relative;min-height:0;border-radius:14px;overflow:hidden;background:rgb(44,40,88)}.rdP canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-.rdC{min-height:0;overflow-y:auto;min-width:0}
+.rdC{min-height:0;overflow-y:auto;min-width:0;padding:0 5px 5px}
 .rdT{display:flex;gap:2px;border-bottom:2px solid rgb(60,60,68);margin-bottom:10px}.rdE .rdT button{flex:1;min-width:0;padding:0 2px;background:none;border:0;border-bottom:3px solid transparent;border-radius:0;margin-bottom:-2px;color:rgb(166,166,166);font-size:16px;white-space:nowrap}.rdE .rdT button.on{color:rgb(255,255,255);border-bottom-color:rgb(255,255,255)}
 .rdC h3{margin:10px 0 6px;font:700 14px/1.2 "Noto Sans KR",sans-serif;color:rgb(166,166,166)}
 .rdN{display:flex;flex-wrap:wrap;gap:6px}.rdE .rdN button{padding:0 11px}.rdE .rdN button.on{background:rgb(244,244,244);color:rgb(0,0,0);border-color:rgb(244,244,244)}
 .rdS{display:grid;grid-template-columns:repeat(8,1fr);gap:7px}.rdE .rdS button{min-height:0;aspect-ratio:1;max-height:56px;width:100%;padding:0;border:2px solid rgb(90,90,98)}.rdE .rdS button.on{border-color:rgb(18,18,22);outline:3px solid rgb(255,255,255)}
 .rdF{flex:none;display:flex;gap:8px;flex-wrap:wrap}.rdF i{flex:1}.rdE .rdF .go{background:rgb(255,61,154);border-color:rgb(255,61,154);color:rgb(0,0,0);padding:0 20px}.rdE button:disabled{opacity:.35}
 .rdL{position:absolute;left:0;right:0;bottom:6px;display:flex;justify-content:center;gap:6px}.rdE .rdL button{min-height:38px;background:rgba(0,0,0,.66);font-size:14px;padding:0 10px}
-@media (max-width:640px) and (min-height:481px){.rdE.rdE{height:100%;padding:12px}.rdM{grid-template-columns:none;grid-template-rows:minmax(150px,1fr) auto}.rdC{max-height:46vh}.rdE .rdF button{padding:0 11px}}
-@media (max-height:480px){.rdE.rdE{height:100%;padding:8px;gap:6px}.rdH h2{font-size:19px}.rdE button{min-height:36px}.rdE .rdWho button{min-height:34px}.rdE .rdS button{max-height:36px}}`;
+@media (max-width:640px) and (min-height:481px){.rdE.rdE{height:100%;padding:12px}.rdM{flex:1 1 0;grid-template-columns:none;grid-template-rows:minmax(150px,1fr) auto}.rdC{max-height:46vh}.rdE .rdF button{padding:0 11px}}
+@media (max-height:480px){.rdE.rdE{height:100%;padding:8px;gap:6px}.rdM{flex:1 1 0}.rdH h2{font-size:19px}.rdE button{min-height:36px}.rdE .rdWho button{min-height:34px}.rdE .rdS button{max-height:36px}}`;
   const PARTS = [['옷', 'top', 'tp', 'tc', TOPS], ['헬멧', 'hel', 'hp', 'hc', HELS], ['장갑', 'glv'], ['바지', 'pan'], ['신발', 'sho'], ['자전거', 'bik']];
   /** host 안에 꾸미기 창을 그려요. o: { keys 이니셜들, key 처음 아이, look(key) 지금 모습, size(key) 키 배율, set(key, 줄) 저장, pick(key)?, move(key, ±1)?, close() } */
   function editor(host, o) {
     if (!document.getElementById('rdCss')) { const st = document.createElement('style'); st.id = 'rdCss'; st.textContent = CSS; document.head.appendChild(st); }
     let key = o.key, part = 0, L = Object.assign({}, o.look(key)), undo = [], raf = 0, last = 0, ph = 0, done = false;
-    host.innerHTML = `<div class="rdE" role="dialog" aria-label="캐릭터 꾸미기"><div class="rdH"><h2>캐릭터 꾸미기</h2></div><div class="rdWho"${o.keys.length > 1 ? '' : ' hidden'}></div><div class="rdM"><div class="rdP"><canvas aria-hidden="true"></canvas>${o.move ? '<div class="rdL"><button type="button" data-m="-1">◀ 자리</button><button type="button" data-m="1">자리 ▶</button></div>' : ''}</div><div class="rdC"></div></div><div class="rdF"><button type="button" data-a="rnd">마음대로</button><button type="button" data-a="undo">되돌리기</button><i></i><button type="button" class="go" data-a="ok">다 됐어요</button></div></div>`;
+    host.innerHTML = `<div class="rdE" role="dialog" aria-label="캐릭터 꾸미기"><div class="rdH"><h2>캐릭터 꾸미기</h2></div><div class="rdWho"${o.keys.length > 1 ? '' : ' hidden'}></div><div class="rdM"><div class="rdP"><canvas aria-hidden="true"></canvas>${o.move ? '<div class="rdL"><button type="button" data-m="-1">◀ 옆 레인</button><button type="button" data-m="1">옆 레인 ▶</button></div>' : ''}</div><div class="rdC"></div></div><div class="rdF"><button type="button" data-a="rnd">마음대로</button><button type="button" data-a="undo">되돌리기</button><i></i><button type="button" class="go" data-a="ok">다 됐어요</button></div></div>`;
     const el = host.firstChild, q = s => el.querySelector(s), cv = q('canvas'), g = cv.getContext('2d'), who = q('.rdWho'), cc = q('.rdC');
     const sw = (k, h) => `<h3>${h}</h3><div class="rdS">${PAL.map((p, i) => `<button type="button" data-c="${k}" data-v="${i}" class="${L[k] === i ? 'on' : ''}" aria-pressed="${L[k] === i}" aria-label="${p[0]}" title="${p[0]}" style="background:${rgb(p[1])}"></button>`).join('')}</div>`;
     function paint() {
@@ -165,7 +165,7 @@
       raf = requestAnimationFrame(frame); const dt = clamp((ms - last) / 1000, 0, .1); last = ms; ph = (ph + dt * 7) % 6.2832;
       const r = cv.parentNode.getBoundingClientRect(), dp = Math.min(2, window.devicePixelRatio || 1), w = Math.round(r.width * dp), h = Math.round(r.height * dp); if (!w || !h) return;
       if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
-      const H = h * .62, sz = clamp(o.size ? o.size(key) : 1, .74, 1.3), foot = h - (o.move ? 54 * dp : 14 * dp), sc = Math.min((foot - 12 * dp) / 2.5, w / 1.35), sky = g.createLinearGradient(0, 0, 0, H);
+      const H = h * .62, sz = mix(1.08, clamp(o.size ? o.size(key) : 1, .74, 1.3), .4), foot = h - (o.move ? 54 * dp : 14 * dp), sc = Math.min((foot - 10 * dp) / 2.3, w / 1.15), sky = g.createLinearGradient(0, 0, 0, H);
       sky.addColorStop(0, 'rgb(20,22,52)'); sky.addColorStop(1, 'rgb(70,62,128)'); g.fillStyle = sky; g.fillRect(0, 0, w, H); g.fillStyle = 'rgb(150,112,78)'; g.fillRect(0, H, w, h - H);
       g.fillStyle = 'rgba(0,0,0,.4)'; g.beginPath(); g.ellipse(w / 2, foot, sc * .4, sc * .08, 0, 0, 7); g.fill();
       g.save(); g.translate(w / 2, foot); g.scale(sc * sz, sc * sz); draw(g, { look: L, name: key, ph, cad: 95, roll: ph, air: false }); g.restore();
