@@ -307,7 +307,7 @@ function drawRun() {
   const b = $('runBtn'); b.textContent = run ? '종료' : '시작'; b.className = run ? '' : 'go';
   const i = $('runInfo'), far = sen.far && sen.far.length; i.className = sen.slow.length || far ? 'warn' : '';
   $('findBtn').hidden = !far; document.body.classList.toggle('far', !!far);
-  i.textContent = sen.slow.length ? `센서 신호 늦음: ${sen.slow.join(', ')}` : far ? `크롬이 잊은 센서: ${sen.far.join(', ')} · 페달 돌리며 다시 찾기 한 번` : run ? '기록 중' : sen.sleep && sen.sleep.length ? `센서 잠듦: ${sen.sleep.join(', ')} · 페달을 돌리면 다시 붙어요` : sen.lanes ? `이 기기 센서 ${sen.on}개 연결됨` : '';
+  i.textContent = sen.slow.length ? `센서 신호 늦음: ${sen.slow.join(', ')}` : far ? `크롬이 잊은 센서: ${sen.far.join(', ')} · 페달 돌리며 다시 찾기 한 번` : run ? '기록 중' : sen.sleep && sen.sleep.length ? `센서 잠듦: ${sen.sleep.join(', ')} · 페달을 돌리면 다시 붙어요` : sen.lanes ? (innerWidth < 480 ? `센서 ${sen.on}개` : `이 기기 센서 ${sen.on}개 연결됨`) : '';
 }
 $('findBtn').onclick = () => { if (window.DaeseSensors && DaeseSensors.find) DaeseSensors.find(); };
 $('runBtn').onclick = async () => {
