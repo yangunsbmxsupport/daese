@@ -406,7 +406,12 @@
       mode = 'signal'; PK.parentNode.hidden = GE.hidden = NP.hidden = true; B.textContent = '멈추기'; LT.hidden = false; setLights(0);
       sig.run(n => { if (mode !== 'signal') return; if (n < 4) setLights(n); else open(); }, w => { if (mode === 'signal') M.textContent = w; });
     };
-    q('.rcEnd').onclick = () => finish();
+    /** 달리는 중의 그만하기: 실수로 눌러도 안 끝나게 한 번 물어봐요. 묻는 동안에도 경기는 계속 가고, 그사이 다 들어오면 결과가 이 창을 바로 대신해요 */
+    q('.rcEnd').onclick = () => {
+      if (mode !== 'race') return;
+      box.innerHTML = `<div style="max-width:420px"><h2>경기를 그만할까요?</h2><p>${opt.solo ? '끝까지 안 들어오면 기록은 저장하지 않아요.' : '이미 들어온 아이의 기록만 저장해요.'}</p><div class="rcF"><button type="button" data-a="no">계속 달리기</button><button type="button" class="go" data-a="yes">그만하기</button></div></div>`;
+      box.hidden = false; box.onclick = e => { const b = e.target.closest('[data-a]'); if (b && b.dataset.a === 'yes') finish(); else if (b || e.target === box) box.hidden = true; };
+    };
     /** 스타트왕: 게이트가 열린 뒤 5초 안에 자기 최고 속도에 가장 가까이 간 한 명. 기어는 그대로라서 회전 수로 견줘요. 계산을 바꾸려면 near만 고치면 돼요.
         - 센서가 1초쯤 늦게 알려 줘서 0.8초부터 5.8초까지를 그 5초로 봐요.
         - 자기 최고는 지난 기록과 이번 경기 가운데 높은 쪽. 지난 기록이 없는 아이는 견줄 게 없어서 이번에는 빼고, 다음 경기부터 넣어요.
@@ -421,8 +426,9 @@
     function finish() {
       if (mode !== 'race') return; mode = 'done'; const king = startKing(), none = !king && !opt.solo && R.length > 1 && !R.some(past); learn(); sig.crowd(0); POP.innerHTML = ''; TW.innerHTML = ''; q('.rcEnd').hidden = true; q('.rcGo').hidden = true;
       const o = order(), two = o.length > 6;
-      box.innerHTML = `<div class="rcRs"><div class="rcH"><h2>경기 결과 <small>${C.def.name}</small></h2>${king ? `<p class="rcK"><b>스타트왕</b><i style="${king.chip}">${esc(king.key)}</i><span>5초 안에 자기 최고 속도에 가장 가까이 갔어요</span></p>` : none ? '<p class="rcK"><span>스타트왕은 다음 경기부터 뽑아요</span></p>' : ''}</div><div class="rcL${two ? ' two' : ''}" style="--r:${two ? Math.ceil(o.length / 2) : o.length}">${o.map((r, i) => { return `<div class="${i === 0 && r.fin ? 'w' : ''}"><em>${r.fin || r.s > 1 ? i + 1 + '위' : '–'}</em><i style="${r.chip}">${esc(r.key)}</i><em class="rcTm">${r.fin ? r.fin.toFixed(1) + '초' : Math.floor(r.s) + 'm'}</em><small>${r.gapped ? '첫 점프 성공 · ' : '최고 '}${Math.round(r.top)}rpm<s> · </s><br>점프 ${r.jumps} · 매뉴얼 ${r.mans}</small></div>`; }).join('')}</div><div class="rcF">${opt.solo ? '' : '<button type="button" data-a="who">선수 바꾸기</button>'}<button type="button" class="go" data-a="again">다시 달리기</button></div></div>`;
-      box.hidden = false; box.onclick = e => { const b = e.target.closest('[data-a]'); if (!b) return; toIdle(); if (b.dataset.a === 'who') whoBox(); };
+      box.innerHTML = `<div class="rcRs"><div class="rcH"><h2>경기 결과 <small>${C.def.name}</small></h2>${king ? `<p class="rcK"><b>스타트왕</b><i style="${king.chip}">${esc(king.key)}</i><span>5초 안에 자기 최고 속도에 가장 가까이 갔어요</span></p>` : none ? '<p class="rcK"><span>스타트왕은 다음 경기부터 뽑아요</span></p>' : ''}</div><div class="rcL${two ? ' two' : ''}" style="--r:${two ? Math.ceil(o.length / 2) : o.length}">${o.map((r, i) => { return `<div class="${i === 0 && r.fin ? 'w' : ''}"><em>${r.fin || r.s > 1 ? i + 1 + '위' : '–'}</em><i style="${r.chip}">${esc(r.key)}</i><em class="rcTm">${r.fin ? r.fin.toFixed(1) + '초' : Math.floor(r.s) + 'm'}</em><small>${r.gapped ? '첫 점프 성공 · ' : '최고 '}${Math.round(r.top)}rpm<s> · </s><br>점프 ${r.jumps} · 매뉴얼 ${r.mans}</small></div>`; }).join('')}</div><div class="rcF">${opt.exit ? '<button type="button" data-a="out">그만하기</button><i></i>' : ''}${opt.solo ? '' : '<button type="button" data-a="who">선수 바꾸기</button>'}<button type="button" class="go" data-a="again">다시 달리기</button></div></div>`;
+      const at = performance.now();   // 결과가 뜨는 순간 다른 단추를 누르던 손가락이 결과 단추까지 누르지 않게
+      box.hidden = false; box.onclick = e => { const b = e.target.closest('[data-a]'); if (!b || performance.now() - at < 600) return; toIdle(); if (b.dataset.a === 'who') whoBox(); else if (b.dataset.a === 'out') opt.exit(); };
       G.ran = R.map(r => r.key); keepG();
       if (opt.onEnd) opt.onEnd(o.map((r, i) => ({ key: r.key, rank: i + 1, sec: r.fin || null, m: Math.min(C.goal, r.s), top: r.top, jumps: r.jumps, mans: r.mans, gap: r.gapped, start: r === king, track: C.def.id, hill: C.def.hill })));
     }
