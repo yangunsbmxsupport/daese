@@ -567,7 +567,7 @@ const s=ctx.createBufferSource();s.buffer=buf;s.connect(dest);s.start(ctx.curren
     function lanes(first) {
       if (mode !== 'idle' || R.length < 2) return;
       let on = first || '';
-      const paint = () => { box.innerHTML = `<div style="max-width:660px"><h2>레인 순서</h2><p>${on ? `${esc(on)}와 자리를 바꿀 아이를 눌러요` : '두 명을 차례로 누르면 자리가 바뀌어요'}</p><div class="rcSel">${R.map((r, i) => `<button type="button" data-k="${esc(r.key)}" aria-pressed="${r.key === on}">${esc(r.key)}<small>${i + 1}번 레인</small></button>`).join('')}</div><div class="rcF"><button type="button" class="go" data-a="ok">다 됐어요</button></div></div>`; };
+      const paint = () => { box.innerHTML = `<div style="max-width:660px"><h2>레인 순서</h2><p>${on ? `${esc(on)} 옮기기: 자리를 바꿀 아이를 눌러요` : '두 명을 차례로 누르면 자리가 바뀌어요'}</p><div class="rcSel">${R.map((r, i) => `<button type="button" data-k="${esc(r.key)}" aria-pressed="${r.key === on}">${esc(r.key)}<small>${i + 1}번 레인</small></button>`).join('')}</div><div class="rcF"><button type="button" class="go" data-a="ok">다 됐어요</button></div></div>`; };
       paint(); box.hidden = false;
       box.onclick = e => {
         const b = e.target.closest('button');
