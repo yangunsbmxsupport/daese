@@ -488,8 +488,8 @@ function demoRace() {
   return demoR.list();
 }
 function runDemo() {
-  const kids = [['HGD', 34, 92], ['KCS', 41, 118], ['LYH', 29, 76], ['PMS', 38, 160], ['JSH', 45, 205]];
-  goals = { HGD: 230, KCS: 380, PMS: 600 };
+  const kids = [['HGD', 34, 92], ['KCS', 41, 118], ['LYH', 29, 76], ['GMS', 38, 160], ['JSH', 45, 205]];
+  goals = { HGD: 230, KCS: 380, GMS: 600 };
   const st = kids.map(() => ({ t: 0, ap: 0, mp: 0, n: 0 }));
   setInterval(() => {
     const tt = Date.now() / 1000;
