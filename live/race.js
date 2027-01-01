@@ -72,7 +72,7 @@
   // ---------- 출발 신호: 대세 랜덤게이트와 같은 소리·같은 간격·같은 설정 ----------
   const HZ = 632, SHORT = .06, GAPS = .12, LONG = 2.25;
   const sig = (() => {
-    let ctx = null, master = null, gen = 0, nodes = [], timers = [];
+    let ctx = null, master = null, roar = null, gen = 0, nodes = [], timers = [];
     const set = () => { const d = { voice: 'en', rMin: .1, rMax: 2.7, vol: .9 }; try { return Object.assign(d, JSON.parse(localStorage.getItem('daese_rgate') || 'null') || {}); } catch (e) { return d; } };
     const DS = () => window.Daese && window.Daese.sound;
     function ensure() {
@@ -99,7 +99,7 @@
     }
     const nap = ms => new Promise(r => { timers.push(setTimeout(r, Math.max(0, ms))); });
     return {
-      stop() { gen++; timers.forEach(clearTimeout); timers = []; nodes.forEach(n => { try { n.stop(); } catch (e) {} }); nodes = []; try { speechSynthesis.cancel(); } catch (e) {} },
+      stop() { this.crowd(0); gen++; timers.forEach(clearTimeout); timers = []; nodes.forEach(n => { try { n.stop(); } catch (e) {} }); nodes = []; try { speechSynthesis.cancel(); } catch (e) {} },
       /** 버튼을 누른 순간에 불러요. onLight(1~4), 네 번째가 게이트 열림 */
       async run(onLight, onWord) {
         this.stop(); const g = gen, S = set();
@@ -123,6 +123,18 @@
         for (let i = 0; i < 4; i++) { await nap(t0 + i * GAPS * 1000 - performance.now()); if (g !== gen) return; onLight(i + 1); }
         timers.push(setTimeout(() => { if (g === gen && DS()) DS().off(); }, 3000));
       },
+      /** 관중 함성: 0~1. 마지막 구간으로 갈수록 커지고, 모두 들어올 때까지 이어져요 */
+      crowd(k) {
+        if (!ctx || ctx.state !== 'running') return;
+        if (!roar) {
+          if (!k) return; const n = ctx.sampleRate * 3, b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0); let y = 0;
+          for (let i = 0; i < n; i++) { y = y * .6 + (Math.random() * 2 - 1) * .4; d[i] = y * (.75 + .25 * Math.sin(i / n * 6.2832 * 5)); }
+          const src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), v = ctx.createGain(); src.buffer = b; src.loop = true; f.type = 'bandpass'; f.frequency.value = 1100; f.Q.value = .7; v.gain.value = 0; src.connect(f); f.connect(v); v.connect(master); src.start(); roar = { src, v, ctx };
+        }
+        if (roar.ctx !== ctx) { roar = null; return; }
+        roar.v.gain.setTargetAtTime(k * .5, ctx.currentTime, .5);
+        if (!k) { try { roar.src.stop(ctx.currentTime + 2.5); } catch (e) {} roar = null; }
+      },
       bell(n) { if (!ctx || ctx.state !== 'running') return; const t = ctx.currentTime; (n ? [880] : [784, 1047, 1319]).forEach((f, i) => tone(f, t + i * .11, .16, 'triangle', .35)); }
     };
   })();
@@ -137,7 +149,8 @@
 .rcC>div{display:flex;align-items:center;gap:calc(var(--a)*.06)}.rcC canvas{position:static;inset:auto;width:calc(var(--a)*.62);height:calc(var(--a)*.86);border-radius:calc(var(--a)*.14);background:rgb(70,76,98);flex:none}.rcC canvas[hidden]{display:none}.rcC small{font-size:.3em;font-weight:700;margin-left:.1em}.rcC b{white-space:nowrap;font-variant-numeric:tabular-nums}
 .rcC b{font:800 var(--a)/1 "Barlow Condensed","Noto Sans KR",sans-serif;letter-spacing:.02em}
 .rcC span{font:700 var(--b)/1.15 "Barlow Condensed","Noto Sans KR",sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums}
-.rcC span i{font-style:normal;font-weight:800;font-size:1.25em;margin-right:.15em}.rcC.off{opacity:.45}
+.rcC span i{font-style:normal;font-weight:800;font-size:1.25em;margin-right:.15em}.rcC.off{opacity:.45}.rcC.cut{opacity:1;outline:5px solid rgb(255,40,40);outline-offset:-5px;animation:rcCut 1s steps(2) infinite}@keyframes rcCut{50%{opacity:.5}}.rcC.up{animation:rcUp .5s ease-out 2}@keyframes rcUp{40%{transform:translateY(-10px);filter:brightness(1.25)}}
+
 .rcGo{position:absolute;left:50%;transform:translateX(-50%);top:max(12px,7%);z-index:3;display:flex;flex-direction:column;align-items:center;gap:10px;width:min(92%,560px);text-align:center;pointer-events:none}
 .rcGo button{pointer-events:auto;min-height:64px;padding:0 54px;border-radius:18px;border:0;background:rgb(255,61,154);color:rgb(0,0,0);font:400 30px/1 "Black Han Sans","Noto Sans KR",sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.5)}
 .rcGo p{margin:0;padding:5px 14px;border-radius:99px;background:rgba(0,0,0,.62);font-weight:700}
@@ -242,7 +255,7 @@
       const n = Math.max(1, R.length); cellW = Math.min(W / n, HH * (opt.solo ? .2 : .45)); P1 = Math.min(cellW / 1.15, opt.solo ? 210 : HH * .265); LANE = cellW / P1; cellH = opt.solo ? clamp(Math.min(HH * .17, cellW * .95), 46, 150) : clamp(Math.min(HH * .2, cellW * .95), 46, 240);
       // 글자는 칸 안에 꼭 들어가게: 글꼴이 늦게 오거나 못 와도 안 잘리도록 그때그때 재요. 큰 글자는 속도, 작은 글자는 순위와 회전 수
       const cw = opt.solo ? Math.min(W, 260) : cellW, room = cw - 10, wide = (w, tx) => { g.font = `${w} 100px "Barlow Condensed","Noto Sans KR",sans-serif`; return Math.max(1, ...tx.map(x => g.measureText(x).width)) / 100; };
-      cells.style.setProperty('--a', Math.min(room / (wide(800, ['38']) + wide(700, ['km/h']) * .3 + .8), cellH * .54) + 'px'); cells.style.setProperty('--b', Math.min(room / (wide(700, ['10위 · 188', '신호 없음']) + .04), cellH * .32) + 'px');
+      cells.style.setProperty('--a', Math.min(room / (wide(800, ['38']) + wide(700, ['km/h']) * .3 + .8), cellH * .54) + 'px'); cells.style.setProperty('--b', Math.min(room / (wide(700, ['10위 · 188', '센서 끊김']) + .04), cellH * .32) + 'px');
       const u = hudU(), ty = u * 3.1, rows = opt.solo ? 1 : Math.max(6, R.length); q('.rcT').style.cssText = `--l:${u * .5}px;--y:${ty}px;--f:${clamp((HH - cellH - ty - 8) / rows / 1.15 / 1.16 - 3, 10, u * 1.15)}px`;
       cells.style.height = cellH + 'px'; R.forEach(r => { if (r.el) r.el.style.width = cw + 'px'; });
       q('.rcEnd').style.bottom = cellH + 10 + 'px';
@@ -330,7 +343,7 @@
     function toIdle() {
       if (quality < 1) { quality = 1; slowMs = 0; if (shown) size(); }   // 잠깐 느렸던 거면 다시 또렷하게
       sig.stop(); mode = 'idle'; whoDraw = null; raceT = 0; gate = gateV = 0; firstAt = 0; base = err = lastTarget = span = 0; cut = null; pan = 0;
-      R.forEach(r => Object.assign(r, { s: 0, v: 0, fin: 0, jump: null, jumps: 0, top: 0, rank: 0, lastVis: 0 }));
+      R.forEach(r => Object.assign(r, { rs: null, vb: 0, vbT: 0, sayAt: -9, s: 0, v: 0, fin: 0, jump: null, jumps: 0, top: 0, rank: 0, lastVis: 0 }));
       TW.innerHTML = POP.innerHTML = ''; came = []; popAt = -9; PK.parentNode.hidden = false;
       box.hidden = true; q('.rcEnd').hidden = true; q('.rcGo').hidden = false; LT.hidden = true; setLights(0); B.hidden = false; B.textContent = '출발'; sync(); drawCells();
     }
@@ -346,7 +359,7 @@
     q('.rcEnd').onclick = () => finish();
     function order() { return [...R].sort((a, b) => (a.fin && b.fin ? a.fin - b.fin : a.fin ? -1 : b.fin ? 1 : b.s - a.s)); }
     function finish() {
-      if (mode !== 'race') return; mode = 'done'; POP.innerHTML = ''; TW.innerHTML = ''; q('.rcEnd').hidden = true; q('.rcGo').hidden = true;
+      if (mode !== 'race') return; mode = 'done'; sig.crowd(0); POP.innerHTML = ''; TW.innerHTML = ''; q('.rcEnd').hidden = true; q('.rcGo').hidden = true;
       const o = order(), two = o.length > 6;
       box.innerHTML = `<div><h2>경주 결과</h2><div class="rcL" style="--r:${two ? Math.ceil(o.length / 2) : o.length}">${o.map((r, i) => { return `<div class="${i === 0 && r.fin ? 'w' : ''}"><em>${r.fin || r.s > 1 ? i + 1 + '위' : '–'}</em><i style="${r.chip}">${esc(r.key)}</i><em class="t">${r.fin ? r.fin.toFixed(1) + '초' : Math.floor(r.s) + 'm'}</em><small>최고 ${Math.round(r.top)}rpm<br>점프 ${r.jumps}번</small></div>`; }).join('')}</div><div class="rcF"><button type="button"${!opt.solo && nextG() ? '' : ' class="go"'} data-a="again">다시 달리기</button>${!opt.solo && nextG() ? `<button type="button" class="go" data-a="next">다음은 ${nextG()}조 ${count(nextG())}명</button>` : ''}</div></div>`;
       box.hidden = false; box.onclick = e => { if (e.target.closest('[data-a="again"]')) toIdle(); else if (e.target.closest('[data-a="next"]')) { G.cur = nextG(); keepG(); toIdle(); whoBox(); } };
@@ -355,7 +368,7 @@
 
     // ---------- 달리기 ----------
     const WIN = 45, DEEP = 12;   // 1등 뒤 45m까지 보여요. 그보다 뒤처지면 맨 앞줄(화면 아래)에 붙어서 같이 달려요
-    let came = [], popAt = -9;
+    let came = [], popAt = -9, crowdT = 0;
     /** 들어온 순서대로 기록 띄우기 (자동차 경주의 랩타임처럼) */
     function arrive() {
       came.sort((a, b) => a.fin - b.fin);
@@ -372,7 +385,7 @@
       if (mode === 'race') raceT += dt;
       for (const r of R) {
         const goal = racing && !r.fin ? r.sp : 0;
-        r.v += (goal - r.v) * (1 - Math.exp(-dt / (r.fin ? 1.5 : .55)));
+        r.v += (goal - r.v) * (1 - Math.exp(-dt / (r.fin ? 1.5 : r.live ? .55 : 2.2)));
         r.ph = (r.ph + (r.fin && r.v > 1 ? 0 : r.cad / 60 * 6.2832 * dt)) % 6.2832;
         if (!racing) { r.roll += r.cad / 60 * dt * 2; continue; }
         const s0 = r.s; r.s += r.v * dt; r.roll += r.v * dt * .7;
@@ -407,6 +420,13 @@
       if (came.length) arrive(); if (popAt > 0 && t - popAt > 2.2) { POP.innerHTML = ''; popAt = -9; }
       order().forEach((r, i) => { r.rank = i + 1; });
       if (mode === 'race') {
+        // 신나는 순간: 앞지르기와, 이번 경주에서 자기 최고 속도를 넘을 때. 1등이 아니어도 누구나 나와요
+        for (const r of R) {
+          if (r.rs == null || raceT < 3) { r.rs = r.rank; r.rt = t; } else if (r.rank === r.rs) r.rt = t; else if (t - r.rt > .5) { if (r.rank < r.rs && !r.fin && r.v > 2) { r.say = '추월!'; r.sayAt = t; } r.rs = r.rank; r.rt = t; }
+          if (raceT > 7 && !r.fin && r.v > (r.vb || 0) + .15 && t - (r.vbT || -9) > 6) { if (t - (r.sayAt || -9) > 1.5) { r.say = '최고 속도!'; r.sayAt = t; } r.vbT = t; }
+          r.vb = Math.max(r.vb || 0, r.v);
+        }
+        if (t - (crowdT || 0) > .3) { crowdT = t; const lead = Math.max(...R.map(r => Math.min(r.s, C.goal))); sig.crowd(.12 + .88 * smooth(1 - (C.goal - lead) / 90)); }
         if (firstAt && (!act.some(r => r.v > .4 || r.cad > 0) || raceT - firstAt > 90 || R.every(r => r.fin)) && raceT - Math.max(...R.map(r => r.fin)) > 2.2) finish();
         else if (raceT > 600) finish();
       }
@@ -490,7 +510,7 @@
         if (a.s >= C.goal && a.s < C.goal + 2) { const w = .8; for (let x = -half, c = a.s & 1; x < half; x += w, c ^= 1) quad(x, Math.min(half, x + w), rgb(c ? [20, 20, 24] : [250, 250, 250])); }
       }
       while (ti < things.length) thing(things[ti++], at, half, laneX, WL);
-      hud();
+      wind(); says(); hud();
       if (fade > 0) { g.fillStyle = `rgba(0,0,0,${fade})`; g.fillRect(0, 0, W, HH); }
     }
     /** 넣은 키만큼 몸이 커지고 작아져요 (자전거는 모두 같은 크기, 멀리서도 보이게 차이를 1.4배로). 키를 안 넣은 아이는 나머지의 평균. 빠르기·순위와는 상관없어요 */
@@ -538,15 +558,30 @@
         g.globalAlpha = 1;
       }
     }
+    /** 화면 가장자리를 스치는 바람: 달리는 아이들 모두의 평균 속도만큼 빨라져요 */
+    function wind() {
+      if (mode !== 'race') return; const run = R.filter(r => !r.fin && r.live); if (!run.length) return;
+      const k = clamp((run.reduce((a, r) => a + r.v, 0) / run.length - 4.5) / 5.5, 0, 1); if (k < .05) return;
+      const cx = W / 2, cy = Hor + (HH - Hor) * .12, L = Math.max(W, HH); g.lineCap = 'round';
+      for (let i = 0; i < 22; i++) { const u = (t * (1.1 + k * 1.3) + i * .377) % 1, a = (i * 2.39996) % 6.2832, q0 = .3 + u * .55, q1 = q0 + .05 + k * .1 * u, c = Math.cos(a), b = Math.sin(a) * .8; if (b > .45) continue; g.globalAlpha = k * .4 * u; g.strokeStyle = 'rgb(255,255,255)'; g.lineWidth = 1 + u * 3; g.beginPath(); g.moveTo(cx + c * L * q0, cy + b * L * q0); g.lineTo(cx + c * L * q1, cy + b * L * q1); g.stroke(); }
+      g.globalAlpha = 1;
+    }
+    /** 머리 위 한마디 (추월!, 최고 속도!) */
+    function says() {
+      for (const r of R) { const u = (t - (r.sayAt || -9)) / 1.5; if (u < 0 || u > 1 || r.X == null || r.fin) continue; const f = clamp(HH * .042, 15, 46), y = Math.max(f * 1.2, r.Yh - f * (.5 + .5 * smooth(u * 3))); g.globalAlpha = u > .75 ? (1 - u) * 4 : 1; g.font = `800 ${f}px "Noto Sans KR",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; const w = g.measureText(r.say).width + f * .8, x = clamp(r.X, w / 2 + 4, W - w / 2 - 4); g.fillStyle = r.say === '추월!' ? 'rgb(255,61,154)' : 'rgb(64,217,255)'; rr(g, x - w / 2, y - f * .75, w, f * 1.5, f * .5); g.fill(); g.fillStyle = 'rgb(0,0,0)'; g.fillText(r.say, x, y + f * .05); }
+      g.globalAlpha = 1;
+    }
     const racing = () => mode === 'race' || mode === 'done';
     function rider(r, vs, at, lat) {
       // 선수는 길보다 조금 덜 작아져요: 앞서가도 뒷줄에서 알아보게
-      const p = at(vs, lat), sc = P1 * Math.pow(p.sc / P1, .75); r.X = p.X;
+      const p = at(vs, lat), sc = P1 * Math.pow(p.sc / P1, .75); r.X = p.X; r.Yh = p.Y - r.up * p.sc - sc * 1.95 * Math.max(.85, tall(r));
       let whip = 0; const up = r.up * p.sc / sc;
       if (r.jump) { const j = r.jump.j, u = clamp((vs - j.lip) / (j.land - j.lip), 0, 1); whip = r.jump.w * Math.sin(u * Math.PI); }
       const tl = C.turnAt(vs) * clamp(r.v / 9, 0, 1) * .42, fast = r.cad >= 150 && !r.fin && (mode === 'race');
       // 그림자
       g.fillStyle = `rgba(0,0,0,${up > .1 ? .32 : .42})`; g.beginPath(); g.ellipse(p.X, p.Y + sc * .02, sc * (.36 + up * .05), sc * .1, 0, 0, 7); g.fill();
+      // 빠를수록 길어지는 자기 색 바람 꼬리
+      if (r.v > 5.5 && mode === 'race') { const k = clamp((r.v - 5.5) / 5, 0, 1); g.lineCap = 'round'; for (let i = 0; i < 6; i++) { const u = (t * 3 + i * .37 + r.ph * .02) % 1, x = p.X + (i % 2 ? 1 : -1) * sc * (.3 + (i % 3) * .07), y = p.Y - up * sc - sc * (.25 + (i * .31 % 1) * 1.1); g.strokeStyle = rgb(mixC(r.col, [255, 255, 255], .5), (1 - u) * .7 * k); g.lineWidth = sc * .022; g.beginPath(); g.moveTo(x, y + sc * u * .3); g.lineTo(x + (i % 2 ? 1 : -1) * sc * .05 * k, y + sc * (u * .3 + .12 + .3 * k)); g.stroke(); } }
       // 흙먼지, 150rpm이 넘으면 불꽃
       if (!up && r.v > 5) { for (let i = 0; i < 4; i++) { const u = (t * 2.6 + i / 4 + r.ph * .01) % 1; g.fillStyle = `rgba(190,158,120,${.34 * (1 - u)})`; g.beginPath(); g.arc(p.X + (i % 2 ? 1 : -1) * sc * (.06 + u * .24), p.Y - sc * u * .16, sc * (.05 + u * .11), 0, 7); g.fill(); } }
       if (fast) for (let i = 0; i < 5; i++) { const u = (t * 3.4 + i / 5) % 1, y = p.Y - up * sc; g.fillStyle = u < .4 ? `rgba(255,226,90,${.85 * (1 - u)})` : `rgba(255,82,13,${.8 * (1 - u)})`; g.beginPath(); g.arc(p.X + Math.sin(i * 2.4 + t * 9) * sc * .1, y - sc * (.02 + u * .34), sc * .11 * (1 - u * .7), 0, 7); g.fill(); }
@@ -575,8 +610,8 @@
         // 큰 글자: 추정 속도 (회전 수 × 기어비 × 바퀴). 들어온 뒤에는 기록
         const kmh = (go && !r.fin ? r.v : r.sp) * 3.6; r.kmh = Math.abs(kmh - (r.kmh || 0)) < 4 ? mix(r.kmh || 0, kmh, .5) : kmh;
         const big = r.fin ? r.fin.toFixed(1) + '<small>초</small>' : Math.round(r.kmh) + '<small>km/h</small>'; if (b.dataset.k !== big) { b.dataset.k = big; b.innerHTML = big; }
-        const tx = go ? (opt.solo ? (r.fin ? '도착' : `${rpm} rpm`) : r.fin ? `<i>${r.rank}위</i>` : `<i>${r.rank}위</i> ${rpm}`) : !r.live ? '신호 없음' : `${rpm} rpm`;
-        if (s.dataset.k !== tx) { s.dataset.k = tx; s.innerHTML = tx; } r.el.classList.toggle('off', !r.live && !r.fin); b.previousSibling.hidden = !!r.fin;
+        const tx = go ? (opt.solo ? (r.fin ? '도착' : `${rpm} rpm`) : r.fin ? `<i>${r.rank}위</i>` : !r.live ? '센서 끊김' : `<i>${r.rank}위</i> ${rpm}`) : !r.live ? '신호 없음' : `${rpm} rpm`;
+        if (s.dataset.k !== tx) { s.dataset.k = tx; s.innerHTML = tx; } r.el.classList.toggle('off', !r.live && !r.fin); r.el.classList.toggle('cut', mode === 'race' && !r.live && !r.fin); r.el.classList.toggle('up', mode === 'race' && t - (r.sayAt || -9) < 1.3); b.previousSibling.hidden = !!r.fin;
       }
       if (mode === 'idle') {
         const ng = R.filter(r => r.noGear), tx = ng.map(r => r.key).join(', ');
