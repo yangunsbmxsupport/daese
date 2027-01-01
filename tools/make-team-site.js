@@ -194,6 +194,7 @@ for (const f of files) {
     s = s.replace(/흰 날짜가 훈련한 날/g, '검은 날짜가 훈련한 날').replace(/검은 화면에 분홍/g, '흰 화면에 분홍');
     if (rel === 'daese.js') s = s.replace(/(\.ds-lookb\{[^}]*?background:)rgba\(255,255,255,/, '$1rgba(0,0,0,');   // 꾸미기 창은 어느 팀이나 어두운 창이라 뒤도 어둡게
     if (rel === path.join('live', 'index.html')) s = s.replace(/(#findBtn\{border-color:)(#[0-9a-f]+);color:#[0-9a-f]+/, '$1$2;color:$2').replace(/#raceBtn\{border-color:#[0-9a-f]+;color:#[0-9a-f]+\}/, '#raceBtn{border-color:#006780;color:#006780}');   // 밝은 회색 단추 위 글자가 또렷하게
+    if (rel === path.join('guide', 'index.html')) s = s.replace(/border-color:#[0-9a-f]+;color:#[0-9a-f]+(">경기 화면<)/, 'border-color:#006780;color:#006780$1');   // 사용법 그림의 같은 단추도
     if (!/^fun\/q\d+\.js$/.test(rel)) s = s.replace(/분홍/g, ACCN);   // 퀴즈 문제는 진짜 색 이름이라 그대로 둬요
     // 글로 적은 색 이름(분홍 동그라미 등)도 그 팀 색으로
     // 흰 바탕에서 눈송이가 검은 점이 되지 않게 옅은 하늘빛으로
