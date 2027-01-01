@@ -118,6 +118,7 @@ header{position:sticky;top:0;z-index:4;padding-top:calc(6px + env(safe-area-inse
 body.race #grid,body.race #itemBtn,body.race #raceBtn{display:none!important}
 body.race:not(.run) #bar{display:none}
 body.race.clean #bar #unclean{display:none}
+@media (max-width:560px){body.race header{flex-wrap:nowrap}body.race #net{flex:1 1 0;min-width:0;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}body.race header button{flex:none;padding:0 14px}}
 #race .wait{margin:auto;color:var(--dim)}
 </style>
 </head>
