@@ -240,7 +240,7 @@
   }
   /** 배지를 받았을 때: 무슨 배지인지 알려 주고, 새 꾸미기가 열렸으면 아래 단추로 꾸미기 창에 바로 가요. o: { key, e 그림, badge 이름, open() } */
   function gift(host, o) {
-    css(); const l = LOCKS.find(x => x[2] === o.badge), el = document.createElement('div'); el.className = 'rdB';
+    css(); const l = LOCKS.find(x => x[2] === o.badge), el = document.createElement('div'); el.className = 'rdB'; host.querySelectorAll('.rdB').forEach(x => x.remove());
     el.innerHTML = `<div role="dialog" aria-label="새 배지"><i>${esc(o.e || '🏅')}</i><h2>${esc(o.key)}, ${esc(o.badge)} 배지를 받았어요!</h2><p>${l ? '새 꾸미기도 하나 생겼어요' : '배지 화면에서 볼 수 있어요'}</p>${l ? '<button type="button" class="go" data-a="go">캐릭터 꾸미기</button>' : ''}<button type="button" data-a="x">닫기</button></div>`;
     el.onclick = e => { const b = e.target.closest('button'); if (!b && e.target !== el) return; el.remove(); if (b && b.dataset.a === 'go') o.open(); };
     host.appendChild(el); return !!l;
