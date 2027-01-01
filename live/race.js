@@ -435,8 +435,9 @@
     }
 
     // ---------- 달리기 ----------
-    const WIN = 45, DEEP = 12;   // 1등 뒤 45m까지 보여요. 그보다 뒤처지면 맨 앞줄(화면 아래)에 붙어서 같이 달려요
-    const HOME = 55;   // 1등이 피니시 55m 앞에 오면 화면이 멈춰 설 자리(stop)로 가요. 마지막 모글을 막 지난 평평한 곳이라 피니시 선이 안 가려지고, 거기 서서 끝까지 한자리에서 보여 줘요
+    const WIN = 45, DEEP = 12, SLOW = 1.5;   // 1등 뒤 45m까지 보여요. 그보다 뒤처지면 맨 앞줄(화면 아래)에 붙어서 같이 달려요
+    // 피니시: 1등이 피니시에 가까워지면 (120m 앞, 많이 벌어졌으면 더 일찍) 화면의 주인공이 아직 달리는 아이들로 바뀌어요. 화면은 그때부터 꼴찌와 걸음을 맞춰서, 꼴찌가 들어올 때 딱 멈출 자리(stop)에 닿아요. 1등은 앞쪽 피니시 문으로 들어가고, 앞뒤가 FAR보다 더 벌어지지는 않아요
+    const HOME = 120, FAR = 150;
     let came = [], popAt = -9, crowdT = 0, cheer = -9;
     /** 들어온 순서대로 기록 띄우기 (자동차 경주의 랩타임처럼) */
     function arrive() {
@@ -470,7 +471,7 @@
       const racing = mode === 'race' || mode === 'done';
       if (mode === 'race') raceT += dt;
       for (const r of R) {
-        const goal = racing && !r.fin ? r.sp : 0;
+        const goal = !racing ? 0 : !r.fin ? r.sp : t - r.lastFin < 4 ? r.out : 0;   // 들어간 아이는 그대로 앞으로 달려 나가요
         r.pv += (goal - r.pv) * (1 - Math.exp(-dt / (r.fin ? 1.5 : r.live ? .55 : 2.2)));
         r.v = racing ? (r.pv + C.roll(r.s)) * (r.bump ? 1 - .3 * (1 - smooth((t - r.bump) / 1.1)) : 1) : r.pv;
         r.eff = (r.eff || 0) + ((r.live ? r.cad : 0) / top(r) - (r.eff || 0)) * (1 - Math.exp(-dt / .45));
@@ -485,7 +486,7 @@
           if (r.live && r.gapped == null && raceT > .8) r.hi = Math.max(r.hi, r.v);   // 게이트가 열린 뒤 것만 (센서가 늦게 알려 줘서 처음 0.8초는 그 전 값이에요)
           if (t - (r.bufT || 0) > .5) { r.bufT = t; r.buf.push(r.live ? r.cad : 0); if (r.buf.length > 4) r.buf.shift(); if (r.buf.length === 4) r.hold = Math.max(r.hold, Math.min(...r.buf)); }
         }
-        if (!r.fin && r.s >= C.goal && mode === 'race') { r.fin = raceT - (r.s - C.goal) / Math.max(.5, r.v); if (!firstAt) firstAt = raceT; r.lastFin = t; came.push(r); }
+        if (!r.fin && r.s >= C.goal && mode === 'race') { r.fin = raceT - (r.s - C.goal) / Math.max(.5, r.v); if (!firstAt) firstAt = raceT; r.lastFin = t; r.out = Math.max(5, r.pv); r.last = !R.some(x => !x.fin && x.live); came.push(r); }
         void s0;
       }
       // 카메라: 아직 달리는 아이들 가운데 1등과 꼴찌를 한 화면에
@@ -495,13 +496,18 @@
         let want = base, aimV = 0;
         if (mode === 'race' && run.length) {
           const lead = Math.max(...run.map(r => r.s)), tr = run.reduce((a, r) => r.s < a.s ? r : a), lr = run.reduce((a, r) => r.s > a.s ? r : a);
-          if (!stop && lead > C.goal - HOME) stop = Math.max(base + 1, C.goal - clamp(C.goal - Math.max(...C.jumps.map(j => j.land)) - 4, 7, 16));
+          const moving = run.filter(r => r.v > SLOW), tail = (moving.length ? moving : run).reduce((a, r) => r.s < a.s ? r : a);   // 멈춰 선 아이는 기다리지 않아요
+          if (!stop && lead > C.goal - clamp(HOME - WIN + lead - tail.s, HOME, 220)) stop = Math.max(base + 1, C.goal - clamp(C.goal - Math.max(...C.jumps.map(j => j.land)) - 4, 7, 16));
           const byTail = tr.s > lead - WIN, pace = (byTail ? tr : lr).v; want = byTail ? tr.s : lead - WIN;
-          aimV = clamp(pace + (want - base) / .7, pace * (firstAt ? .8 : 0), pace * 1.8 + 3);
-          if (stop) aimV = firstAt ? Math.max(vb, pace) : lr.v * clamp((stop - base) / Math.max(4, C.goal - lead), 0, 2);   // 1등이 들어올 때쯤 그 자리에 닿게
-          const sp = stop && firstAt ? C.goal - stop : clamp(lead - base, 0, WIN); span += (sp - span) * (1 - Math.exp(-dt / (sp < span ? 2.4 : .8)));
+          aimV = clamp(pace + (want - base) / .7, 0, pace * 1.8 + 3);
+          if (stop) {   // 꼴찌가 피니시까지 남은 만큼과 화면이 멈출 자리까지 남은 만큼을 같은 비율로 줄여요
+            aimV = Math.max(tail.v * clamp((stop - base) / Math.max(1, C.goal - tail.s), 0, 1), lr.v * smooth((lead - base - FAR + 12) / 12));
+          }
+          const sp = clamp(lead - base, 0, WIN); let ns = span + (sp - span) * (1 - Math.exp(-dt / (sp < span ? 2.4 : .8)));
+          if (stop && ns < span) ns = Math.min(span, Math.max(ns, Math.max(15, span + 2) * (1 - .5 * vb / Math.max(8, C.goal - base) * dt) - 2));   // 앞이 길어 보이게 바뀌는 동안에도 피니시 문은 늘 가까워지기만 해요
+          span = ns;
         }
-        let ease = mode !== 'race' || !run.length ? .7 : aimV < vb && firstAt ? 1 : .22;
+        let ease = mode !== 'race' || !run.length ? .7 : stop ? .8 : .22;
         if (stop) { const left = Math.max(0, stop - base), cap = Math.min(Math.sqrt(6 * left), left / .5); if (cap < Math.max(aimV, vb)) { aimV = Math.min(aimV, cap); ease = .1; } }   // 멈춰 설 자리 앞에서 부드럽게 서요
         vb += (aimV - vb) * (1 - Math.exp(-dt / ease));
         const nb = Math.min(stop || Infinity, base + Math.max(0, vb) * dt); pan += C.turnAt(base + 4) * (nb - base) * .05; base = nb;
@@ -517,8 +523,8 @@
       };
       // 모글 넘기: 보이는 자리에서 점프대 끝이나 리듬 모글 꼭대기를 지날 때, 모양과 빠르기로 정해요
       for (const r of R) {
-        // 달리는 동안 45m보다 뒤처진 아이는 맨 앞줄에 붙어서 같이 달려요. 화면이 피니시로 가면 그대로 달리면서 화면 아래로 빠지고, 진짜로 가까워지면 제 빠르기로 다시 들어와요 (멈춰 서 있는 아이는 없어요)
-        let vs = Math.max(r.s, base); if (stop && racing) { vs = Math.max(r.s, Math.min(r.vis || 0, base) + r.v * dt * .85); if (r.away) vs = r.s; } r.vis = vs;
+        // 달리는 동안 45m보다 뒤처진 아이는 맨 앞줄에 붙어서 같이 달려요. 피니시에서는 멈춰 선 아이만 화면 아래로 빠지고, 다시 달리면 화면 아래에서 달려 들어와요. 화면이 벌써 멈춰 섰으면 남은 거리에 맞춰 천천히 들어와서, 제자리에서 페달만 돌리지 않아요
+        let vs = Math.max(r.s, base); if (stop && racing) { const go = r.v > SLOW, lim = base > stop - .5 ? C.goal : base, p = Math.max(Math.min(r.vis || 0, lim), go ? base - ZC * .4 * Math.max(span + 2, 15) / DEEP : 0); vs = Math.max(r.s, go ? Math.min(lim, p + mix(r.v * clamp((C.goal - p) / Math.max(1, C.goal - r.s), 0, 1), Math.max(vb, r.v) + 2 + Math.min(4, (base - p) * .25), smooth((vb - .3) / 1.2)) * dt) : p + r.v * dt); } r.vis = vs;
         if (racing && vs > r.lastVis && vs - r.lastVis < 4) {
           const on = x => r.lastVis < x && vs >= x, fresh = !r.fin && vs > r.cnt;   // 이미 센 모글은 다시 안 세요
           for (const j of C.jumps) {
@@ -607,7 +613,7 @@
       // 코너: 길은 많이 휘게 하되, 카메라가 코너 안쪽을 봐서 1등도 꼴찌도 화면 밖으로 안 나가요
       for (let i = pts.length - 1, h = 0, x = 0, T0 = C.turnAt(base), z0 = 0; i >= 0; i--) { const a = pts[i]; if (a.z >= 0) continue; const dz = z0 - a.z, h0 = h; h = clamp(h - (a.T + T0) / 2 * .05 * dz, -1, 1); x -= (h0 + h) / 2 * dz; a.x = clamp(x, -half * .3, half * .3); T0 = a.T; z0 = a.z; }   // 지나온 쪽도 같이 휘게
       const raw = z => { let i = 0, j = pts.length - 1; while (j - i > 1) { const m = (i + j) >> 1; if (pts[m].z <= z) i = m; else j = m; } const a = pts[i], b = pts[j] || a; return mix(a.x, b.x, clamp((z - a.z) / Math.max(.001, b.z - a.z), 0, 1)); };
-      const Q = R.map((r, i) => { const z = (Math.max(r.vis || 0, base) - base) * k; return { z, lat: laneX(i, r.vis || 0), x: raw(z), A: W / 2 * (z + ZC) / F - .56 * Math.pow(1 + z / ZC, .4) }; }).filter(o => o.z > .05);
+      const Q = R.map((r, i) => { const z = (Math.max(r.fin ? Math.min(r.vis, C.goal + 3) : r.vis || 0, base) - base) * k; return { z, lat: laneX(i, r.vis || 0), x: raw(z), A: W / 2 * (z + ZC) / F - .56 * Math.pow(1 + z / ZC, .4) }; }).filter(o => o.z > .05);
       const range = q => { let lo = -9, hi = 9; for (const o of Q) { lo = Math.max(lo, (o.x * q + o.lat - o.A) / o.z); hi = Math.min(hi, (o.x * q + o.lat + o.A) / o.z); } return [lo, hi]; };
       let q = 1, lim = range(1); if (lim[0] > lim[1]) { let a = 0, b = 1; for (let i = 0; i < 14; i++) { const m = (a + b) / 2, e = range(m); if (e[0] <= e[1]) a = m; else b = m; } q = a; lim = range(a); }
       const zl = Math.max(6, ...Q.map(o => o.z)), yaw = lim[0] > lim[1] ? 0 : clamp(raw(zl) * q / zl * .5, lim[0], lim[1]);
@@ -620,7 +626,7 @@
       };
       // 길 위에 세울 것들 (뒤에서부터)
       const things = [];
-      R.forEach((r, i) => { const s = r.vis || 0; r.away = (s - base) * k < -ZC * .7; if (!r.away) things.push({ s, r, i }); });   // away: 화면 아래(카메라 뒤)로 빠진 아이
+      R.forEach((r, i) => { const s = r.vis || 0; r.fade = r.fin && !r.last ? 1 - smooth((t - r.lastFin - .8) / 1.2) : 1; r.away = (s - base) * k < -ZC * .7 || r.fade < .03; if (!r.away) things.push({ s, r, i }); });   // away: 화면 아래(카메라 뒤)로 빠진 아이와, 들어가서 앞으로 달려 나가 사라진 아이
       const a0 = base + near + 1, a1 = base + Math.min(far, 190);
       for (let s = Math.ceil(a0 / 9) * 9; s < a1; s += 9) if (s < 50 || Math.abs(s - Math.round(s / 100) * 100) > 5) things.push({ s, prop: (s / 9) | 0 });   // 100m 표지판 바로 옆은 비워서 깃대가 글자를 안 가려요
       for (let s = Math.ceil(a0 / 4) * 4; s < a1; s += 4) { const T = C.turnAt(s); if (Math.abs(T) > .55) things.push({ s, chev: T }); }   // 코너 바깥 화살표
@@ -740,6 +746,7 @@
       const T = C.turnAt(vs), out = clamp(((T > 0 ? -lat : lat) + bowl.half) / (2 * bowl.half), 0, 1), bank = Math.sign(T) * Math.atan(Math.abs(T) * bowl.BH * .9 * Math.pow(out, .8) / bowl.half);   // 그 자리 비탈의 기울기
       const tl = clamp(T * clamp(r.v / 9, 0, 1) * .3 + bank * .8, -.72, .72), fast = r.cad >= 150 && !r.fin && (mode === 'race');
       // 그림자
+      g.globalAlpha = r.fade;
       g.fillStyle = `rgba(0,0,0,${up > .1 ? .55 : .42})`; g.beginPath(); g.ellipse(p.X, p.Y + sc * .02, sc * (up > .1 ? .32 : .36), sc * (up > .1 ? .085 : .1), bank * .8, 0, 7); g.fill();
       // 빠를수록 길어지는 바람 꼬리
       if (r.v > 5.5 && mode === 'race') { const k = clamp((r.v - 5.5) / 5, 0, 1); g.lineCap = 'round'; for (let i = 0; i < 6; i++) { const u = (t * 3 + i * .37 + r.ph * .02) % 1, x = p.X + (i % 2 ? 1 : -1) * sc * (.3 + (i % 3) * .07), y = p.Y - up * sc - sc * (.25 + (i * .31 % 1) * 1.1); g.strokeStyle = rgb([255, 255, 255], (1 - u) * .55 * k); g.lineWidth = sc * .022; g.beginPath(); g.moveTo(x, y + sc * u * .3); g.lineTo(x + (i % 2 ? 1 : -1) * sc * .05 * k, y + sc * (u * .3 + .12 + .3 * k)); g.stroke(); } }
@@ -748,7 +755,7 @@
       if (fast) for (let i = 0; i < 5; i++) { const u = (t * 3.4 + i / 5) % 1, y = p.Y - up * sc; g.fillStyle = u < .4 ? `rgba(255,226,90,${.85 * (1 - u)})` : `rgba(255,82,13,${.8 * (1 - u)})`; g.beginPath(); g.arc(p.X + Math.sin(i * 2.4 + t * 9) * sc * .1, y - sc * (.02 + u * .34), sc * .11 * (1 - u * .7), 0, 7); g.fill(); }
       if (r.look.fx && racing() && r.v > 3) D.trail(g, { fx: r.look.fx, t: t + r.ph * .02, x: p.X, y: p.Y - up * sc, sc, k: clamp(r.v / 10, .35, 1) });
       g.save(); g.translate(p.X, p.Y - up * sc); g.scale(sc, sc); g.rotate(tl + whip); if (r.landed && t - r.landed < .22) g.scale(1.04, .94);
-      if (!r.live) g.globalAlpha = .55;
+      g.globalAlpha = r.fade * (r.live ? 1 : .55);
       drawRider(g, { look: r.look, ph: r.ph, cad: r.fin ? 0 : r.cad, roll: r.roll, air: r.jump && up > .12, h: tall(r), man: r.mn, sq: r.sq, push: r.pu });
       g.restore(); g.globalAlpha = 1;
     }
