@@ -196,7 +196,7 @@
 .rcT div{display:flex;align-items:center;gap:.35em;background:rgba(0,0,0,.74);border-radius:.3em;padding:.08em .45em .08em .1em;animation:rcIn .45s cubic-bezier(.2,1.3,.4,1) both}
 .rcT b{min-width:1.35em;text-align:center}.rcT i{font-style:normal;border-radius:.25em;padding:0 .35em;min-width:2.5em;text-align:center}.rcT div:first-child em{color:rgb(255,61,154)}.rcT em{font-style:normal}
 @keyframes rcIn{from{transform:translateX(-120%)}to{transform:none}}
-.rcPop{position:absolute;z-index:4;left:50%;top:15%;transform:translateX(-50%);pointer-events:none;display:flex;align-items:stretch;border-radius:14px;overflow:hidden;box-shadow:0 8px 30px rgba(0,0,0,.6);font:800 clamp(30px,min(7vw,12vh),150px)/1.15 "Barlow Condensed","Noto Sans KR",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap;will-change:transform,opacity;animation:rcPop .4s cubic-bezier(.2,1.5,.4,1) both}
+.rcPop{position:absolute;z-index:4;left:50%;top:15%;transform:translateX(-50%);pointer-events:none;display:flex;align-items:stretch;border-radius:14px;overflow:hidden;box-shadow:0 8px 30px rgba(0,0,0,.6);font:800 clamp(30px,min(5.8vw,10vh),130px)/1.15 "Barlow Condensed","Noto Sans KR",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap;will-change:transform,opacity;animation:rcPop .4s cubic-bezier(.2,1.5,.4,1) both}
 .rcWow{top:10px;font-size:clamp(28px,min(4.4vw,7.5vh),92px);box-shadow:0 0 0 4px rgb(255,61,154),0 8px 30px rgba(0,0,0,.6)}.rcWow b{color:rgb(255,61,154)}.rcPop>*{padding:.08em .4em;font-style:normal}.rcPop b{background:rgb(20,20,26)}.rcPop em{background:rgba(0,0,0,.88)}
 @keyframes rcPop{from{transform:translateX(-50%) scale(.3);opacity:0}to{transform:translateX(-50%);opacity:1}}
 @media (prefers-reduced-motion:reduce){.rcT div,.rcPop{animation:none}}
@@ -603,7 +603,7 @@
       const things = [];
       R.forEach((r, i) => things.push({ s: Math.max(r.vis || 0, base), r, i }));
       const a0 = base + near + 1, a1 = base + Math.min(far, 190);
-      for (let s = Math.ceil(a0 / 9) * 9; s < a1; s += 9) things.push({ s, prop: (s / 9) | 0 });
+      for (let s = Math.ceil(a0 / 9) * 9; s < a1; s += 9) if (s < 50 || Math.abs(s - Math.round(s / 100) * 100) > 5) things.push({ s, prop: (s / 9) | 0 });   // 100m 표지판 바로 옆은 비워서 깃대가 글자를 안 가려요
       for (let s = Math.ceil(a0 / 4) * 4; s < a1; s += 4) { const T = C.turnAt(s); if (Math.abs(T) > .55) things.push({ s, chev: T }); }   // 코너 바깥 화살표
       if (C.goal > a0 && C.goal < a1) things.push({ s: C.goal, arch: 1 });
       if (base < 12 && (1.35 - base) * k > -ZC * .55) things.push({ s: 1.35, gate: 1 });
@@ -737,7 +737,7 @@
     function hud() {
       if (mode === 'idle' || mode === 'signal') return;
       const u = hudU(), pad = u * .5;
-      g.fillStyle = 'rgba(0,0,0,.5)'; rr(g, pad * .4, pad * .4, u * 5.7, u * 2.75, u * .3); g.fill(); g.shadowColor = 'rgb(0,0,0)'; g.shadowBlur = 6 * dpr; g.textBaseline = 'top'; g.textAlign = 'left'; g.fillStyle = 'rgb(255,255,255)'; g.font = `800 ${u * 1.5}px "Barlow Condensed",sans-serif`; g.fillText(raceT.toFixed(1), pad, pad * .8);
+      g.fillStyle = 'rgba(8,9,16,.8)'; rr(g, pad * .4, pad * .4, u * 5.7, u * 2.75, u * .3); g.fill(); g.shadowColor = 'rgb(0,0,0)'; g.shadowBlur = 6 * dpr; g.textBaseline = 'top'; g.textAlign = 'left'; g.fillStyle = 'rgb(255,255,255)'; g.font = `800 ${u * 1.5}px "Barlow Condensed",sans-serif`; g.fillText(raceT.toFixed(1), pad, pad * .8);
       const lead = Math.max(0, ...R.filter(r => !r.fin).map(r => r.s)); const left = R.some(r => !r.fin) ? Math.max(0, Math.ceil(C.goal - lead)) : 0;
       g.font = `700 ${u * .62}px "Noto Sans KR",sans-serif`; g.fillStyle = 'rgb(190,194,210)'; g.fillText(`피니시까지 ${left}m`, pad, pad * .8 + u * 1.5); g.shadowBlur = 0;
       // 작은 지도
