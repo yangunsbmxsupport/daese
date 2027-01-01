@@ -179,7 +179,7 @@
 .rcC{pointer-events:auto;flex:none;border:0;border-left:2px solid rgb(8,10,20);border-right:2px solid rgb(8,10,20);padding:6px 0 4px;background:rgb(22,24,33);color:rgb(255,255,255);display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;line-height:1;border-radius:10px 10px 0 0}
 .rcC>div{display:flex;align-items:center;gap:calc(var(--a)*.06)}.rcC canvas{position:static;inset:auto;width:calc(var(--a)*.62);height:calc(var(--a)*.86);border-radius:calc(var(--a)*.14);background:rgb(74,80,98);flex:none}.rcC canvas[hidden]{display:none}.rcC small{font-size:.3em;font-weight:700;margin-left:.1em}.rcC b{white-space:nowrap;font-variant-numeric:tabular-nums}
 .rcLow .rcC{flex-direction:row;gap:10px}.rcLow .rcC small{font-size:.34em}
-.rcC b{font:800 var(--a)/1 "Barlow Condensed","Noto Sans KR",sans-serif;letter-spacing:.02em}
+.rcC b{font:800 var(--a)/1 "Barlow Condensed","Noto Sans KR",sans-serif;letter-spacing:.02em}.rcC b.lg{font-size:calc(var(--a)*.83)}
 .rcC span{font:700 var(--b)/1.15 "Barlow Condensed","Noto Sans KR",sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums}
 .rcC em{font:normal 800 var(--n)/1.1 "Barlow Condensed","Noto Sans KR",sans-serif;letter-spacing:.06em;color:rgb(120,200,255)}.rcC span i{font-style:normal;font-weight:800;font-size:1.25em;margin-right:.15em}.rcC.off{opacity:.45}.rcC.cut{opacity:1;outline:5px solid rgb(255,40,40);outline-offset:-5px;animation:rcCut 1s steps(2) infinite}@keyframes rcCut{50%{opacity:.5}}.rcC.up{animation:rcUp .5s ease-out 2}@keyframes rcUp{40%{filter:brightness(1.7)}}
 
@@ -299,7 +299,8 @@
       zr = clamp((HH - cellH - P1 * .15) / 4.7 / P1, .5, 1);   // 달릴 때 크기: 가장 가까운 아이가 높이 떠도 화면을 안 움직이고 들어가게
       // 글자는 칸 안에 꼭 들어가게: 글꼴이 늦게 오거나 못 와도 안 잘리도록 그때그때 재요. 큰 글자는 속도, 작은 글자는 순위와 회전 수
       const cw = opt.solo ? Math.min(W, 260) : cellW, room = cw - 10, wide = (w, tx) => { g.font = `${w} 100px "Barlow Condensed","Noto Sans KR",sans-serif`; return Math.max(1, ...tx.map(x => g.measureText(x).width)) / 100; };
-      cells.style.setProperty('--a', Math.min(room / (wide(800, ['38']) + wide(700, ['km/h']) * .3 + .8), cellH * .43) + 'px'); cells.style.setProperty('--b', Math.min(room / (wide(700, ['10위 · 188', '센서 끊김']) + .04), cellH * .25) + 'px'); cells.style.setProperty('--n', Math.min(room / (wide(800, ['WWWW']) + .3), cellH * .2) + 'px');
+      cells.style.setProperty('--a', Math.min(room / (wide(800, ['38']) + wide(700, ['km/h']) * .3 + .8), cellH * .43) + 'px'); const rk = opt.solo ? 0 : wide(800, [R.length > 9 ? '88위' : '8위']) * 1.25 + (R.length > 9 ? .45 : .2) + wide(700, [' 888']);   // 순위는 1.25배로 그리고, 숫자는 모두 8만큼 넓어요
+      cells.style.setProperty('--b', Math.min(room / (Math.max(rk, wide(700, ['188 rpm', '센서 끊김'])) + .04), cellH * .25) + 'px'); cells.style.setProperty('--n', Math.min(room / (wide(800, ['WWWW']) + .3), cellH * .2) + 'px');
       // 가로로 눕힌 폰은 칸이 낮아서, 속도·회전 수·이니셜을 한 줄에 크게 놓아요
       const low = !!opt.solo && HH < 420; el.classList.toggle('rcLow', low);
       if (low) { cells.style.setProperty('--a', Math.min(room * .48 / (wide(800, ['38']) + wide(700, ['km/h']) * .34 + .8), cellH * .62) + 'px'); cells.style.setProperty('--b', Math.min(room * .26 / (wide(700, ['188 rpm', '센서 끊김']) + .04), cellH * .38) + 'px'); cells.style.setProperty('--n', Math.min(room * .18 / (wide(800, ['WWW']) + .2), cellH * .38) + 'px'); }
@@ -774,7 +775,7 @@
         if (!r.el) continue; const s = r.el.children[1], b = s.previousSibling.lastChild, go = mode === 'race' || mode === 'done', rpm = Math.round(r.cad);
         // 큰 글자: 추정 속도 (회전 수 × 기어비 × 바퀴). 1등이 들어오면 아직 달리는 아이는 남은 거리, 들어온 뒤에는 기록
         const kmh = (go && !r.fin ? r.pv : r.sp) * 3.6; r.kmh = Math.abs(kmh - (r.kmh || 0)) < 4 ? mix(r.kmh || 0, kmh, .5) : kmh;
-        const big = r.fin ? r.fin.toFixed(1) + '<small>초</small>' : mode === 'race' && firstAt ? Math.max(0, Math.ceil(C.goal - r.s)) + '<small>m</small>' : Math.round(r.kmh) + '<small>km/h</small>'; if (b.dataset.k !== big) { b.dataset.k = big; b.innerHTML = big; }
+        const big = r.fin ? r.fin.toFixed(1) + '<small>초</small>' : mode === 'race' && firstAt ? Math.max(0, Math.ceil(C.goal - r.s)) + '<small>m</small>' : Math.round(r.kmh) + '<small>km/h</small>'; if (b.dataset.k !== big) { b.dataset.k = big; b.innerHTML = big; b.classList.toggle('lg', R.length > 3 && (r.fin >= 99.95 || (!r.fin && /^\d{3}/.test(big)))); }   // 세 자리면 칸 끝에 잘려서 조금 줄여요
         const tx = go ? (opt.solo ? (r.fin ? '도착' : !r.live ? '센서 끊김' : `${rpm} rpm`) : r.fin ? `<i>${r.rank}위</i>` : !r.live ? '센서 끊김' : `<i>${r.rank}위</i> ${rpm}`) : !r.live ? '신호 없음' : `${rpm} rpm`;
         if (s.dataset.k !== tx) { s.dataset.k = tx; s.innerHTML = tx; } r.el.classList.toggle('off', !r.live && !r.fin); r.el.classList.toggle('cut', mode === 'race' && !r.live && !r.fin); r.el.classList.toggle('up', mode === 'race' && t - (r.sayAt || -9) < 1.3); b.previousSibling.hidden = !!r.fin;
       }
