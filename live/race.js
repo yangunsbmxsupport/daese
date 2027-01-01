@@ -1,9 +1,10 @@
-/* 대세 단체 경주: 단체 화면의 두 번째 모습이에요. 평로라에서 페달을 돌리면 내 선수가 BMX 경기장을 달려요 (뒤에서 본 모습).
+/* 대세 단체 경기: 단체 화면의 두 번째 모습이에요. 평로라에서 페달을 돌리면 내 선수가 BMX 경기장을 달려요 (뒤에서 본 모습).
    - 출발 전: 닫힌 게이트 위에 나란히 서서 제자리에서 페달만 돌려요. 코치가 출발을 누르면 랜덤게이트 신호가 나오고, 마지막 긴 삐에 게이트가 열려요.
    - 빠르기: 아이마다 추정 속도를 그대로 써요 (회전 수 × 그 아이 기어비 × 바퀴 둘레). 기어를 안 넣은 아이는 44/16으로 치고, 출발 전에 알려 줘요.
    - 기록은 게이트가 열린 순간부터 재요. 들어오는 대로 1등부터 기록이 떠요.
-   - 모글을 넘는 모습은 모글 모양과 빠르기로 저절로 정해져요. 더블·테이블탑·스텝업은 시속 22km쯤부터 점프, 조금 느리면 매뉴얼, 리듬 구간은 매뉴얼이나 더블매뉴얼,
+   - 모글을 넘는 모습은 모글 모양과 빠르기로 저절로 정해져요. 자기 최고 회전 수에 견줘서 정말 빠르면 점프, 적당히 빠르면 매뉴얼(리듬 구간에서 조금 더 빠르면 더블매뉴얼),
      느리면 어디서든 펌핑으로 넘어가요. 보기에만 그렇고 순위는 달린 거리로만 정해요.
+   - 화면 높이와 크기는 달리는 동안 그대로 있어요. 모글에서는 선수만 오르내려요 (화면까지 따라 움직이면 어지러워요).
    - 게이트 힐: 내리막에서 붙는 속도를 페달 속도에 더해요. 누구나 똑같이 붙고, 첫 직선을 달리며 사라져요 (아래 칸에는 자기 페달 속도만 나와요).
    - 슈퍼크로스 경기장의 첫 모글은 잔디 위를 뛰어넘는 긴 점프예요. 게이트가 열린 뒤 첫 모글까지 가장 빠른 속도(페달 + 내리막)가 성인 선수 속도(GAP_KMH)를 넘어야 끝까지 날아가요.
      기준은 모두 같아요. 아이들은 못 넘는 게 보통이고, 못 넘으면 잔디로 내려가 잠깐 느려졌다가 그대로 이어 달려요. 넘으면 크게 축하해 줘요.
@@ -11,8 +12,8 @@
 (function () {
   'use strict';
   const PER_REV = 44 / 16 * 1.515, V_MIN = 4.5, MAX = 12;   // 안 넣은 기어는 44/16·20인치 (한 바퀴 4.17m)
-  // 점프·매뉴얼: 지금 회전 수가 자기 최고의 몇 배일 때 하는지. 모자라면 한 단계 아래 기술로, 그것도 안 되면 펌핑으로 넘어요. 빈 데를 뛰는 더블이 가장 어렵고 테이블탑이 가장 쉬워요
-  const JUMP = { D: .88, U: .84, T: .8 }, MAN = .68, DBL = .84;
+  // 점프·매뉴얼: 지금 회전 수가 자기 최고의 몇 배일 때 하는지. JUMP 넘으면 점프, MAN 넘으면 매뉴얼, 모자라면 펌핑 (모글 모양과 상관없이 똑같아요). DBL은 리듬 구간의 더블매뉴얼
+  const JUMP = .84, DBL = .76, MAN = .68;
   const GAP_KMH = 60;     // 슈퍼크로스 첫 점프를 넘는 속도(km/h). 국제사이클연맹(UCI) 안내: 8m 게이트 힐은 엘리트용이고, 엘리트 선수는 시속 60km 가까이 내요. 진짜 센서로 달려 보고 이 숫자만 바꾸면 돼요
   const BEST0 = 130;      // 아직 기록이 없는 아이의 처음 최고 회전 수 (한 번 달리면 자기 숫자로 바뀌어요)
   const DROP = .52;       // 게이트 힐 1m마다 붙는 속도 (m/s). 8m면 시속 15km, 5m면 시속 9km쯤. 다 살리면 8m에서 시속 45km라 많이 줄인 어림값이에요
@@ -41,9 +42,9 @@
   // 모글 옆모습: len 길이, h 높이(m), lip·land 뜨는 곳과 내리는 곳(비율), f(u) 높이 비율
   const up = (u, a, b) => smooth((u - a) / (b - a));
   const KIND = {
-    D: { len: 11, h: 1.15, lip: .3, land: .78, f: u => u < .36 ? up(u, 0, .3) : u < .62 ? mix(1, .22, up(u, .36, .46)) : u < .78 ? mix(.22, .95, up(u, .62, .74)) : .95 * (1 - up(u, .78, 1)) },
-    T: { len: 13, h: 1.15, lip: .24, land: .74, f: u => u < .74 ? up(u, 0, .24) : 1 - up(u, .74, 1) },
-    U: { len: 13, h: 1.4, lip: .24, land: .68, f: u => u < .36 ? .5 * up(u, 0, .22) : u < .44 ? mix(.5, .42, up(u, .36, .44)) : u < .68 ? mix(.42, 1, up(u, .44, .6)) : 1 - up(u, .68, 1) },
+    D: { len: 11, h: 1, lip: .3, land: .78, f: u => u < .36 ? up(u, 0, .3) : u < .62 ? mix(1, .22, up(u, .36, .46)) : u < .78 ? mix(.22, .95, up(u, .62, .74)) : .95 * (1 - up(u, .78, 1)) },
+    T: { len: 13, h: 1, lip: .24, land: .74, f: u => u < .74 ? up(u, 0, .24) : 1 - up(u, .74, 1) },
+    U: { len: 13, h: 1.2, lip: .24, land: .68, f: u => u < .36 ? .5 * up(u, 0, .22) : u < .44 ? mix(.5, .42, up(u, .36, .44)) : u < .68 ? mix(.42, 1, up(u, .44, .6)) : 1 - up(u, .68, 1) },
     // 오르막 4m, 잔디 13m, 내리막 모글. 길이는 찾은 숫자가 없어서 어림했어요
     G: { len: 24, h: 1.7, lip: 4 / 24, land: 19 / 24, grass: [4.4 / 24, 17.4 / 24], f: u => u < 4.2 / 24 ? up(u, 0, 4 / 24) : u < 17.4 / 24 ? 0 : u < 19 / 24 ? .92 * up(u, 17.4 / 24, 19 / 24) : .92 * (1 - up(u, 19.3 / 24, 1)) }
   };
@@ -53,7 +54,7 @@
     def.segs.forEach((a, i) => {
       const L = sgl[i] * K;
       if (a[0] === 'T') turns.push([s, s + L, Math.sign(a[1]), a[1] * Math.PI / 180]);
-      if (a[0] === 'R') { const m = Math.max(3, Math.round((L - 4) / 5.8)), p = (L - 4) / m; rolls.push([s + 2, s + L - 2, p, .8]); for (let j = 0; j < m; j++) { const c = s + 2 + p * (j + .5); crests.push({ s: c, end: s + 2 + p * (m - .5) }); marks.push([c, 1]); } }
+      if (a[0] === 'R') { const m = Math.max(3, Math.round((L - 4) / 5.8)), p = (L - 4) / m; rolls.push([s + 2, s + L - 2, p, .7]); for (let j = 0; j < m; j++) { const c = s + 2 + p * (j + .5); crests.push({ s: c, end: s + 2 + p * (m - .5) }); marks.push([c, 1]); } }
       if (a[0] === 'S') (a[2] || '').split(' ').filter(Boolean).forEach((w, j, all) => {
         const k = w[0], T = KIND[k], at = s + w.slice(1) * K, next = j + 1 < all.length ? s + all[j + 1].slice(1) * K : s + L, room = next - at - .6, len = Math.min(T.len, room), h = T.h * Math.max(.8, len / T.len);
         const o = { k, s: at, len, h, f: T.f, lip: at + len * T.lip, land: at + len * T.land }; if (T.grass) o.grass = T.grass.map(u => at + len * u); jumps.push(o);
@@ -166,11 +167,11 @@
 .rc *{box-sizing:border-box}.rc canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .rc button{font:700 16px "Noto Sans KR",sans-serif;cursor:pointer}
 .rcCells{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:center;pointer-events:none}
-.rcC{pointer-events:auto;flex:none;border:0;border-left:2px solid rgb(8,10,20);border-right:2px solid rgb(8,10,20);padding:2px 0 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;line-height:1;border-radius:10px 10px 0 0}
-.rcC>div{display:flex;align-items:center;gap:calc(var(--a)*.06)}.rcC canvas{position:static;inset:auto;width:calc(var(--a)*.62);height:calc(var(--a)*.86);border-radius:calc(var(--a)*.14);background:rgb(70,76,98);flex:none}.rcC canvas[hidden]{display:none}.rcC small{font-size:.3em;font-weight:700;margin-left:.1em}.rcC b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.rcC{pointer-events:auto;flex:none;border:0;border-left:2px solid rgb(8,10,20);border-right:2px solid rgb(8,10,20);padding:6px 0 4px;background:rgb(22,24,33);color:rgb(255,255,255);display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;line-height:1;border-radius:10px 10px 0 0}
+.rcC>div{display:flex;align-items:center;gap:calc(var(--a)*.06)}.rcC canvas{position:static;inset:auto;width:calc(var(--a)*.62);height:calc(var(--a)*.86);border-radius:calc(var(--a)*.14);background:rgb(74,80,98);flex:none}.rcC canvas[hidden]{display:none}.rcC small{font-size:.3em;font-weight:700;margin-left:.1em}.rcC b{white-space:nowrap;font-variant-numeric:tabular-nums}
 .rcC b{font:800 var(--a)/1 "Barlow Condensed","Noto Sans KR",sans-serif;letter-spacing:.02em}
 .rcC span{font:700 var(--b)/1.15 "Barlow Condensed","Noto Sans KR",sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums}
-.rcC span i{font-style:normal;font-weight:800;font-size:1.25em;margin-right:.15em}.rcC.off{opacity:.45}.rcC.cut{opacity:1;outline:5px solid rgb(255,40,40);outline-offset:-5px;animation:rcCut 1s steps(2) infinite}@keyframes rcCut{50%{opacity:.5}}.rcC.up{animation:rcUp .5s ease-out 2}@keyframes rcUp{40%{transform:translateY(-10px);filter:brightness(1.25)}}
+.rcC span i{font-style:normal;font-weight:800;font-size:1.25em;margin-right:.15em}.rcC.off{opacity:.45}.rcC.cut{opacity:1;outline:5px solid rgb(255,40,40);outline-offset:-5px;animation:rcCut 1s steps(2) infinite}@keyframes rcCut{50%{opacity:.5}}.rcC.up{animation:rcUp .5s ease-out 2}@keyframes rcUp{40%{filter:brightness(1.7)}}
 
 .rcGo{position:absolute;left:50%;transform:translateX(-50%);top:max(12px,7%);z-index:3;display:flex;flex-direction:column;align-items:center;gap:10px;width:min(92%,560px);text-align:center;pointer-events:none}
 .rcGo button{pointer-events:auto;min-height:64px;padding:0 54px;border-radius:18px;border:0;background:rgb(255,61,154);color:rgb(0,0,0);font:400 30px/1 "Black Han Sans","Noto Sans KR",sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.5)}
@@ -197,21 +198,22 @@
 .rcBox{position:absolute;inset:0;container-type:inline-size;z-index:6;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:10px}
 .rcBox>div{width:min(880px,100%);max-height:100%;overflow-y:auto;background:rgb(18,18,22);border-radius:18px;padding:16px}
 .rcBox h2{margin:0 0 10px;font:400 26px/1.1 "Black Han Sans","Noto Sans KR",sans-serif}
+.rcH{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 16px;margin:0 0 10px}.rcBox .rcH h2,.rcBox .rcK{margin:0}.rcBox .rcK{--k:22px;display:flex;flex-wrap:wrap;align-items:center;gap:4px .45em;font:800 var(--k)/1.1 "Barlow Condensed","Noto Sans KR",sans-serif;color:rgb(64,214,255)}.rcK i{font-style:normal;padding:.08em .5em;border-radius:8px;box-shadow:0 0 0 1px rgb(110,110,120)}.rcK span{font:700 max(12px,calc(var(--k)*.55)) "Noto Sans KR",sans-serif;color:rgb(166,166,166)}
 .rcL{display:grid;gap:6px;grid-auto-flow:column;grid-template-rows:repeat(var(--r),auto);grid-auto-columns:minmax(0,1fr)}
 .rcL div{display:grid;grid-template-columns:2.2em 4.6em 1fr auto;align-items:center;gap:8px;padding:5px 10px;border-radius:12px;background:rgb(34,34,40);font:800 24px/1.1 "Barlow Condensed","Noto Sans KR",sans-serif;font-variant-numeric:tabular-nums}
 .rcL div em{font-style:normal}.rcL div.w .t{color:rgb(255,61,154);font-size:32px}.rcL i{font-style:normal;text-align:center;border-radius:8px;padding:2px 0;box-shadow:0 0 0 1px rgb(110,110,120)}
 .rcL small{min-width:11.5em;font:700 13px "Noto Sans KR",sans-serif;color:rgb(166,166,166);white-space:nowrap}
 .rcSel{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}.rcSel button{min-height:60px;border-radius:14px;border:2px solid rgb(70,70,78);background:rgb(32,32,38);color:rgb(150,150,158);font:800 27px/1 "Barlow Condensed","Noto Sans KR",sans-serif}.rcSel button[aria-pressed="true"]{background:rgb(244,244,244);border-color:rgb(244,244,244);color:rgb(0,0,0)}.rcSel button small{display:block;margin-top:5px;font:700 12px/1 "Noto Sans KR",sans-serif;opacity:.72}.rcTab{display:flex;margin-bottom:12px;border-bottom:2px solid rgb(60,60,68)}.rcTab button{flex:1;min-width:0;min-height:48px;padding:0 4px;margin:0 0 -2px;border:0;border-bottom:3px solid transparent;border-radius:0;background:none;color:rgb(166,166,166);font-size:19px;white-space:nowrap}.rcTab button small{font-size:13px;font-weight:700}.rcTab button.on{color:rgb(255,255,255);border-bottom-color:rgb(255,255,255)}.rcF i{flex:1}.rcBox h2 em{font-style:normal;color:rgb(255,61,154)}.rcF button:disabled{opacity:.4}
 .rcF{display:flex;gap:8px;justify-content:flex-end;margin-top:12px;flex-wrap:wrap}.rcF button{min-height:46px;padding:0 18px;border-radius:12px;border:1px solid rgb(80,80,80);background:rgb(40,40,46);color:rgb(244,244,244)}
-.rcF .go{background:rgb(255,61,154);border-color:rgb(255,61,154);color:rgb(0,0,0)}
+.rcF .go{background:rgb(255,61,154);border-color:rgb(255,61,154);color:rgb(0,0,0)}.rcRs .rcF .go{background:rgb(255,255,255);border-color:rgb(255,255,255)}
 .rcBox p{margin:0 0 10px;color:rgb(166,166,166);font-size:14px}
 @container (max-width:640px){.rcWow{top:24%}.rcL{grid-auto-flow:row;grid-template-rows:none}.rcL div{font-size:19px;padding:3px 8px;grid-template-columns:2em 3.6em 1fr auto;gap:6px}.rcL div.w .t{font-size:25px}}
 @media (max-width:640px){.rcGo button{min-height:52px;font-size:24px;padding:0 40px}}
-@media (min-height:600px){@container (min-width:1000px){.rcBox>.rcRs{--f:min(3cqw,5.2vh);width:min(96%,calc(var(--f)*32));padding:calc(var(--f)*.6)}.rcRs h2{font-size:var(--f)}.rcRs .rcL{gap:calc(var(--f)*.18)}.rcRs .rcL div{font-size:var(--f);padding:calc(var(--f)*.12) calc(var(--f)*.4);gap:calc(var(--f)*.35);grid-template-columns:1.9em 3.4em 1fr auto}.rcRs .rcL div.w .t{font-size:calc(var(--f)*1.15)}.rcRs .rcL small{font-size:calc(var(--f)*.42)}.rcRs .rcF button{min-height:calc(var(--f)*1.5);font-size:calc(var(--f)*.62);padding:0 calc(var(--f)*.7)}}}
-@media (max-height:480px){.rcGo{top:6px;gap:6px}.rcGo button{min-height:46px;font-size:22px}.rcGo p{font-size:13px}.rcL div{font-size:18px;padding:2px 8px}.rcL div.w .t{font-size:22px}.rcBox>div{padding:10px}.rcBox h2{font-size:20px;margin-bottom:6px}.rcF{margin-top:8px}.rcF button{min-height:38px}}`;
+@media (min-height:600px){@container (min-width:1000px){.rcBox>.rcRs{--f:min(3cqw,5.2vh);width:min(96%,calc(var(--f)*32));padding:calc(var(--f)*.6)}.rcRs h2{font-size:var(--f)}.rcBox .rcRs .rcK{--k:calc(var(--f)*.85)}.rcRs .rcL{gap:calc(var(--f)*.18)}.rcRs .rcL div{font-size:var(--f);padding:calc(var(--f)*.12) calc(var(--f)*.4);gap:calc(var(--f)*.35);grid-template-columns:1.9em 3.4em 1fr auto}.rcRs .rcL div.w .t{font-size:calc(var(--f)*1.15)}.rcRs .rcL small{font-size:calc(var(--f)*.42)}.rcRs .rcF button{min-height:calc(var(--f)*1.5);font-size:calc(var(--f)*.62);padding:0 calc(var(--f)*.7)}}}
+@media (max-height:480px){.rcGo{top:6px;gap:6px}.rcGo button{min-height:46px;font-size:22px}.rcGo p{font-size:13px}.rcL div{font-size:18px;padding:2px 8px}.rcL div.w .t{font-size:22px}.rcBox>div{padding:10px}.rcBox h2{font-size:20px;margin-bottom:6px}.rcH{margin-bottom:6px}.rcBox .rcK{--k:18px}.rcF{margin-top:8px}.rcF button{min-height:38px}}`;
 
   const KEY = 'daese_race_kits';
-  /** root 안에 경주 화면을 만들어요. opt.riders(): [{ key, cad, live }] (단체 화면이 받은 값 그대로) */
+  /** root 안에 경기 화면을 만들어요. opt.riders(): [{ key, cad, live }] (단체 화면이 받은 값 그대로) */
   function mount(root, opt) {
     opt = opt || {};
     if (!document.getElementById('rcCss')) { const st = document.createElement('style'); st.id = 'rcCss'; st.textContent = CSS; document.head.appendChild(st); }
@@ -243,15 +245,17 @@
     const TKEY = 'daese_race_track', T0 = (() => { try { return localStorage.getItem(TKEY); } catch (e) { return null; } })();
     let all = [], solo = (() => { try { return localStorage.getItem('daese_race_solo') || ''; } catch (e) { return ''; } })();
     let C = course(TRACKS.find(x => x.id === (opt.track || T0)) || TRACKS[0]);
-        let mode = 'idle', t = 0, raceT = 0, gate = 0, gateV = 0, firstAt = 0, base = 0, vb = 0, span = 0, fade = 0, cut = null, pan = 0, W = 0, HH = 0, dpr = 1, cellW = 100, cellH = 90, lights = 0, camUp = 0, slowMs = 0, quality = 1;
-    const mk = key => ({ key, kit: 0, cad: 0, sp: 0, noGear: false, h: 0, up: 0, live: false, seen: 0, v: 0, s: 0, ph: Math.random() * 6, roll: 0, fin: 0, jump: null, jumps: 0, top: 0, rank: 0, el: null, lastVis: 0, whip: 0, pv: 0, mn: 0, sq: 0, man: null, mans: 0, free: 0, hi: 0, buf: [], hold: 0, gapped: null });
+        let mode = 'idle', t = 0, raceT = 0, gate = 0, gateV = 0, firstAt = 0, base = 0, vb = 0, span = 0, fade = 0, cut = null, pan = 0, W = 0, HH = 0, dpr = 1, cellW = 100, cellH = 90, lights = 0, slowMs = 0, quality = 1;
+    const mk = key => ({ key, kit: 0, cad: 0, sp: 0, noGear: false, h: 0, up: 0, live: false, seen: 0, v: 0, s: 0, ph: Math.random() * 6, roll: 0, fin: 0, jump: null, jumps: 0, top: 0, rank: 0, el: null, lastVis: 0, whip: 0, pv: 0, mn: 0, sq: 0, man: null, mans: 0, free: 0, hi: 0, buf: [], hold: 0, gapped: null, pre: 0, gain: 0, lost: 0 });
     // 꾸미기를 안 한 아이는 남들이 안 입은 색으로 골라 줘요. 꾸민 아이끼리는 옷 색이 겹쳐도 돼요
     function takeKit(r) {
-      const S = k => saved[k] && saved[k].k, used = new Set(R.filter(x => x !== r).map(x => x.own ? x.look.top : x.kit)); let n = S(r.key);
-      if (n == null || n >= D.KITS || used.has(n)) { const far = new Set(all.filter(d => d.key !== r.key).map(d => S(d.key))); n = 0; for (const u of [x => used.has(x) || far.has(x), x => used.has(x)]) { let i = 0; while (i < D.KITS && u(i)) i++; if (i < D.KITS) { n = i; break; } } }
+      const S = k => saved[k] && saved[k].k, O = R.filter(x => x !== r), mine = new Set(O.filter(x => !x.own).map(x => x.kit)), used = new Set(mine); O.forEach(x => { if (x.own) for (let i = 0; i < D.KITS; i++) if (D.base(i).hel === tagI(x.look)) used.add(i); }); let n = S(r.key);
+      if (n == null || n >= D.KITS || used.has(n)) { const far = new Set(all.filter(d => d.key !== r.key).map(d => S(d.key))); n = 0; for (const u of [x => used.has(x) || far.has(x), x => used.has(x), x => mine.has(x)]) { let i = 0; while (i < D.KITS && u(i)) i++; if (i < D.KITS) { n = i; break; } } }
       saved[r.key] = Object.assign({}, saved[r.key], { k: n }); keep(); return n;
     }
-    function dress(r, str) { const own = D.parse(str); r.str = str || ''; r.own = !!own; r.look = own || D.base(r.kit); r.col = PAL[r.look.top][1]; r.hcol = PAL[r.look.hel][1]; r.chip = `background:${rgb(r.col)};color:${inkOn(r.col)}`; }
+    // 그 아이를 알아보는 색 하나: 옷이 검정·하양 같은 차분한 색이면 헬멧 색, 아니면 옷 색
+    const CALM = new Set([3, 10, 11, 12, 17]), tagI = L => CALM.has(L.top) ? L.hel : L.top;
+    function dress(r, str) { const own = D.parse(str); r.str = str || ''; r.own = !!own; r.look = own || D.base(r.kit); r.col = PAL[tagI(r.look)][1]; r.chip = `background:rgb(28,30,40);color:rgb(255,255,255);border-bottom:.13em solid ${rgb(r.col)}`; }
     function sync() {
       all = riders(); let ch = false;
       const list = opt.solo ? [all.find(d => d.key === solo) || all.find(d => d.mine) || all[0]].filter(Boolean) : all.filter(d => isIn(d.key)).slice(0, MAX);
@@ -273,16 +277,17 @@
     }
     function build() {
       cells.innerHTML = ''; size();
-      R.forEach(r => { const c = document.createElement(opt.solo ? 'button' : 'div'); if (opt.solo) { c.type = 'button'; c.title = '캐릭터 꾸미기'; c.onclick = () => fit(r); } c.className = 'rcC'; c.style.cssText = r.chip; c.style.boxShadow = `inset 0 7px 0 ${rgb(r.hcol)}` + (lum(r.col) < .2 ? ',inset 0 0 0 2px rgb(150,150,160)' : ''); c.title = r.key; c.innerHTML = '<div><canvas width="62" height="86" aria-hidden="true"></canvas><b></b></div><span></span>'; cells.appendChild(c); r.el = c;
+      R.forEach(r => { const c = document.createElement(opt.solo ? 'button' : 'div'); if (opt.solo) { c.type = 'button'; c.title = '캐릭터 꾸미기'; c.onclick = () => fit(r); } c.className = 'rcC'; c.style.boxShadow = `inset 0 6px 0 ${rgb(r.col)}`; c.title = r.key; c.innerHTML = '<div><canvas width="62" height="86" aria-hidden="true"></canvas><b></b></div><span></span>'; cells.appendChild(c); r.el = c;
         const h = c.querySelector('canvas').getContext('2d'); if (h) { h.translate(31, 148); h.scale(82, 82); D.draw(h, { look: r.look, name: '', ph: 0, cad: 0, roll: 0, air: false }); } });
       size(); drawCells();
     }
-    let shown = false, zoom = 1, P = 100, P1 = 100, LANE = 1.15;   // 한 사람 자리 너비(m). 사람이 적으면 넓어져요
+    let shown = false, zoom = 1, zr = 1, P = 100, P1 = 100, LANE = 1.15;   // 한 사람 자리 너비(m). 사람이 적으면 넓어져요
     function size() {
       const b = el.getBoundingClientRect(); W = Math.max(1, b.width); HH = Math.max(1, b.height);
       // 그림판이 너무 크면 맥에서 하얗게 비어 버릴 수 있어서 점 수를 4백만으로 묶고, 크기가 그대로면 다시 만들지 않아요
       dpr = Math.min(2, window.devicePixelRatio || 1, Math.sqrt(4e6 / (W * HH))) * quality; const cw0 = Math.round(W * dpr), ch0 = Math.round(HH * dpr), fresh = cv.width !== cw0 || cv.height !== ch0; if (fresh) { cv.width = cw0; cv.height = ch0; }
       const n = Math.max(1, R.length); cellW = Math.min(W / n, HH * (opt.solo ? .2 : .45)); P1 = Math.min(cellW / 1.15, opt.solo ? 210 : HH * .265); LANE = cellW / P1; cellH = opt.solo ? clamp(Math.min(HH * .17, cellW * .95), 46, 150) : clamp(Math.min(HH * .2, cellW * .95), 46, 240);
+      zr = clamp((HH - cellH - P1 * .15) / 4.7 / P1, .5, 1);   // 달릴 때 크기: 가장 가까운 아이가 높이 떠도 화면을 안 움직이고 들어가게
       // 글자는 칸 안에 꼭 들어가게: 글꼴이 늦게 오거나 못 와도 안 잘리도록 그때그때 재요. 큰 글자는 속도, 작은 글자는 순위와 회전 수
       const cw = opt.solo ? Math.min(W, 260) : cellW, room = cw - 10, wide = (w, tx) => { g.font = `${w} 100px "Barlow Condensed","Noto Sans KR",sans-serif`; return Math.max(1, ...tx.map(x => g.measureText(x).width)) / 100; };
       cells.style.setProperty('--a', Math.min(room / (wide(800, ['38']) + wide(700, ['km/h']) * .3 + .8), cellH * .54) + 'px'); cells.style.setProperty('--b', Math.min(room / (wide(700, ['10위 · 188', '센서 끊김']) + .04), cellH * .32) + 'px');
@@ -371,8 +376,8 @@
     const B = q('.rcB'), M = q('.rcM'), LT = q('.rcLt');
     function setLights(n) { lights = n; [...LT.children].forEach((x, i) => { x.className = i < n ? ['r', 'y', 'y', 'g'][i] : ''; }); }
     function toIdle() {
-      sig.stop(); mode = 'idle'; whoDraw = null; raceT = 0; gate = gateV = 0; firstAt = 0; base = vb = span = 0; cut = null; pan = 0; camUp = 0; zoom = 1; cheer = popAt = -9; came = [];
-      R.forEach(r => Object.assign(r, { rs: null, vb: 0, vbT: 0, sayAt: -9, s: 0, v: 0, pv: 0, fin: 0, jump: null, jumps: 0, top: 0, rank: 0, lastVis: 0, mn: 0, sq: 0, man: null, mans: 0, free: 0, hi: 0, buf: [], hold: 0, gapped: null, bump: 0 }));
+      sig.stop(); mode = 'idle'; whoDraw = null; raceT = 0; gate = gateV = 0; firstAt = 0; base = vb = span = 0; cut = null; pan = 0; zoom = 1; cheer = popAt = -9; came = [];
+      R.forEach(r => Object.assign(r, { rs: null, vb: 0, vbT: 0, sayAt: -9, s: 0, v: 0, pv: 0, fin: 0, jump: null, jumps: 0, top: 0, rank: 0, lastVis: 0, mn: 0, sq: 0, man: null, mans: 0, free: 0, hi: 0, buf: [], hold: 0, gapped: null, bump: 0, pre: 0, gain: 0, lost: 0 }));
       TW.innerHTML = POP.innerHTML = ''; came = []; popAt = -9; PK.parentNode.hidden = false;
       box.hidden = true; q('.rcEnd').hidden = true; q('.rcGo').hidden = false; LT.hidden = true; setLights(0); B.hidden = false; B.textContent = '출발'; sync(); drawCells();
     }
@@ -386,13 +391,23 @@
       sig.run(n => { if (mode !== 'signal') return; if (n < 4) setLights(n); else open(); }, w => { if (mode === 'signal') M.textContent = w; });
     };
     q('.rcEnd').onclick = () => finish();
+    /** 스타트왕: 게이트가 열린 뒤 5초 안에 자기 최고 속도에 가장 가까이 간 한 명. 기어는 그대로라서 회전 수로 견줘요. 계산을 바꾸려면 near만 고치면 돼요.
+        - 센서가 1초쯤 늦게 알려 줘서 0.8초부터 5.8초까지를 그 5초로 봐요.
+        - 자기 최고는 지난 기록과 이번 경기 가운데 높은 쪽. 지난 기록이 없는 아이는 견줄 게 없어서 이번에는 빼고, 다음 경기부터 넣어요.
+        - 출발 전부터 이미 빨리 돌리던 아이(15%도 안 올린 아이)와, 9초 안에 센서가 끊긴 아이는 빼요. 반응 속도가 아니라서 숫자는 안 보여 줘요 */
+    const ST0 = .8, ST1 = 5.8, STOK = 9, past = r => Math.max(best[r.key] || 0, r.rec || 0);
+    function startKing() {
+      if (opt.solo || raceT < STOK) return null;
+      const near = r => r.gain / Math.max(past(r), r.hold), L = R.filter(r => !r.lost && past(r) && r.gain - r.pre > .15 * past(r));
+      return L.length ? L.reduce((a, r) => near(r) > near(a) ? r : a) : null;
+    }
     function order() { return [...R].sort((a, b) => (a.fin && b.fin ? a.fin - b.fin : a.fin ? -1 : b.fin ? 1 : b.s - a.s)); }
     function finish() {
-      if (mode !== 'race') return; mode = 'done'; learn(); sig.crowd(0); POP.innerHTML = ''; TW.innerHTML = ''; q('.rcEnd').hidden = true; q('.rcGo').hidden = true;
+      if (mode !== 'race') return; mode = 'done'; const king = startKing(), none = !king && !opt.solo && R.length > 1 && !R.some(past); learn(); sig.crowd(0); POP.innerHTML = ''; TW.innerHTML = ''; q('.rcEnd').hidden = true; q('.rcGo').hidden = true;
       const o = order(), two = o.length > 6;
-      box.innerHTML = `<div class="rcRs"><h2>경주 결과</h2><div class="rcL" style="--r:${two ? Math.ceil(o.length / 2) : o.length}">${o.map((r, i) => { return `<div class="${i === 0 && r.fin ? 'w' : ''}"><em>${r.fin || r.s > 1 ? i + 1 + '위' : '–'}</em><i style="${r.chip}">${esc(r.key)}</i><em class="t">${r.fin ? r.fin.toFixed(1) + '초' : Math.floor(r.s) + 'm'}</em><small>${r.gapped ? '첫 점프 성공 · ' : '최고 '}${Math.round(r.top)}rpm<br>점프 ${r.jumps} · 매뉴얼 ${r.mans}</small></div>`; }).join('')}</div><div class="rcF"><button type="button"${!opt.solo && nextG() ? '' : ' class="go"'} data-a="again">다시 달리기</button>${!opt.solo && nextG() ? `<button type="button" class="go" data-a="next">다음은 ${nextG()}조 ${count(nextG())}명</button>` : ''}</div></div>`;
+      box.innerHTML = `<div class="rcRs"><div class="rcH"><h2>경기 결과</h2>${king ? `<p class="rcK"><b>스타트왕</b><i style="${king.chip}">${esc(king.key)}</i><span>5초 안에 자기 최고 속도에 가장 가까이 갔어요</span></p>` : none ? '<p class="rcK"><span>스타트왕은 다음 경기부터 뽑아요</span></p>' : ''}</div><div class="rcL" style="--r:${two ? Math.ceil(o.length / 2) : o.length}">${o.map((r, i) => { return `<div class="${i === 0 && r.fin ? 'w' : ''}"><em>${r.fin || r.s > 1 ? i + 1 + '위' : '–'}</em><i style="${r.chip}">${esc(r.key)}</i><em class="t">${r.fin ? r.fin.toFixed(1) + '초' : Math.floor(r.s) + 'm'}</em><small>${r.gapped ? '첫 점프 성공 · ' : '최고 '}${Math.round(r.top)}rpm<br>점프 ${r.jumps} · 매뉴얼 ${r.mans}</small></div>`; }).join('')}</div><div class="rcF"><button type="button"${!opt.solo && nextG() ? '' : ' class="go"'} data-a="again">다시 달리기</button>${!opt.solo && nextG() ? `<button type="button" class="go" data-a="next">다음은 ${nextG()}조 ${count(nextG())}명</button>` : ''}</div></div>`;
       box.hidden = false; box.onclick = e => { if (e.target.closest('[data-a="again"]')) toIdle(); else if (e.target.closest('[data-a="next"]')) { G.cur = nextG(); keepG(); toIdle(); whoBox(); } };
-      if (opt.onEnd) opt.onEnd(o.map((r, i) => ({ key: r.key, rank: i + 1, sec: r.fin || null, m: Math.min(C.goal, r.s), top: r.top, jumps: r.jumps, mans: r.mans, gap: r.gapped, track: C.def.id, hill: C.def.hill })));
+      if (opt.onEnd) opt.onEnd(o.map((r, i) => ({ key: r.key, rank: i + 1, sec: r.fin || null, m: Math.min(C.goal, r.s), top: r.top, jumps: r.jumps, mans: r.mans, gap: r.gapped, start: r === king, track: C.def.id, hill: C.def.hill })));
     }
 
     // ---------- 달리기 ----------
@@ -420,13 +435,6 @@
       const e = k => 1 - Math.exp(-dt / k); r.mn += ((r.man && vs >= r.man.a ? 1 : 0) - r.mn) * e(.09);
       const up = r.jump || r.man ? 0 : clamp(C.bump(vs + .2) / .8, 0, 1); r.sq += (Math.max(up, r.jump ? .55 : 0, t - (r.landed || -9) < .18 ? .8 : 0) - r.sq) * e(.07);
     }
-    /** 사람이 적어 크게 보일 때, 다 같이 모글 위로 올라가거나 뜨면 화면도 따라 올라가요 */
-    function follow(dt) {
-      if (!R.length) return; const L = R.map(r => { const v = Math.max(r.vis || 0, base); return (C.bump(v) + r.up * (r.jump && r.jump.far ? .25 : .8)) * clamp(1.4 - (v - base) / 12, 0, 1); }), lo = Math.min(...R.map((r, i) => L[i] + (r.fin ? Math.max(0, t - (r.lastFin || 0)) * 2 : 0))), av = L.reduce((a, b) => a + b, 0) / L.length;
-      camUp += (Math.min(av, (lo > 8 ? 0 : lo) + (R.length > 6 ? .3 : .15)) - camUp) * (1 - Math.exp(-dt / .11));
-      // 누가 높이 떠서 화면 위로 나가려 하면 화면을 조금 멀리 잡았다가 천천히 돌아와요
-      const hi = Math.min(...R.map(r => r.Yh == null ? 1e4 : r.Yh)); if (hi < 9e3) { const e = (hi - HH * (opt.solo ? .1 : .055)) / (3.2 * P1); zoom = clamp(zoom + (e < 0 ? e * (1 - Math.exp(-dt / .09)) * 1.6 : Math.min(e, .25) * (1 - Math.exp(-dt / .5))), .62, 1); }
-    }
     function step(dt) {
       t += dt; sync();
       if (gateV) { gateV += 26 * dt; gate = Math.min(1, gate + gateV * dt); if (gate >= 1) gateV = 0; }
@@ -438,6 +446,9 @@
         r.v = racing ? (r.pv + C.roll(r.s)) * (r.bump ? 1 - .3 * (1 - smooth((t - r.bump) / 1.1)) : 1) : r.pv;
         r.eff = (r.eff || 0) + ((r.live ? r.cad : 0) / top(r) - (r.eff || 0)) * (1 - Math.exp(-dt / .45));
         r.ph = (r.ph + (r.fin && r.v > 1 ? 0 : r.cad / 60 * 6.2832 * dt)) % 6.2832;
+        r.cs = (r.cs || 0) + ((r.live ? r.cad : 0) - (r.cs || 0)) * (1 - Math.exp(-dt / .4));
+        if (raceT < ST0) { r.pre += (r.cad - r.pre) * (1 - Math.exp(-dt / .8)); r.gain = 0; } else if (mode === 'race' && raceT < ST1) r.gain = Math.max(r.gain, r.cs);
+        if (!r.live && raceT < STOK && mode !== 'idle') r.lost = 1;
         if (!racing) { r.roll += r.cad / 60 * dt * 2; continue; }
         const s0 = r.s; r.s += r.v * dt; r.roll += r.v * dt * .7;
         if (mode === 'race' && !r.fin) {
@@ -472,12 +483,14 @@
           for (const j of C.jumps) {
             if (!on(j.lip)) continue;
             if (j.k === 'G') r.jump = { j, h: 1.9, w: (Math.random() - .5) * .4, far: 1 };
-            else if (r.eff >= JUMP[j.k] && r.v >= V_MIN) { r.jump = { j, h: clamp(1.6 + (r.eff - JUMP[j.k]) * 8, 1.6, R.length > 6 ? 2.5 : 2.1), w: (Math.random() < .5 ? -1 : 1) * (.12 + Math.random() * .2) }; if (!r.fin) r.jumps++; }
-            else if (r.eff >= MAN && r.v >= V_MIN && j.k !== 'D') { r.man = { a: j.lip, b: j.land + .5 }; if (!r.fin) r.mans++; }
+            else if (r.eff >= JUMP && r.v >= V_MIN) { r.jump = { j, h: clamp(1.6 + (r.eff - JUMP) * 8, 1.6, R.length > 6 ? 2.5 : 2.1), w: (Math.random() < .5 ? -1 : 1) * (.12 + Math.random() * .2) }; if (!r.fin) r.jumps++; }
+            else if (r.eff >= MAN && r.v >= V_MIN) { r.man = { a: j.lip, b: j.land + .5 }; if (!r.fin) r.mans++; }
           }
-          // 리듬: 매뉴얼로 모글 하나(빠르면 둘)를 넘고, 다음 모글은 펌핑으로 밀고, 또 매뉴얼
-          if (!r.man) for (let i = 0; i < C.crests.length; i++) {
-            const c = C.crests[i], n = r.eff >= DBL ? 2 : 1, e = C.crests[i + n]; if (!on(c.s - 1) || c.s < r.free || r.eff < MAN || r.v < V_MIN || !e || e.end !== c.end) continue;
+          // 리듬: 정말 빠르면 모글에서 모글로 점프, 적당히 빠르면 매뉴얼로 하나(조금 더 빠르면 둘)를 넘고, 다음 모글은 펌핑으로 밀고, 또
+          if (!r.man && !r.jump) for (let i = 0; i < C.crests.length; i++) {
+            const c = C.crests[i], n = r.eff >= DBL ? 2 : 1, e = C.crests[i + n]; if (!(on(c.s - 1) || on(c.s)) || c.s < r.free || r.eff < MAN || r.v < V_MIN || !e || e.end !== c.end) continue;
+            if (r.eff >= JUMP) { if (!on(c.s)) continue; const e1 = C.crests[i + 1]; r.jump = { j: { k: 'R', lip: c.s, land: e1.s + .8 }, h: clamp(.9 + (r.eff - JUMP) * 4, .9, 1.4), w: (Math.random() - .5) * .3 }; r.free = e1.s + 1; if (!r.fin) r.jumps++; continue; }
+            if (!on(c.s - 1)) continue;
             r.man = { a: c.s - 1, b: e.s + .3, n }; r.free = e.s + 1; if (!r.fin) r.mans++; if (n > 1 && R.length < 5 && t - (r.sayAt || -9) > 1.5 && r.dbl !== c.end) { r.dbl = c.end; r.say = '더블매뉴얼!'; r.sayAt = t; }
           }
         }
@@ -487,11 +500,11 @@
         pose(r, vs, dt);
         r.lastVis = vs;
       }
-      follow(dt);
+      zoom = mix(1, zr, smooth(base / (C.H0 + C.HL)));   // 게이트에서만 크게 잡고, 힐을 내려가며 한 번만 물러나요
       if (came.length) arrive(); if (popAt > 0 && t - popAt > 2.2) { POP.innerHTML = ''; popAt = -9; }
       order().forEach((r, i) => { r.rank = i + 1; });
       if (mode === 'race') {
-        // 신나는 순간: 앞지르기와, 이번 경주에서 자기 최고 속도를 넘을 때. 1등이 아니어도 누구나 나와요
+        // 신나는 순간: 앞지르기와, 이번 경기에서 자기 최고 속도를 넘을 때. 1등이 아니어도 누구나 나와요
         for (const r of R) r.rw = r.rs;
         for (const r of R) {
           if (r.rs == null || raceT < 3) { r.rs = r.rank; r.rt = t; } else if (r.rank === r.rs) r.rt = t; else if (t - r.rt > .5) { if (r.rank < r.rs && !r.fin && r.v > 2 && R.some(x => x.live && x.rank > r.rank && x.rw < r.rs)) { r.say = '추월!'; r.sayAt = t; } r.rs = r.rank; r.rt = t; }
@@ -506,6 +519,7 @@
 
     // ---------- 그리기 ----------
     const SKY0 = [8, 10, 26], SKY1 = [44, 40, 88], FOG = [34, 34, 66], DIRT = [[150, 112, 78], [138, 101, 69]], GRASS = [[26, 74, 46], [22, 64, 40]];
+    const CROWD = [[196, 200, 214], [120, 130, 158], [84, 92, 122], [164, 150, 138]];   // 관중: 선수보다 튀지 않게 차분한 색
     const STARS = Array.from({ length: 70 }, (_, i) => [(i * 137.5) % 1000 / 1000, ((i * 71.3) % 100) / 100, .5 + (i % 3) * .4]);
     const ZC = 18;   // 카메라가 뒤로 물러선 거리. 클수록 앞뒤 크기 차이가 작아요
     let Hor = 0, F = 1, camH = 5, fz = 1;
@@ -515,12 +529,12 @@
       const n = Math.max(1, R.length), half = Math.max(n, 3) * LANE / 2 + .5;
       P = P1 * zoom;
       const nearY = HH - cellH - Math.max(6, P * .18);
-      Hor = clamp(HH * .2, 20, nearY - P * 2.2); let hc = (nearY - Hor) / P; if (hc > 6.5) { hc = 6.5; Hor = nearY - hc * P; }
+      Hor = clamp(HH * .13, 20, nearY - P * 2.2); let hc = (nearY - Hor) / P; if (hc > 6.5) { hc = 6.5; Hor = nearY - hc * P; }
       F = P * ZC; const WL = Math.min(1.5, HH * .15 / P), k0 = DEEP / Math.max(span + 2, 15);   // 화면에서 1m를 얼마나 길게 보여 줄지
       // 게이트 힐: 꼭대기에서는 앞을 아주 깊게 보여 줘서 트랙이 발밑 아래로 까마득하게 보이고, 내려가면서 보통 거리로 돌아와요. 비탈이 꼭대기에 가려지지 않을 만큼 깊게 잡아요
       const dn = 1 - smooth((base + span * .5 - C.H0 - C.HL * .3) / (C.HL * .8)), top = HH * .07, kh = (ZC + 3) * C.steep / ((nearY - Math.min(top, Hor)) / P) * 1.04;
       Hor = mix(Hor, Math.min(top, Hor), dn); hc = (nearY - Hor) / P; const k = mix(k0, Math.max(k0, kh), dn); fz = k0 / k;
-      camH = hc + C.hill(base) + camUp;
+      camH = hc + C.hill(base);
       // 하늘
       const sky = g.createLinearGradient(0, 0, 0, Hor + 4); sky.addColorStop(0, rgb(SKY0)); sky.addColorStop(1, rgb(SKY1)); g.fillStyle = sky; g.fillRect(0, 0, W, Hor + 60);
       g.fillStyle = 'rgb(220,225,255)'; for (const s of STARS) { const x = ((s[0] - pan * .6) % 1 + 1) % 1 * W; g.globalAlpha = .25 + .5 * s[2] * .6; g.fillRect(x, s[1] * Hor * .8, s[2] * 1.4, s[2] * 1.4); } g.globalAlpha = 1;
@@ -529,7 +543,7 @@
       const gd = g.createLinearGradient(0, Hor, 0, Hor + (HH - Hor) * .3); gd.addColorStop(0, rgb(FOG)); gd.addColorStop(1, rgb([30, 52, 58])); g.fillStyle = gd; g.fillRect(0, Hor, W, HH - Hor);
       // 멀리 관중석 둘: 코너를 돌면 옆으로 지나가고 반대쪽 것이 나와요
       for (const [off, ww, hh] of [[0, .95, .42], [1.5, .6, .3]]) { const c = (((off - pan * .95) % 3 + 4.5) % 3 - 1.5) * W + W / 2, w = W * ww, x0 = c - w / 2, h = Hor * hh, y = Hor + 5; if (x0 > W || x0 + w < 0) continue; g.fillStyle = 'rgb(24,26,54)'; g.beginPath(); g.moveTo(x0, y); g.lineTo(x0 + w * .04, y - h); g.lineTo(x0 + w * .96, y - h); g.lineTo(x0 + w, y); g.closePath(); g.fill();
-        for (let i = 0; i < 180; i++) { const a = (i * 61.8) % 100 / 100, b = (i * 37.7) % 100 / 100, c = PAL[i % 10][1]; g.globalAlpha = .28 + .3 * Math.abs(Math.sin(t * 2 + i)); g.fillStyle = rgb(c); g.fillRect(x0 + w * (.05 + .9 * a), y - h * (.1 + .78 * b), 3, 3); } g.globalAlpha = 1; }
+        for (let i = 0; i < 180; i++) { const a = (i * 61.8) % 100 / 100, b = (i * 37.7) % 100 / 100, c = CROWD[i % 4]; g.globalAlpha = .28 + .3 * Math.abs(Math.sin(t * 2 + i)); g.fillStyle = rgb(c); g.fillRect(x0 + w * (.05 + .9 * a), y - h * (.1 + .78 * b), 3, 3); } g.globalAlpha = 1; }
 
       // 길: 앞에서 뒤로 점을 잡고, 뒤에서 앞으로 칠해요
       const near = -11 / k, far = 62 / k, S0 = Math.floor(base + near), pts = [];
@@ -583,13 +597,11 @@
         }
         quad(-half, half, rgb(dc));
         for (const j of C.jumps) if (j.k === 'T' && mid > j.lip && mid < j.land) quad(-half, half, rgb(mixC(mixC(d, [226, 196, 150], .5), FOG, fog)));   // 테이블탑의 평평한 윗면
-        const edge = rgb(mixC(even ? [240, 240, 240] : [255, 61, 154], FOG, fog)); quad(-half, -half + .16, edge); quad(half - .16, half, edge);
+        const edge = rgb(mixC(even ? [226, 228, 234] : [84, 88, 104], FOG, fog)); quad(-half, -half + .16, edge); quad(half - .16, half, edge);
         // 코너 바깥쪽 높은 흙벽
         if (a.T || b.T) { const sd = -Math.sign(a.T || b.T), W3 = o => [o.X + sd * half * o.sc, sd < 0 ? o.yl : o.yr, o.X + sd * (half + 1.3 * Math.abs(o.T)) * o.sc, (sd < 0 ? o.yl : o.yr) - WL * Math.abs(o.T) * o.sc], u = W3(a), v = W3(b);
           g.fillStyle = rgb(mixC(even ? [176, 128, 84] : [156, 110, 70], FOG, fog)); g.beginPath(); g.moveTo(u[0], u[1]); g.lineTo(u[2], u[3]); g.lineTo(v[2], v[3] - .8); g.lineTo(v[0], v[1] - .8); g.closePath(); g.fill();
           g.strokeStyle = rgb(mixC([250, 240, 220], FOG, fog)); g.lineWidth = Math.max(1, a.sc * .09); g.beginPath(); g.moveTo(u[2], u[3]); g.lineTo(v[2], v[3]); g.stroke(); }
-        // 내 선수까지 이어지는 레인 불빛 (옷 색)
-        for (let j = 0; j < R.length; j++) { const r = R[j], vs = Math.max(r.vis || 0, base); if (a.s >= vs) continue; const x = laneX(j); quad(x - LANE * .36, x + LANE * .36, rgb(mixC(dc, r.col, .26))); }
         // 모글 끝선: 뜨는 곳은 굵게, 꼭대기는 가늘게
         while (mi >= 0 && C.marks[mi][0] >= b.s - .01) mi--;
         if (mi >= 0 && C.marks[mi][0] >= a.s - .01) { const m = C.marks[mi], e = at(m[0], 0), w = m[1] > 1 ? .13 : .07; g.strokeStyle = rgb(mixC([255, 244, 222], FOG, fog), m[1] > 1 ? .95 : .6); g.lineWidth = Math.max(1, e.sc * w); g.lineCap = 'butt'; g.beginPath(); g.moveTo(e.X - half * e.sc, e.Y); g.lineTo(e.X + half * e.sc, e.Y); g.stroke(); }
@@ -609,7 +621,7 @@
         g.fillStyle = 'rgb(112,118,140)'; g.strokeStyle = 'rgb(24,24,34)'; g.lineWidth = Math.max(1, L.sc * .035);
         g.beginPath(); g.moveTo(L.X, L.Y); g.lineTo(fw.X, fw.Y - h * fw.sc); g.lineTo(fr.X, fr.Y - h * fr.sc); g.lineTo(Rr.X, Rr.Y); g.closePath(); g.fill(); g.stroke();
         const N = Math.max(1, R.length); g.beginPath(); for (let i = 0; i <= N; i++) { const u = i / N; g.moveTo(mix(L.X, Rr.X, u), L.Y); g.lineTo(mix(fw.X, fr.X, u), fw.Y - h * fw.sc); } g.stroke();
-        for (const [p, f] of [[L, -1], [Rr, 1]]) { g.fillStyle = 'rgb(255,61,154)'; g.fillRect(p.X + f * p.sc * .05 - p.sc * .07, p.Y - p.sc * 1.5, p.sc * .14, p.sc * 1.5); g.beginPath(); g.arc(p.X + f * p.sc * .05, p.Y - p.sc * 1.55, p.sc * .15, 0, 7); g.fillStyle = gate > 0 || mode === 'race' ? 'rgb(0,224,110)' : lights ? 'rgb(255,200,20)' : 'rgb(255,40,40)'; g.fill(); }
+        for (const [p, f] of [[L, -1], [Rr, 1]]) { g.fillStyle = 'rgb(92,98,120)'; g.fillRect(p.X + f * p.sc * .05 - p.sc * .07, p.Y - p.sc * 1.5, p.sc * .14, p.sc * 1.5); g.beginPath(); g.arc(p.X + f * p.sc * .05, p.Y - p.sc * 1.55, p.sc * .15, 0, 7); g.fillStyle = gate > 0 || mode === 'race' ? 'rgb(0,224,110)' : lights ? 'rgb(255,200,20)' : 'rgb(255,40,40)'; g.fill(); }
         return;
       }
       if (o.arch) {
@@ -625,7 +637,7 @@
       }
       if (o.chev) {   // 코너 화살표 판
         const d = Math.sign(o.chev), A = Math.abs(o.chev), e = at(o.s, -d * half), a = at(o.s, -d * (half + 1.3 * A)), al = fogA(a.z); if (al < .05) return; g.globalAlpha = al;
-        const h = a.sc * WL * .6, w = h * 1.6, y = e.Y - (WL * A + .2) * a.sc - h, x = a.X; g.fillStyle = 'rgb(60,60,70)'; g.fillRect(x - a.sc * .05, y + h, a.sc * .1, a.sc * .25); g.fillStyle = 'rgb(255,214,10)'; rr(g, x - w / 2, y, w, h, h * .12); g.fill();
+        const h = a.sc * WL * .6, w = h * 1.6, y = e.Y - (WL * A + .2) * a.sc - h, x = a.X; g.fillStyle = 'rgb(60,60,70)'; g.fillRect(x - a.sc * .05, y + h, a.sc * .1, a.sc * .25); g.fillStyle = 'rgb(232,234,240)'; rr(g, x - w / 2, y, w, h, h * .12); g.fill();
         g.strokeStyle = 'rgb(16,16,20)'; g.lineWidth = h * .2; g.lineJoin = 'miter'; g.lineCap = 'butt'; for (const c of [-.2, .2]) { g.beginPath(); g.moveTo(x + (c - d * .11) * w, y + h * .18); g.lineTo(x + (c + d * .11) * w, y + h * .5); g.lineTo(x + (c - d * .11) * w, y + h * .82); g.stroke(); } g.globalAlpha = 1; return;
       }
       // 길옆: 깃발, 조명탑, 관중
@@ -637,9 +649,9 @@
           const h = 7.5; g.fillStyle = 'rgb(96,100,116)'; g.fillRect(a.X - a.sc * .07, a.Y - h * a.sc, a.sc * .14, h * a.sc);
           const ly = a.Y - h * a.sc; g.fillStyle = 'rgba(255,250,220,.16)'; g.beginPath(); g.arc(a.X, ly, a.sc * 1.5, 0, 7); g.fill(); g.fillStyle = 'rgb(255,252,232)'; rr(g, a.X - a.sc * .6, ly - a.sc * .28, a.sc * 1.2, a.sc * .5, a.sc * .08); g.fill();
         } else if (kind === 2 || kind === 3) {   // 관중
-          for (let j = 0; j < 4; j++) { const x = a.X + sd * (j * .62 + .2) * a.sc, hop = mode === 'race' ? Math.abs(Math.sin(t * 7 + j * 1.9 + id)) * .14 : 0, y = a.Y - hop * a.sc, c = PAL[(id * 3 + j * 5) % 10][1]; g.fillStyle = rgb(mixC(c, [30, 30, 60], .45)); rr(g, x - a.sc * .2, y - a.sc * 1.05, a.sc * .4, a.sc * 1.05, a.sc * .14); g.fill(); g.fillStyle = rgb(mixC(SKIN, [30, 30, 60], .25)); g.beginPath(); g.arc(x, y - a.sc * 1.2, a.sc * .16, 0, 7); g.fill(); }
+          for (let j = 0; j < 4; j++) { const x = a.X + sd * (j * .62 + .2) * a.sc, hop = mode === 'race' ? Math.abs(Math.sin(t * 7 + j * 1.9 + id)) * .14 : 0, y = a.Y - hop * a.sc, c = CROWD[(id * 3 + j * 5) % 4]; g.fillStyle = rgb(mixC(c, [30, 30, 60], .45)); rr(g, x - a.sc * .2, y - a.sc * 1.05, a.sc * .4, a.sc * 1.05, a.sc * .14); g.fill(); g.fillStyle = rgb(mixC(SKIN, [30, 30, 60], .25)); g.beginPath(); g.arc(x, y - a.sc * 1.2, a.sc * .16, 0, 7); g.fill(); }
         } else {   // 깃발
-          const h = 2.6, wv = Math.sin(t * 4 + id) * .12; g.fillStyle = 'rgb(200,204,214)'; g.fillRect(a.X - a.sc * .03, a.Y - h * a.sc, a.sc * .06, h * a.sc); g.fillStyle = id % 2 ? 'rgb(255,61,154)' : 'rgb(64,217,255)'; g.beginPath(); g.moveTo(a.X, a.Y - h * a.sc); g.quadraticCurveTo(a.X + sd * a.sc * .5, a.Y - (h + wv) * a.sc, a.X + sd * a.sc * .95, a.Y - (h - .15 - wv) * a.sc); g.lineTo(a.X + sd * a.sc * .9, a.Y - (h - 1.1 - wv) * a.sc); g.quadraticCurveTo(a.X + sd * a.sc * .45, a.Y - (h - .9 + wv) * a.sc, a.X, a.Y - (h - 1.15) * a.sc); g.closePath(); g.fill();
+          const h = 2.6, wv = Math.sin(t * 4 + id) * .12; g.fillStyle = 'rgb(200,204,214)'; g.fillRect(a.X - a.sc * .03, a.Y - h * a.sc, a.sc * .06, h * a.sc); g.fillStyle = id % 2 ? 'rgb(150,158,182)' : 'rgb(214,218,230)'; g.beginPath(); g.moveTo(a.X, a.Y - h * a.sc); g.quadraticCurveTo(a.X + sd * a.sc * .5, a.Y - (h + wv) * a.sc, a.X + sd * a.sc * .95, a.Y - (h - .15 - wv) * a.sc); g.lineTo(a.X + sd * a.sc * .9, a.Y - (h - 1.1 - wv) * a.sc); g.quadraticCurveTo(a.X + sd * a.sc * .45, a.Y - (h - .9 + wv) * a.sc, a.X, a.Y - (h - 1.15) * a.sc); g.closePath(); g.fill();
         }
         g.globalAlpha = 1;
       }
@@ -654,7 +666,7 @@
     }
     /** 머리 위 한마디 (추월!, 최고 속도!) */
     function says() {
-      for (const r of R) { const u = (t - (r.sayAt || -9)) / 1.5; if (u < 0 || u > 1 || r.X == null || r.fin) continue; const f = clamp(HH * .042, 15, 46), y = Math.max(f * 1.2, r.Yh - f * (.5 + .5 * smooth(u * 3))); g.globalAlpha = u > .75 ? (1 - u) * 4 : 1; g.font = `800 ${f}px "Noto Sans KR",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; const w = g.measureText(r.say).width + f * .8, bx = y - f * .75 < hudU() * 3.1 ? hudU() * 6.1 : 0, x = clamp(r.X, bx + w / 2 + 4, W - w / 2 - 4); g.fillStyle = r.say === '추월!' ? 'rgb(255,61,154)' : 'rgb(64,217,255)'; rr(g, x - w / 2, y - f * .75, w, f * 1.5, f * .5); g.fill(); g.fillStyle = 'rgb(0,0,0)'; g.fillText(r.say, x, y + f * .05); }
+      for (const r of R) { const u = (t - (r.sayAt || -9)) / 1.5; if (u < 0 || u > 1 || r.X == null || r.fin) continue; const f = clamp(HH * .042, 15, 46), y = Math.max(f * 1.2, r.Yh - f * (.5 + .5 * smooth(u * 3))); g.globalAlpha = u > .75 ? (1 - u) * 4 : 1; g.font = `800 ${f}px "Noto Sans KR",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; const w = g.measureText(r.say).width + f * .8, bx = y - f * .75 < hudU() * 3.1 ? hudU() * 6.1 : 0, x = clamp(r.X, bx + w / 2 + 4, W - w / 2 - 4); g.fillStyle = 'rgba(12,13,20,.88)'; rr(g, x - w / 2, y - f * .75, w, f * 1.5, f * .5); g.fill(); g.fillStyle = 'rgb(255,255,255)'; g.fillText(r.say, x, y + f * .05); }
       g.globalAlpha = 1;
     }
     const racing = () => mode === 'race' || mode === 'done';
@@ -668,8 +680,8 @@
       const tl = C.turnAt(vs) * clamp(r.v / 9, 0, 1) * .42, fast = r.cad >= 150 && !r.fin && (mode === 'race');
       // 그림자
       g.fillStyle = `rgba(0,0,0,${up > .1 ? .55 : .42})`; g.beginPath(); g.ellipse(p.X, p.Y + sc * .02, sc * (up > .1 ? .32 : .36), sc * (up > .1 ? .085 : .1), 0, 0, 7); g.fill();
-      // 빠를수록 길어지는 자기 색 바람 꼬리
-      if (r.v > 5.5 && mode === 'race') { const k = clamp((r.v - 5.5) / 5, 0, 1); g.lineCap = 'round'; for (let i = 0; i < 6; i++) { const u = (t * 3 + i * .37 + r.ph * .02) % 1, x = p.X + (i % 2 ? 1 : -1) * sc * (.3 + (i % 3) * .07), y = p.Y - up * sc - sc * (.25 + (i * .31 % 1) * 1.1); g.strokeStyle = rgb(mixC(r.col, [255, 255, 255], .5), (1 - u) * .7 * k); g.lineWidth = sc * .022; g.beginPath(); g.moveTo(x, y + sc * u * .3); g.lineTo(x + (i % 2 ? 1 : -1) * sc * .05 * k, y + sc * (u * .3 + .12 + .3 * k)); g.stroke(); } }
+      // 빠를수록 길어지는 바람 꼬리
+      if (r.v > 5.5 && mode === 'race') { const k = clamp((r.v - 5.5) / 5, 0, 1); g.lineCap = 'round'; for (let i = 0; i < 6; i++) { const u = (t * 3 + i * .37 + r.ph * .02) % 1, x = p.X + (i % 2 ? 1 : -1) * sc * (.3 + (i % 3) * .07), y = p.Y - up * sc - sc * (.25 + (i * .31 % 1) * 1.1); g.strokeStyle = rgb([255, 255, 255], (1 - u) * .55 * k); g.lineWidth = sc * .022; g.beginPath(); g.moveTo(x, y + sc * u * .3); g.lineTo(x + (i % 2 ? 1 : -1) * sc * .05 * k, y + sc * (u * .3 + .12 + .3 * k)); g.stroke(); } }
       // 흙먼지, 150rpm이 넘으면 불꽃
       if (!up && r.v > 5) { for (let i = 0; i < 4; i++) { const u = (t * 2.6 + i / 4 + r.ph * .01) % 1; g.fillStyle = `rgba(190,158,120,${.34 * (1 - u)})`; g.beginPath(); g.arc(p.X + (i % 2 ? 1 : -1) * sc * (.06 + u * .24), p.Y - sc * u * .16, sc * (.05 + u * .11), 0, 7); g.fill(); } }
       if (fast) for (let i = 0; i < 5; i++) { const u = (t * 3.4 + i / 5) % 1, y = p.Y - up * sc; g.fillStyle = u < .4 ? `rgba(255,226,90,${.85 * (1 - u)})` : `rgba(255,82,13,${.8 * (1 - u)})`; g.beginPath(); g.arc(p.X + Math.sin(i * 2.4 + t * 9) * sc * .1, y - sc * (.02 + u * .34), sc * .11 * (1 - u * .7), 0, 7); g.fill(); }
@@ -714,7 +726,7 @@
       }
       if (whoDraw) whoDraw(true);
       if (WB && mode === 'idle') { const tx = (G.cur ? G.cur + '조' : '선수') + ` ${R.length}명 ▾`; if (WB.textContent !== tx) WB.textContent = tx; }
-      if (mode === 'idle') { const go = R.filter(r => r.cad > 20).length; M.textContent = !R.length && all.length ? '달릴 선수를 골라 주세요' : !R.length ? '센서를 붙이거나 아이 폰에서 대세 페달을 켜면 게이트에 서요' : opt.solo ? '페달을 돌리며 기다려요' : `${G.cur && !opt.solo ? G.cur + '조 ' : ''}${R.length}명이 게이트에 섰어요 · ${go}명 페달 돌리는 중${C.gap ? ' · 첫 점프는 어른 선수 속도여야 넘어요' : ''}`; B.disabled = !R.length; B.style.opacity = R.length ? 1 : .4; }
+      if (mode === 'idle') { const go = R.filter(r => r.cad > 20).length; M.textContent = !R.length && all.length ? '달릴 선수를 골라 주세요' : !R.length ? '센서를 붙이거나 아이 폰에서 대세 페달을 켜면 게이트에 서요' : opt.solo ? '페달을 돌리며 기다려요' : `${G.cur && !opt.solo ? G.cur + '조 ' : ''}${R.length}명이 게이트에 섰어요 · ${go}명 페달 돌리는 중`; B.disabled = !R.length; B.style.opacity = R.length ? 1 : .4; }
     }
 
     let raf = 0, last = 0, cellT = 0;

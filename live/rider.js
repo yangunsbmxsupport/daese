@@ -1,5 +1,5 @@
-/* 대세 선수 캐릭터: 뒤에서 본 BMX 선수 그림과 캐릭터 꾸미기예요. 단체 경주(live/race.js)와 아이 정보가 같이 써요.
-   - 꾸민 모습은 글자 20개짜리 짧은 줄로 기록장 아이정보 '꾸미기' 칸에 남아요. 그래서 폰에서 고른 모습이 노트북 경주에도 나와요.
+/* 대세 선수 캐릭터: 뒤에서 본 BMX 선수 그림과 캐릭터 꾸미기예요. 단체 경기(live/race.js)와 아이 정보가 같이 써요.
+   - 꾸민 모습은 글자 20개짜리 짧은 줄로 기록장 아이정보 '꾸미기' 칸에 남아요. 그래서 폰에서 고른 모습이 노트북 경기에도 나와요.
    - 색은 모두 rgb()로 적어요 (RAW FLOW 밝은 화면 만들 때 # 색은 뒤집혀서 옷 색이 바뀌어요). */
 (function () {
   'use strict';
@@ -33,9 +33,9 @@
     for (let i = 0; i < KEYS.length && i + 1 < s.length; i++) { const v = parseInt(s[i + 1], 36); if (v >= (MAXV[KEYS[i]] || PAL.length)) return null; o[KEYS[i]] = v; }
     return Object.assign({ sl: o.top, slp: 0, slc: o.tc, pp: 1, pc: o.top, shc: 3, hat: 0, wl: 0, fx: 0 }, o);
   }
-  /** 아직 안 꾸민 아이의 모습: 0~11번이 서로 다 달라요 */
-  const KITS = 12;
-  function base(i) { const red = i === 11, c = red ? 3 : i % KITS, t = red ? 5 : c === 3 ? 10 : 3; return { top: c, tp: red ? 1 : 0, tc: t, hel: c, hp: 1, hc: t, glv: 10, pan: 10, sho: 3, bik: red ? 5 : 3, sl: red ? 5 : c, slp: red ? 0 : 1, slc: t, pp: 1, pc: c, shc: 11, hat: 0, wl: 0, fx: 0 }; }
+  /** 아직 안 꾸민 아이의 모습: 검은 옷(8번부터는 흰 옷)에 헬멧과 팔 띠만 포인트 색. 0~11번이 서로 다 달라요 */
+  const ACC = [5, 6, 1, 4, 7, 8, 0, 3, 2, 5, 4, 7], KITS = 12;
+  function base(i) { i = ((i % KITS) + KITS) % KITS; const a = ACC[i], w = i > 7, t = w ? 3 : 10; return { top: t, tp: 0, tc: a, hel: a, hp: 1, hc: t, glv: 10, pan: 10, sho: 11, bik: 11, sl: t, slp: 1, slc: a, pp: 0, pc: a, shc: 3, hat: 0, wl: 0, fx: 0 }; }
 
   // ---------- 선수 그림 (뒤에서 본 모습, 1 = 1m, 바닥이 y 0) ----------
   const SKIN = [232, 184, 150], BLACK = [0, 0, 0], WHITE = [255, 255, 255];
