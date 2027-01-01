@@ -263,7 +263,7 @@ const s=ctx.createBufferSource();s.buffer=buf;s.connect(dest);s.start(ctx.curren
 .rcGf{display:grid;grid-template-columns:3em 1fr 1fr;gap:8px;align-items:center;margin-bottom:8px;font-weight:700}.rcGf input{width:100%;min-height:44px;border-radius:10px;border:1px solid rgb(80,80,80);background:rgb(38,38,44);color:rgb(244,244,244);font:700 18px "Noto Sans KR",sans-serif;text-align:center}
 .rcWho{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}.rcWho button{min-height:44px;padding:0 14px;border-radius:12px;border:1px solid rgb(80,80,80);background:rgb(40,40,46);color:rgb(244,244,244)}
 .rc [hidden]{display:none!important}
-.rcBox{position:absolute;inset:0;z-index:6;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:10px}
+.rcBox{position:absolute;inset:0;container-type:inline-size;z-index:6;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:10px}
 .rcBox>div{width:min(880px,100%);max-height:100%;overflow-y:auto;background:rgb(18,18,22);border-radius:18px;padding:16px}
 .rcBox h2{margin:0 0 10px;font:400 26px/1.1 "Black Han Sans","Noto Sans KR",sans-serif}
 .rcL{display:grid;gap:6px;grid-auto-flow:column;grid-template-rows:repeat(var(--r),auto);grid-auto-columns:minmax(0,1fr)}
@@ -274,7 +274,8 @@ const s=ctx.createBufferSource();s.buffer=buf;s.connect(dest);s.start(ctx.curren
 .rcF .go{background:rgb(255,61,154);border-color:rgb(255,61,154);color:rgb(0,0,0)}
 .rcK{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.rcK button{min-height:48px;border-radius:12px;border:3px solid transparent}.rcK button.on{border-color:rgb(255,255,255);outline:3px solid rgb(255,61,154)}
 .rcBox p{margin:0 0 10px;color:rgb(166,166,166);font-size:14px}
-@media (max-width:640px){.rcL{grid-auto-flow:row;grid-template-rows:none}.rcL div{font-size:20px;padding:3px 8px}.rcGo button{min-height:52px;font-size:24px;padding:0 40px}}
+@container (max-width:640px){.rcL{grid-auto-flow:row;grid-template-rows:none}.rcL div{font-size:19px;padding:3px 8px;grid-template-columns:2em 3.6em 1fr auto;gap:6px}.rcL div.w .t{font-size:25px}}
+@media (max-width:640px){.rcGo button{min-height:52px;font-size:24px;padding:0 40px}}
 @media (max-height:480px){.rcGo{top:6px;gap:6px}.rcGo button{min-height:46px;font-size:22px}.rcGo p{font-size:13px}.rcL div{font-size:18px;padding:2px 8px}.rcL div.w .t{font-size:22px}.rcBox>div{padding:10px}.rcBox h2{font-size:20px;margin-bottom:6px}.rcF{margin-top:8px}.rcF button{min-height:38px}}`;
 
   const KEY = 'daese_race_kits';
