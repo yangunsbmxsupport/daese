@@ -166,7 +166,7 @@
 .rdN{display:flex;flex-wrap:wrap;gap:6px}.rdE .rdN button{padding:0 11px}.rdE .rdN button.on{background:rgb(244,244,244);color:rgb(0,0,0);border-color:rgb(244,244,244)}
 .rdS{display:grid;grid-template-columns:repeat(auto-fill,minmax(34px,1fr));gap:6px}.rdE .rdS button{min-height:0;aspect-ratio:1;max-height:56px;width:100%;padding:0;border:2px solid rgb(90,90,98)}.rdE .rdS button.on{border-color:rgb(18,18,22);outline:3px solid rgb(255,255,255)}
 .rdE button em{display:inline-block;margin-left:5px;padding:2px 5px;border-radius:6px;background:rgb(255,61,154);color:rgb(0,0,0);font:800 11px/1.1 "Noto Sans KR",sans-serif}.rdE .rdS button{position:relative}.rdE .rdS em{position:absolute;right:-4px;top:-5px;margin:0;padding:2px 3px;font-size:9px}.rdE .rdT em{width:8px;height:8px;padding:0;border-radius:50%;margin-left:3px;vertical-align:top}
-.rdB{position:absolute;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;padding:14px;background:rgba(0,0,0,.72)}.rdB>div{width:min(420px,100%);max-height:100%;overflow:auto;background:rgb(18,18,22);color:rgb(244,244,244);border-radius:20px;padding:20px;text-align:center;font:16px/1.45 "Noto Sans KR",system-ui,sans-serif}.rdB i{display:block;font:normal 54px/1.1 sans-serif}.rdB h2{margin:8px 0 4px;font:400 25px/1.25 "Black Han Sans","Noto Sans KR",sans-serif;color:inherit}.rdB p{margin:0 0 16px;color:rgb(190,190,196)}.rdB button{display:block;width:100%;min-height:52px;margin-top:8px;border-radius:14px;border:1px solid rgb(80,80,80);background:rgb(40,40,46);color:rgb(244,244,244);font:700 17px/1.1 "Noto Sans KR",sans-serif;cursor:pointer}.rdB .go{background:rgb(255,61,154);border-color:rgb(255,61,154);color:rgb(0,0,0)}
+.rdB{position:absolute;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;padding:14px;background:rgba(0,0,0,.72)}.rdB>div{width:min(420px,100%);max-height:100%;overflow:auto;background:rgb(18,18,22);color:rgb(244,244,244);border-radius:20px;padding:20px;text-align:center;font:16px/1.45 "Noto Sans KR",system-ui,sans-serif}.rdB i{display:block;font:normal 54px/1.1 sans-serif}.rdB h2{margin:8px 0 4px;font:400 25px/1.25 "Black Han Sans","Noto Sans KR",sans-serif;color:inherit}.rdB p{margin:0 0 16px;color:rgb(190,190,196)}.rdB button{display:block;width:100%;min-height:52px;margin-top:8px;border-radius:14px;border:1px solid rgb(80,80,80);background:rgb(40,40,46);color:rgb(244,244,244);font:700 17px/1.1 "Noto Sans KR",sans-serif;cursor:pointer}.rdB .go{background:rgb(255,61,154);border-color:rgb(255,61,154);color:rgb(0,0,0)}.rdB button:disabled{opacity:.4}.rdB input{display:block;width:100%;height:72px;margin:0 0 10px;padding:0 0 0 .5em;border-radius:14px;border:2px solid rgb(90,90,98);background:rgb(0,0,0);color:rgb(255,255,255);font:800 44px/1 "Barlow Condensed","Noto Sans KR",sans-serif;letter-spacing:.5em;text-align:center}.rdB input:focus{outline:0;border-color:rgb(255,255,255)}.rdB input.hide{-webkit-text-security:disc}.rdB .bad{min-height:23px;margin:0 0 6px;color:rgb(255,210,60);font-weight:700}
 .rdF{flex:none;display:flex;gap:8px;flex-wrap:wrap}.rdF i{flex:1}.rdE .rdF .go{background:rgb(255,61,154);border-color:rgb(255,61,154);color:rgb(0,0,0);padding:0 20px}.rdE button:disabled{opacity:.35}
 .rdL{position:absolute;left:0;right:0;bottom:6px;display:flex;justify-content:center;gap:6px}.rdE .rdL button{min-height:38px;background:rgba(0,0,0,.66);font-size:14px;padding:0 10px}
 @media (min-height:481px){@container (max-width:640px){.rdE.rdE{height:100%;padding:12px}.rdM{flex:1 1 0;grid-template-columns:none;grid-template-rows:minmax(150px,1fr) auto}.rdC{max-height:46vh}.rdE .rdF button{padding:0 11px}}}
@@ -179,7 +179,7 @@
   function editor(host, o) {
     css(); host.style.containerType = 'inline-size';
     let key = o.key, part = 0, L = Object.assign({}, o.look(key)), undo = [], raf = 0, last = 0, ph = 0, done = false;
-    host.innerHTML = `<div class="rdE" role="dialog" aria-label="캐릭터 꾸미기"><div class="rdH"><h2>캐릭터 꾸미기</h2></div><div class="rdWho"${o.keys.length > 1 ? '' : ' hidden'}></div><div class="rdM"><div class="rdP"><canvas aria-hidden="true"></canvas>${o.move ? '<div class="rdL"><button type="button" data-m="-1">◀ 옆 레인</button><button type="button" data-m="1">옆 레인 ▶</button></div>' : ''}</div><div class="rdC"></div></div><div class="rdF"><button type="button" data-a="rnd">마음대로</button><button type="button" data-a="undo">되돌리기</button><i></i><button type="button" class="go" data-a="ok">다 됐어요</button></div></div>`;
+    host.innerHTML = `<div class="rdE" role="dialog" aria-label="캐릭터 꾸미기"><div class="rdH"><h2>캐릭터 꾸미기</h2></div><div class="rdWho"${o.keys.length > 1 ? '' : ' hidden'}></div><div class="rdM"><div class="rdP"><canvas aria-hidden="true"></canvas></div><div class="rdC"></div></div><div class="rdF"><button type="button" data-a="rnd">마음대로</button><button type="button" data-a="undo">되돌리기</button><i></i><button type="button" class="go" data-a="ok">다 됐어요</button></div></div>`;
     const el = host.firstChild, q = s => el.querySelector(s), cv = q('canvas'), g = cv.getContext('2d'), who = q('.rdWho'), cc = q('.rdC');
     // o.badges(이니셜): 한 번이라도 받은 배지 이름들. o.fresh(이니셜): 그 가운데 꾸미기 창에서 아직 안 본 것 (NEW). o.seen(이니셜): 봤다고 남기기
     let fresh = new Set();
@@ -205,14 +205,13 @@
     const rnd = n => Math.floor(Math.random() * n);
     el.onclick = e => {
       const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
-      if (d.k) { key = d.k; if (PARTS[part][1] === 'sp') part = 0; if (o.pick) o.pick(key); L = Object.assign({}, o.look(key)); undo = []; meet(); const x = who.scrollLeft; paint(); who.scrollLeft = x; }
+      if (d.k) { if (o.may && !o.may(d.k)) { close(); o.ask(d.k); return; } key = d.k; if (PARTS[part][1] === 'sp') part = 0; if (o.pick) o.pick(key); L = Object.assign({}, o.look(key)); undo = []; meet(); const x = who.scrollLeft; paint(); who.scrollLeft = x; }
       else if (d.p) { part = +d.p; paint(); }
       else if (d.c) {
         const v = +d.v, n = { [d.c]: v }; if (L[d.c] === v) return;
         if (d.c === 'top') { if (L.sl === L.top) n.sl = v; if (L.pc === L.top) n.pc = v; }   // 소매와 바지 줄이 옷과 같은 색이었으면 같이 바뀌어요
         put(Object.assign({}, L, n));
       }
-      else if (d.m) o.move(key, +d.m);
       else if (d.a === 'undo') { if (undo.length) put(undo.pop(), true); }
       else if (d.a === 'rnd') {   // 옷·헬멧은 무늬 색이 바탕과 다르게
         const pick = k => { let v; do v = rnd(MAXV[k] || PAL.length); while (state(k, v) < 1); return v; };
@@ -228,7 +227,7 @@
       raf = requestAnimationFrame(frame); const dt = clamp((ms - last) / 1000, 0, .1); last = ms; ph = (ph + dt * 7) % 6.2832;
       const r = cv.parentNode.getBoundingClientRect(), dp = Math.min(2, window.devicePixelRatio || 1), w = Math.round(r.width * dp), h = Math.round(r.height * dp); if (!w || !h) return;
       if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
-      const H = h * .62, sz = mix(1.08, clamp(o.size ? o.size(key) : 1, .74, 1.3), .4), foot = h - (o.move ? 54 * dp : 14 * dp), sc = Math.min((foot - 10 * dp) / (L.hat ? 2.5 : 2.3), w / 1.15), sky = g.createLinearGradient(0, 0, 0, H);
+      const H = h * .62, sz = mix(1.08, clamp(o.size ? o.size(key) : 1, .74, 1.3), .4), foot = h - 14 * dp, sc = Math.min((foot - 10 * dp) / (L.hat ? 2.5 : 2.3), w / 1.15), sky = g.createLinearGradient(0, 0, 0, H);
       sky.addColorStop(0, 'rgb(20,22,52)'); sky.addColorStop(1, 'rgb(70,62,128)'); g.fillStyle = sky; g.fillRect(0, 0, w, H); g.fillStyle = 'rgb(150,112,78)'; g.fillRect(0, H, w, h - H);
       g.fillStyle = 'rgba(0,0,0,.4)'; g.beginPath(); g.ellipse(w / 2, foot, sc * .4, sc * .08, 0, 0, 7); g.fill();
       if (L.fx) trail(g, { fx: L.fx, t: ms / 1000, x: w / 2, y: foot, sc: sc * sz, k: 1 });
@@ -238,6 +237,34 @@
     const on = who.querySelector('.on'); if (on && on.scrollIntoView) who.scrollLeft = Math.max(0, on.offsetLeft - who.clientWidth / 2);
     return { close };
   }
+  /**
+   * 꾸미기 비밀번호 4자리. 처음이면(o.has 거짓) 정하고, 이미 있으면 맞혀요. 맞고 틀린 건 기록장이 가려요.
+   * o: { key, has, check(번호, 새로 정하기) → Promise (틀리면 { kind, left, min }로 거절), ok(), close() }
+   */
+  const PIN_MSG = { pinBad: e => `번호가 달라요. ${e.left}번 더 해 볼 수 있어요`, pinWait: e => `여러 번 틀렸어요. ${e.min}분 뒤에 다시 해요`, pinDay: () => '오늘은 너무 많이 틀렸어요. 내일 다시 해요', pinEasy: () => '너무 쉬운 번호예요. 다른 번호로 해요', net: () => '인터넷이 안 돼요. 잠시 뒤에 다시 해요' };
+  function lock(host, o) {
+    css(); let has = !!o.has, busy = false; const el = document.createElement('div'); el.className = 'rdB'; host.querySelectorAll('.rdB').forEach(x => x.remove());
+    function paint(msg) {
+      el.innerHTML = `<div role="dialog" aria-label="꾸미기 비밀번호"><h2>${esc(o.key)} ${has ? '비밀번호' : '비밀번호 정하기'}</h2><p>${has ? '내 캐릭터는 나만 꾸밀 수 있어요' : '숫자 4자리를 정하면 나만 꾸밀 수 있어요<br>다른 데서 쓰는 번호는 쓰지 마세요'}</p><input type="text" inputmode="numeric" autocomplete="off" maxlength="4" aria-label="숫자 4자리" class="${has ? 'hide' : ''}"><p class="bad" role="status">${msg || ''}</p><button type="button" class="go" data-a="ok" disabled>${has ? '들어가기' : '이 번호로 정하기'}</button><button type="button" data-a="x">닫기</button>${has ? '<p style="margin:12px 0 0;font-size:14px">잊어버렸으면 관리자에게 말해요</p>' : ''}</div>`;
+      const inp = el.querySelector('input'), go = el.querySelector('.go');
+      inp.oninput = () => { inp.value = inp.value.replace(/\D/g, '').slice(0, 4); go.disabled = busy || inp.value.length < 4; };
+      inp.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') send(); else if (e.key === 'Escape') out(); };
+      inp.focus({ preventScroll: true });
+    }
+    function out() { el.remove(); if (o.close) o.close(); }
+    function send() {
+      const inp = el.querySelector('input'), go = el.querySelector('.go'), bad = el.querySelector('.bad'), pin = inp.value;
+      if (busy || pin.length < 4) return; busy = true; go.disabled = inp.disabled = true; bad.textContent = '확인하는 중…';
+      o.check(pin, !has).then(() => { el.remove(); o.ok(); }, e => {
+        busy = false; if (!el.isConnected) return;
+        if (e && e.kind === 'pinNew') { has = false; paint('비밀번호가 지워졌어요. 새로 정해요'); return; }
+        if (e && e.kind === 'pinTaken') { has = true; paint('이미 정한 비밀번호가 있어요'); return; }
+        paint((PIN_MSG[e && e.kind] || (() => (e && e.message) || '지금은 안 돼요. 잠시 뒤에 다시 해요'))(e));
+      });
+    }
+    el.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.a === 'ok') send(); else out(); };
+    host.appendChild(el); paint(); return { close: out };
+  }
   /** 배지를 받았을 때: 무슨 배지인지 알려 주고, 새 꾸미기가 열렸으면 아래 단추로 꾸미기 창에 바로 가요. o: { key, e 그림, badge 이름, open() } */
   function gift(host, o) {
     css(); const l = LOCKS.find(x => x[2] === o.badge), el = document.createElement('div'); el.className = 'rdB'; host.querySelectorAll('.rdB').forEach(x => x.remove());
@@ -245,5 +272,5 @@
     el.onclick = e => { const b = e.target.closest('button'); if (!b && e.target !== el) return; el.remove(); if (b && b.dataset.a === 'go') o.open(); };
     host.appendChild(el); return !!l;
   }
-  window.DaeseRider = { gift, draw, trail, LOCKS, lockOf, PAL, TOPS, HELS, KITS, KEYS, pack, parse, base, editor, rgb, mixC, lum, inkOn, rr, SKIN };
+  window.DaeseRider = { gift, lock, draw, trail, LOCKS, lockOf, PAL, TOPS, HELS, KITS, KEYS, pack, parse, base, editor, rgb, mixC, lum, inkOn, rr, SKIN };
 })();

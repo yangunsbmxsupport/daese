@@ -180,7 +180,7 @@
     opt = opt || {};
     if (!document.getElementById('rcCss')) { const st = document.createElement('style'); st.id = 'rcCss'; st.textContent = CSS; document.head.appendChild(st); }
     const el = document.createElement('div'); el.className = 'rc';
-    el.innerHTML = `<canvas aria-hidden="true"></canvas><div class="rcGo"><div class="rcLt" hidden><i></i><i></i><i></i><i></i></div><button type="button" class="rcB">출발</button><div class="rcRow"><button type="button" class="rcPick"></button>${opt.solo ? '' : '<button type="button" class="rcPick rcWhoB"></button>'}<button type="button" class="rcPick rcFit">캐릭터 꾸미기</button></div><p class="rcM" role="status"></p><div class="rcGear rcNap" hidden></div><div class="rcGear" hidden></div></div><div class="rcT"></div><div class="rcPops"></div><button type="button" class="rcEnd" hidden>그만하기</button><div class="rcCells"></div><div class="rcBox" hidden></div>`;
+    el.innerHTML = `<canvas aria-hidden="true"></canvas><div class="rcGo"><div class="rcLt" hidden><i></i><i></i><i></i><i></i></div><button type="button" class="rcB">출발</button><div class="rcRow"><button type="button" class="rcPick"></button>${opt.solo ? '' : '<button type="button" class="rcPick rcWhoB"></button>'}<button type="button" class="rcPick rcFit">${opt.solo ? '캐릭터 꾸미기' : '레인 순서'}</button></div><p class="rcM" role="status"></p><div class="rcGear rcNap" hidden></div><div class="rcGear" hidden></div></div><div class="rcT"></div><div class="rcPops"></div><button type="button" class="rcEnd" hidden>그만하기</button><div class="rcCells"></div><div class="rcBox" hidden></div>`;
     root.appendChild(el);
     const q = s => el.querySelector(s), cv = q('canvas'), g = cv.getContext('2d', { alpha: false }), cells = q('.rcCells'), box = q('.rcBox');
     let saved = (() => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { return {}; } })();   // 이니셜 -> { k: 옷 번호, o: 자리 }
@@ -230,7 +230,7 @@
     }
     function build() {
       cells.innerHTML = ''; size();
-      R.forEach(r => { const c = document.createElement('button'); c.type = 'button'; c.className = 'rcC'; c.style.cssText = r.chip; c.style.boxShadow = `inset 0 7px 0 ${rgb(r.hcol)}` + (lum(r.col) < .2 ? ',inset 0 0 0 2px rgb(150,150,160)' : ''); c.innerHTML = `<b>${esc(r.key)}</b><span></span>`; c.title = '캐릭터 꾸미기'; c.onclick = () => fit(r); cells.appendChild(c); r.el = c; });
+      R.forEach(r => { const c = document.createElement('button'); c.type = 'button'; c.className = 'rcC'; c.style.cssText = r.chip; c.style.boxShadow = `inset 0 7px 0 ${rgb(r.hcol)}` + (lum(r.col) < .2 ? ',inset 0 0 0 2px rgb(150,150,160)' : ''); c.innerHTML = `<b>${esc(r.key)}</b><span></span>`; c.title = opt.solo ? '캐릭터 꾸미기' : '레인 순서'; c.onclick = () => opt.solo ? fit(r) : lanes(r.key); cells.appendChild(c); r.el = c; });
       size(); drawCells();
     }
     function size() {
@@ -247,20 +247,39 @@
     const ro = window.ResizeObserver ? new ResizeObserver(size) : null; if (ro) ro.observe(el); else window.addEventListener('resize', size);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(size);
 
-    // ---------- 캐릭터 꾸미기·자리 바꾸기 ----------
+    // ---------- 캐릭터 꾸미기 (한 명 화면에서만) ----------
+    // opt.lock: { may(이니셜) 이 폰에서 열어 둔 아이인지, has(이니셜) 비밀번호를 정했는지, check(이니셜, 번호, 새로) → Promise }
+    const may = key => !opt.lock || opt.lock.may(key);
     function fit(r) {
-      if (mode !== 'idle' || !r) return;
+      if (!opt.solo || mode !== 'idle' || !r) return;
       box.hidden = false; box.onclick = null;
+      const shut = () => { box.hidden = true; box.innerHTML = ''; };
+      if (!may(r.key)) { box.innerHTML = ''; D.lock(box, { key: r.key, has: opt.lock.has(r.key), check: (pin, set) => opt.lock.check(r.key, pin, set), ok: () => { if (mode === 'idle') fit(r); else shut(); }, close: shut }); return; }
+      const mine = key => { if (solo === key) return; solo = key; try { localStorage.setItem('daese_race_solo', solo); } catch (er) {} sync(); };
+      mine(r.key);
       D.editor(box, {
-        keys: opt.solo ? all.map(d => d.key) : R.map(x => x.key), key: r.key,
+        keys: all.map(d => d.key), key: r.key, may, ask: key => fit({ key }),
         look: key => { const x = R.find(y => y.key === key); return x ? x.look : D.parse((all.find(d => d.key === key) || {}).look) || D.base(0); },
         size: key => { const x = R.find(y => y.key === key); return x ? tall(x) : 1; },
-        set: (key, str) => { if (opt.setLook) opt.setLook(key, str); sync(); },
-        pick: key => { if (!opt.solo) return; solo = key; try { localStorage.setItem('daese_race_solo', solo); } catch (er) {} sync(); },
-        move: opt.solo ? null : (key, d) => { const i = R.findIndex(x => x.key === key), j = i + d; if (i < 0 || j < 0 || j >= R.length) return; const x = R[i]; R[i] = R[j]; R[j] = x; remember(); build(); },
-        badges: opt.badges, fresh: opt.fresh, seen: opt.seen,
-        close: () => { box.hidden = true; }
+        set: (key, str) => { if (opt.setLook) opt.setLook(key, str); sync(); }, pick: mine,
+        badges: opt.badges, fresh: opt.fresh, seen: opt.seen, close: shut
       });
+    }
+
+    // ---------- 레인 순서 (단체 화면). 옷은 여기서 못 바꿔요: 남의 캐릭터를 바꿀 수 없게 ----------
+    function lanes(first) {
+      if (mode !== 'idle' || R.length < 2) return;
+      let on = first || '';
+      const paint = () => { box.innerHTML = `<div style="max-width:660px"><h2>레인 순서</h2><p>${on ? `${esc(on)}와 자리를 바꿀 아이를 눌러요` : '두 명을 차례로 누르면 자리가 바뀌어요'}</p><div class="rcSel">${R.map((r, i) => `<button type="button" data-k="${esc(r.key)}" aria-pressed="${r.key === on}">${esc(r.key)}<small>${i + 1}번 레인</small></button>`).join('')}</div><div class="rcF"><button type="button" class="go" data-a="ok">다 됐어요</button></div></div>`; };
+      paint(); box.hidden = false;
+      box.onclick = e => {
+        const b = e.target.closest('button');
+        if (e.target === box || (b && b.dataset.a === 'ok')) { box.hidden = true; box.innerHTML = ''; return; }
+        if (!b) return; const k = b.dataset.k;
+        if (!on) on = k;
+        else { const i = R.findIndex(x => x.key === on), j = R.findIndex(x => x.key === k); on = ''; if (i >= 0 && j >= 0 && i !== j) { const x = R[i]; R[i] = R[j]; R[j] = x; remember(); build(); } }
+        paint();
+      };
     }
 
     // ---------- 조 고르기, 그 조에서 달릴 아이 한 번 더 고르기 ----------
@@ -296,7 +315,7 @@
     const PK = q('.rcPick'), GE = q('.rcGear:not(.rcNap)'), NP = q('.rcNap'), TW = q('.rcT'), POP = q('.rcPops');
     const name = () => { PK.textContent = `${C.def.name} ${long(C.def)} ▾`; };
     name();
-    q('.rcFit').onclick = () => fit(R.find(r => r.key === solo) || R[0]);
+    q('.rcFit').onclick = () => opt.solo ? fit(R.find(r => r.key === solo) || R[0]) : lanes();
     PK.onclick = () => {
       if (mode !== 'idle') return;
       const maps = TRACKS.map(d => { const m = course(d).map; return `<svg viewBox="-8 -8 ${(m.w + 16).toFixed(0)} ${(m.h + 16).toFixed(0)}" aria-hidden="true"><polyline points="${m.p.filter((_, i) => i % 3 === 0).map(a => a[0].toFixed(0) + ',' + a[1].toFixed(0)).join(' ')}" fill="none" stroke="rgb(214,160,110)" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/></svg>`; });
@@ -579,7 +598,7 @@
       el, show() { if (shown) return; shown = true; el.hidden = false; last = performance.now(); size(); sync(); raf = requestAnimationFrame(frame); },
       hide() { if (!shown) return; shown = false; cancelAnimationFrame(raf); if (mode !== 'idle') toIdle(); el.hidden = true; },
       /** 이 아이 꾸미기 창 열기 (배지 알림의 단추에서) */
-      dress: key => { const r = R.find(x => x.key === key) || (opt.solo && all.some(d => d.key === key) && { key }); if (r) fit(r); },
+      dress: key => { if (opt.solo && all.some(d => d.key === key)) fit({ key }); },
       mode: () => mode, reset: toIdle, finish, go: () => B.onclick(),
       _: { step, draw, R, open, get state() { return { mode, raceT, base, span, W, HH, cellW, cellH }; } }
     };
