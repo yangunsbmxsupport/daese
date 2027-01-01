@@ -5,15 +5,15 @@
    - 모글을 넘는 모습은 모글 모양과 빠르기로 저절로 정해져요. 더블·테이블탑·스텝업은 시속 22km쯤부터 점프, 조금 느리면 매뉴얼, 리듬 구간은 매뉴얼이나 더블매뉴얼,
      느리면 어디서든 펌핑으로 넘어가요. 보기에만 그렇고 순위는 달린 거리로만 정해요.
    - 게이트 힐: 내리막에서 붙는 속도를 페달 속도에 더해요. 누구나 똑같이 붙고, 첫 직선을 달리며 사라져요 (아래 칸에는 자기 페달 속도만 나와요).
-   - 슈퍼크로스 경기장의 첫 모글은 잔디 위를 뛰어넘는 긴 점프예요. 게이트가 열린 뒤 첫 모글까지 가장 높은 회전 수가 자기 최고의 95%(SHARE)를 넘어야 끝까지 날아가요.
-     모자라면 잔디에 떨어져 잠깐 느려졌다가 그대로 이어 달려요. 넘어지거나 멈추지 않아요.
+   - 슈퍼크로스 경기장의 첫 모글은 잔디 위를 뛰어넘는 긴 점프예요. 게이트가 열린 뒤 첫 모글까지 가장 빠른 속도(페달 + 내리막)가 성인 선수 속도(GAP_KMH)를 넘어야 끝까지 날아가요.
+     기준은 모두 같아요. 아이들은 못 넘는 게 보통이고, 못 넘으면 잔디로 내려가 잠깐 느려졌다가 그대로 이어 달려요. 넘으면 크게 축하해 줘요.
    색은 모두 rgb()로 적어요 (RAW FLOW 밝은 화면 만들 때 # 색은 뒤집혀서 옷 색이 바뀌어요). */
 (function () {
   'use strict';
   const PER_REV = 44 / 16 * 1.515, V_MIN = 4.5, MAX = 12;   // 안 넣은 기어는 44/16·20인치 (한 바퀴 4.17m)
   // 점프·매뉴얼: 지금 회전 수가 자기 최고의 몇 배일 때 하는지. 모자라면 한 단계 아래 기술로, 그것도 안 되면 펌핑으로 넘어요. 빈 데를 뛰는 더블이 가장 어렵고 테이블탑이 가장 쉬워요
   const JUMP = { D: .88, U: .84, T: .8 }, MAN = .68, DBL = .84;
-  const SHARE = .95;      // 슈퍼크로스 첫 점프: 자기 최고 회전 수의 몇 배를 내야 넘는지
+  const GAP_KMH = 60;     // 슈퍼크로스 첫 점프를 넘는 속도(km/h). 국제사이클연맹(UCI) 안내: 8m 게이트 힐은 엘리트용이고, 엘리트 선수는 시속 60km 가까이 내요. 진짜 센서로 달려 보고 이 숫자만 바꾸면 돼요
   const BEST0 = 130;      // 아직 기록이 없는 아이의 처음 최고 회전 수 (한 번 달리면 자기 숫자로 바뀌어요)
   const DROP = .52;       // 게이트 힐 1m마다 붙는 속도 (m/s). 8m면 시속 15km, 5m면 시속 9km쯤. 다 살리면 8m에서 시속 45km라 많이 줄인 어림값이에요
   const clamp = (v, a, b) => v < a ? a : v > b ? b : v, mix = (a, b, t) => a + (b - a) * t;
@@ -186,8 +186,8 @@
 .rcT div{display:flex;align-items:center;gap:.35em;background:rgba(0,0,0,.74);border-radius:.3em;padding:.08em .45em .08em .1em;animation:rcIn .45s cubic-bezier(.2,1.3,.4,1) both}
 .rcT b{min-width:1.35em;text-align:center}.rcT i{font-style:normal;border-radius:.25em;padding:0 .35em;min-width:2.5em;text-align:center}.rcT div:first-child em{color:rgb(255,61,154)}.rcT em{font-style:normal}
 @keyframes rcIn{from{transform:translateX(-120%)}to{transform:none}}
-.rcPop{position:absolute;z-index:4;left:50%;top:15%;transform:translateX(-50%);pointer-events:none;display:flex;align-items:stretch;border-radius:14px;overflow:hidden;box-shadow:0 8px 30px rgba(0,0,0,.6);font:800 clamp(30px,min(7vw,12vh),150px)/1.15 "Barlow Condensed","Noto Sans KR",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap;animation:rcPop .4s cubic-bezier(.2,1.5,.4,1) both}
-.rcPop>*{padding:.08em .4em;font-style:normal}.rcPop b{background:rgb(20,20,26)}.rcPop em{background:rgba(0,0,0,.88)}
+.rcPop{position:absolute;z-index:4;left:50%;top:15%;transform:translateX(-50%);pointer-events:none;display:flex;align-items:stretch;border-radius:14px;overflow:hidden;box-shadow:0 8px 30px rgba(0,0,0,.6);font:800 clamp(30px,min(7vw,12vh),150px)/1.15 "Barlow Condensed","Noto Sans KR",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap;will-change:transform,opacity;animation:rcPop .4s cubic-bezier(.2,1.5,.4,1) both}
+.rcWow{top:24%;box-shadow:0 0 0 4px rgb(255,61,154),0 8px 30px rgba(0,0,0,.6)}.rcWow b{color:rgb(255,61,154)}.rcPop>*{padding:.08em .4em;font-style:normal}.rcPop b{background:rgb(20,20,26)}.rcPop em{background:rgba(0,0,0,.88)}
 @keyframes rcPop{from{transform:translateX(-50%) scale(.3);opacity:0}to{transform:translateX(-50%);opacity:1}}
 @media (prefers-reduced-motion:reduce){.rcT div,.rcPop{animation:none}}
 .rcTr{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-bottom:12px}.rcTr button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 8px;border-radius:14px;border:2px solid rgb(60,60,70);background:rgb(32,32,38);color:rgb(244,244,244)}.rcTr button.on{border-color:rgb(255,61,154)}
@@ -200,7 +200,7 @@
 .rcL{display:grid;gap:6px;grid-auto-flow:column;grid-template-rows:repeat(var(--r),auto);grid-auto-columns:minmax(0,1fr)}
 .rcL div{display:grid;grid-template-columns:2.2em 4.6em 1fr auto;align-items:center;gap:8px;padding:5px 10px;border-radius:12px;background:rgb(34,34,40);font:800 24px/1.1 "Barlow Condensed","Noto Sans KR",sans-serif;font-variant-numeric:tabular-nums}
 .rcL div em{font-style:normal}.rcL div.w .t{color:rgb(255,61,154);font-size:32px}.rcL i{font-style:normal;text-align:center;border-radius:8px;padding:2px 0;box-shadow:0 0 0 1px rgb(110,110,120)}
-.rcL small{font:700 13px "Noto Sans KR",sans-serif;color:rgb(166,166,166);white-space:nowrap}
+.rcL small{min-width:11.5em;font:700 13px "Noto Sans KR",sans-serif;color:rgb(166,166,166);white-space:nowrap}
 .rcSel{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}.rcSel button{min-height:60px;border-radius:14px;border:2px solid rgb(70,70,78);background:rgb(32,32,38);color:rgb(150,150,158);font:800 27px/1 "Barlow Condensed","Noto Sans KR",sans-serif}.rcSel button[aria-pressed="true"]{background:rgb(244,244,244);border-color:rgb(244,244,244);color:rgb(0,0,0)}.rcSel button small{display:block;margin-top:5px;font:700 12px/1 "Noto Sans KR",sans-serif;opacity:.72}.rcTab{display:flex;margin-bottom:12px;border-bottom:2px solid rgb(60,60,68)}.rcTab button{flex:1;min-width:0;min-height:48px;padding:0 4px;margin:0 0 -2px;border:0;border-bottom:3px solid transparent;border-radius:0;background:none;color:rgb(166,166,166);font-size:19px;white-space:nowrap}.rcTab button small{font-size:13px;font-weight:700}.rcTab button.on{color:rgb(255,255,255);border-bottom-color:rgb(255,255,255)}.rcF i{flex:1}.rcBox h2 em{font-style:normal;color:rgb(255,61,154)}.rcF button:disabled{opacity:.4}
 .rcF{display:flex;gap:8px;justify-content:flex-end;margin-top:12px;flex-wrap:wrap}.rcF button{min-height:46px;padding:0 18px;border-radius:12px;border:1px solid rgb(80,80,80);background:rgb(40,40,46);color:rgb(244,244,244)}
 .rcF .go{background:rgb(255,61,154);border-color:rgb(255,61,154);color:rgb(0,0,0)}
@@ -243,7 +243,7 @@
     const TKEY = 'daese_race_track', T0 = (() => { try { return localStorage.getItem(TKEY); } catch (e) { return null; } })();
     let all = [], solo = (() => { try { return localStorage.getItem('daese_race_solo') || ''; } catch (e) { return ''; } })();
     let C = course(TRACKS.find(x => x.id === (opt.track || T0)) || TRACKS[0]);
-        let mode = 'idle', t = 0, raceT = 0, gate = 0, gateV = 0, firstAt = 0, base = 0, err = 0, lastTarget = 0, span = 0, fade = 0, cut = null, pan = 0, W = 0, HH = 0, dpr = 1, cellW = 100, cellH = 90, lights = 0, camUp = 0, slowMs = 0, quality = 1;
+        let mode = 'idle', t = 0, raceT = 0, gate = 0, gateV = 0, firstAt = 0, base = 0, vb = 0, span = 0, fade = 0, cut = null, pan = 0, W = 0, HH = 0, dpr = 1, cellW = 100, cellH = 90, lights = 0, camUp = 0, slowMs = 0, quality = 1;
     const mk = key => ({ key, kit: 0, cad: 0, sp: 0, noGear: false, h: 0, up: 0, live: false, seen: 0, v: 0, s: 0, ph: Math.random() * 6, roll: 0, fin: 0, jump: null, jumps: 0, top: 0, rank: 0, el: null, lastVis: 0, whip: 0, pv: 0, mn: 0, sq: 0, man: null, mans: 0, free: 0, hi: 0, buf: [], hold: 0, gapped: null });
     // 꾸미기를 안 한 아이는 남들이 안 입은 색으로 골라 줘요. 꾸민 아이끼리는 옷 색이 겹쳐도 돼요
     function takeKit(r) {
@@ -261,7 +261,7 @@
     }
     // 자기 최고 회전 수: 1.5초 넘게 이어진 값만 배워요 (센서가 한 번 튄 값으로 기준이 못 넘을 만큼 높아지지 않게). opt.riders의 best(기록장 값)가 있으면 더 높은 쪽
     const BKEY = 'daese_race_best', best = (() => { try { return opt.demo ? {} : JSON.parse(localStorage.getItem(BKEY) || '{}') || {}; } catch (e) { return {}; } })();
-    const top = r => clamp(Math.max(best[r.key] || 0, r.rec || 0) || BEST0, 80, 200), aim = r => Math.round(top(r) * SHARE);
+    const top = r => clamp(Math.max(best[r.key] || 0, r.rec || 0) || BEST0, 80, 200);
     function learn() {
       for (const r of R) { if (r.hold < 60) continue; const was = Math.max(best[r.key] || 0, r.rec || 0), v = Math.min(200, Math.round(was ? r.hold > was ? Math.min(r.hold, was * 1.08) : was : Math.max(r.hold, 100))); best[r.key] = v; }
       if (!opt.demo) try { localStorage.setItem(BKEY, JSON.stringify(best)); } catch (e) {}
@@ -371,7 +371,7 @@
     const B = q('.rcB'), M = q('.rcM'), LT = q('.rcLt');
     function setLights(n) { lights = n; [...LT.children].forEach((x, i) => { x.className = i < n ? ['r', 'y', 'y', 'g'][i] : ''; }); }
     function toIdle() {
-      sig.stop(); mode = 'idle'; whoDraw = null; raceT = 0; gate = gateV = 0; firstAt = 0; base = err = lastTarget = span = 0; cut = null; pan = 0; camUp = 0; zoom = 1;
+      sig.stop(); mode = 'idle'; whoDraw = null; raceT = 0; gate = gateV = 0; firstAt = 0; base = vb = span = 0; cut = null; pan = 0; camUp = 0; zoom = 1; cheer = popAt = -9; came = [];
       R.forEach(r => Object.assign(r, { rs: null, vb: 0, vbT: 0, sayAt: -9, s: 0, v: 0, pv: 0, fin: 0, jump: null, jumps: 0, top: 0, rank: 0, lastVis: 0, mn: 0, sq: 0, man: null, mans: 0, free: 0, hi: 0, buf: [], hold: 0, gapped: null, bump: 0 }));
       TW.innerHTML = POP.innerHTML = ''; came = []; popAt = -9; PK.parentNode.hidden = false;
       box.hidden = true; q('.rcEnd').hidden = true; q('.rcGo').hidden = false; LT.hidden = true; setLights(0); B.hidden = false; B.textContent = '출발'; sync(); drawCells();
@@ -397,7 +397,7 @@
 
     // ---------- 달리기 ----------
     const WIN = 45, DEEP = 12;   // 1등 뒤 45m까지 보여요. 그보다 뒤처지면 맨 앞줄(화면 아래)에 붙어서 같이 달려요
-    let came = [], popAt = -9, crowdT = 0;
+    let came = [], popAt = -9, crowdT = 0, cheer = -9;
     /** 들어온 순서대로 기록 띄우기 (자동차 경주의 랩타임처럼) */
     function arrive() {
       came.sort((a, b) => a.fin - b.fin);
@@ -408,7 +408,7 @@
       }
     }
     /** 긴 첫 점프를 넘었는지. 센서가 1초쯤 늦게 알려 줘서, 뜰 때가 아니라 공중에서 (끝의 반을 지날 때) 정해요 */
-    function call(r) { r.gapped = r.hi >= aim(r) - .5; if (r.gapped) { if (!r.fin) r.jumps++; r.say = '넘었다!'; r.sayAt = t; } }
+    function call(r) { r.gapped = r.hi * 3.6 >= GAP_KMH; if (!r.gapped) return; if (!r.fin) r.jumps++; POP.innerHTML = `<div class="rcPop rcWow"><b>첫 점프 성공!</b><i style="${r.chip}">${esc(r.key)}</i></div>`; popAt = t + 1.2; cheer = t + 4; sig.bell(0); }
     /** 공중에서의 높이 */
     function fly(r, vs) {
       const J = r.jump, j = J.j, u = clamp((vs - j.lip) / (j.land - j.lip), 0, 1), arc = x => mix(C.ground(j.lip), C.ground(j.land), x) + 4 * J.h * x * (1 - x); let y = arc(u);
@@ -422,7 +422,7 @@
     }
     /** 사람이 적어 크게 보일 때, 다 같이 모글 위로 올라가거나 뜨면 화면도 따라 올라가요 */
     function follow(dt) {
-      if (!R.length) return; const L = R.map(r => { const v = Math.max(r.vis || 0, base); return (C.bump(v) + r.up * (r.jump && r.jump.far ? .25 : .8)) * clamp(1.4 - (v - base) / 12, 0, 1); }), lo = Math.min(...R.map((r, i) => r.fin ? 9 : L[i])), av = L.reduce((a, b) => a + b, 0) / L.length;
+      if (!R.length) return; const L = R.map(r => { const v = Math.max(r.vis || 0, base); return (C.bump(v) + r.up * (r.jump && r.jump.far ? .25 : .8)) * clamp(1.4 - (v - base) / 12, 0, 1); }), lo = Math.min(...R.map((r, i) => L[i] + (r.fin ? Math.max(0, t - (r.lastFin || 0)) * 2 : 0))), av = L.reduce((a, b) => a + b, 0) / L.length;
       camUp += (Math.min(av, (lo > 8 ? 0 : lo) + (R.length > 6 ? .3 : .15)) - camUp) * (1 - Math.exp(-dt / .11));
       // 누가 높이 떠서 화면 위로 나가려 하면 화면을 조금 멀리 잡았다가 천천히 돌아와요
       const hi = Math.min(...R.map(r => r.Yh == null ? 1e4 : r.Yh)); if (hi < 9e3) { const e = (hi - HH * (opt.solo ? .1 : .055)) / (3.2 * P1); zoom = clamp(zoom + (e < 0 ? e * (1 - Math.exp(-dt / .09)) * 1.6 : Math.min(e, .25) * (1 - Math.exp(-dt / .5))), .62, 1); }
@@ -442,7 +442,7 @@
         const s0 = r.s; r.s += r.v * dt; r.roll += r.v * dt * .7;
         if (mode === 'race' && !r.fin) {
           r.top = Math.max(r.top, r.cad);
-          if (r.live && r.gapped == null && raceT > .8) r.hi = Math.max(r.hi, r.cad);   // 게이트가 열린 뒤 것만 (센서가 늦게 알려 줘서 처음 0.8초는 그 전 값이에요)
+          if (r.live && r.gapped == null && raceT > .8) r.hi = Math.max(r.hi, r.v);   // 게이트가 열린 뒤 것만 (센서가 늦게 알려 줘서 처음 0.8초는 그 전 값이에요)
           if (t - (r.bufT || 0) > .5) { r.bufT = t; r.buf.push(r.live ? r.cad : 0); if (r.buf.length > 4) r.buf.shift(); if (r.buf.length === 4) r.hold = Math.max(r.hold, Math.min(...r.buf)); }
         }
         if (!r.fin && r.s >= C.goal && mode === 'race') { r.fin = raceT - (r.s - C.goal) / Math.max(.5, r.v); if (!firstAt) firstAt = raceT; r.lastFin = t; came.push(r); }
@@ -451,19 +451,19 @@
       // 카메라: 아직 달리는 아이들 가운데 1등과 꼴찌를 한 화면에
       const run = R.filter(r => !r.fin && r.live), act = run.length ? run : R.filter(r => !r.fin);
       if (racing && R.length) {
-        let target = base - err;
+        // 화면이 앞으로 가는 빠르기(vb)만 부드럽게 바꿔요. 먼저 들어간 아이가 빠져도 화면이 멈추거나 튀지 않고, 뒤 아이들과 같이 계속 나아가요
+        let want = base, aimV = 0;
         if (mode === 'race' && run.length) {
-          const lead = Math.max(...run.map(r => r.s)), tail = Math.min(...run.map(r => r.s)), lastFin = Math.max(-9, ...R.map(r => r.lastFin || -9));
-          const want = Math.max(tail, lead - WIN);
-          if (want < base - 8) { if (!cut && t - lastFin > 1.6) cut = { t: 0, to: want }; }   // 앞사람이 다 들어오면 뒤에 오는 아이들로 화면을 옮겨요
-          else if (!cut) target = want;
-          if (!cut && want >= base - 8) span += (clamp(lead - want, 0, WIN) - span) * (1 - Math.exp(-dt / .8));
+          const lead = Math.max(...run.map(r => r.s)), tr = run.reduce((a, r) => r.s < a.s ? r : a), lr = run.reduce((a, r) => r.s > a.s ? r : a), lastFin = Math.max(-9, ...R.map(r => r.lastFin || -9));
+          const byTail = tr.s > lead - WIN, pace = (byTail ? tr : lr).v; want = byTail ? tr.s : lead - WIN;
+          if (!cut && lead < base + 4 && want < base - 10 && t - lastFin > 1.3) cut = { t: 0, to: Math.max(0, want) };   // 화면에 달리는 아이가 더 없고 나머지가 한참 뒤면, 그 아이들에게 화면을 옮겨요
+          aimV = clamp(pace + (want - base) / .7, pace * (lastFin > 0 ? .8 : 0), pace * 1.8 + 3);
+          const sp = clamp(lead - base, 0, WIN); span += (sp - span) * (1 - Math.exp(-dt / (sp < span ? 2.4 : .8)));
         }
-        if (Math.abs(target - lastTarget) > 1.5) err += lastTarget - target;
-        lastTarget = target; err *= Math.exp(-dt / .7);
-        const nb = Math.max(base, target + err); pan += C.turnAt(base + 4) * (nb - base) * .05; base = nb;
+        vb += (aimV - vb) * (1 - Math.exp(-dt / (mode !== 'race' || !run.length ? .7 : aimV < vb && R.some(r => r.fin) ? 1 : .22)));
+        const nb = base + Math.max(0, vb) * dt; pan += C.turnAt(base + 4) * (nb - base) * .05; base = nb;
       }
-      if (cut) { cut.t += dt; if (cut.t >= .3 && !cut.done) { cut.done = true; base = lastTarget = cut.to; err = 0; } fade = cut.t < .3 ? cut.t / .3 : clamp(1 - (cut.t - .3) / .35, 0, 1); if (cut.t > .7) { cut = null; fade = 0; } }
+      if (cut) { cut.t += dt; if (cut.t >= .3 && !cut.done) { cut.done = true; base = cut.to; span = 20; } fade = cut.t < .3 ? cut.t / .3 : clamp(1 - (cut.t - .3) / .35, 0, 1); if (cut.t > .7) { cut = null; fade = 0; } }
       // 모글 넘기: 보이는 자리에서 점프대 끝이나 리듬 모글 꼭대기를 지날 때, 모양과 빠르기로 정해요
       for (const r of R) {
         const vs = Math.max(r.s, base); r.vis = vs;
@@ -498,7 +498,7 @@
           if (raceT > 7 && !r.fin && r.pv > (r.vb || 0) + .15 && t - (r.vbT || -9) > 6) { if (t - (r.sayAt || -9) > 1.5) { r.say = '최고 속도!'; r.sayAt = t; } r.vbT = t; }
           r.vb = Math.max(r.vb || 0, r.pv);
         }
-        if (t - (crowdT || 0) > .3) { crowdT = t; const lead = Math.max(...R.map(r => Math.min(r.s, C.goal))); sig.crowd(.12 + .88 * smooth(1 - (C.goal - lead) / 90)); }
+        if (t - (crowdT || 0) > .3) { crowdT = t; const lead = Math.max(...R.map(r => Math.min(r.s, C.goal))); sig.crowd(Math.max(.12 + .88 * smooth(1 - (C.goal - lead) / 90), clamp(cheer - t, 0, 1))); }
         if (firstAt && (!act.some(r => r.v > .4 || r.cad > 0) || raceT - firstAt > 90 || R.every(r => r.fin)) && raceT - Math.max(...R.map(r => r.fin)) > 2.2) finish();
         else if (raceT > 600) finish();
       }
@@ -698,7 +698,7 @@
         // 큰 글자: 추정 속도 (회전 수 × 기어비 × 바퀴). 들어온 뒤에는 기록
         const kmh = (go && !r.fin ? r.pv : r.sp) * 3.6; r.kmh = Math.abs(kmh - (r.kmh || 0)) < 4 ? mix(r.kmh || 0, kmh, .5) : kmh;
         const big = r.fin ? r.fin.toFixed(1) + '<small>초</small>' : Math.round(r.kmh) + '<small>km/h</small>'; if (b.dataset.k !== big) { b.dataset.k = big; b.innerHTML = big; }
-        const tx = go ? (opt.solo ? (r.fin ? '도착' : C.gap && r.gapped == null ? `${rpm} / <i>${aim(r)}</i>` : `${rpm} rpm`) : r.fin ? `<i>${r.rank}위</i>` : !r.live ? '센서 끊김' : C.gap && r.gapped == null ? `${rpm} / <i>${aim(r)}</i>` : `<i>${r.rank}위</i> ${rpm}`) : !r.live ? '신호 없음' : C.gap ? `${rpm} / <i>${aim(r)}</i>` : `${rpm} rpm`;
+        const tx = go ? (opt.solo ? (r.fin ? '도착' : `${rpm} rpm`) : r.fin ? `<i>${r.rank}위</i>` : !r.live ? '센서 끊김' : `<i>${r.rank}위</i> ${rpm}`) : !r.live ? '신호 없음' : `${rpm} rpm`;
         if (s.dataset.k !== tx) { s.dataset.k = tx; s.innerHTML = tx; } r.el.classList.toggle('off', !r.live && !r.fin); r.el.classList.toggle('cut', mode === 'race' && !r.live && !r.fin); r.el.classList.toggle('up', mode === 'race' && t - (r.sayAt || -9) < 1.3); b.previousSibling.hidden = !!r.fin;
       }
       if (mode === 'idle') {
@@ -712,7 +712,7 @@
       }
       if (whoDraw) whoDraw(true);
       if (WB && mode === 'idle') { const tx = (G.cur ? G.cur + '조' : '선수') + ` ${R.length}명 ▾`; if (WB.textContent !== tx) WB.textContent = tx; }
-      if (mode === 'idle') { const go = R.filter(r => r.cad > 20).length; M.textContent = !R.length && all.length ? '달릴 선수를 골라 주세요' : !R.length ? '센서를 붙이거나 아이 폰에서 대세 페달을 켜면 게이트에 서요' : opt.solo ? '페달을 돌리며 기다려요' : `${G.cur && !opt.solo ? G.cur + '조 ' : ''}${R.length}명이 게이트에 섰어요 · ${go}명 페달 돌리는 중${C.gap ? ' · 첫 점프는 칸의 목표 회전 수까지 돌려야 넘어요' : ''}`; B.disabled = !R.length; B.style.opacity = R.length ? 1 : .4; }
+      if (mode === 'idle') { const go = R.filter(r => r.cad > 20).length; M.textContent = !R.length && all.length ? '달릴 선수를 골라 주세요' : !R.length ? '센서를 붙이거나 아이 폰에서 대세 페달을 켜면 게이트에 서요' : opt.solo ? '페달을 돌리며 기다려요' : `${G.cur && !opt.solo ? G.cur + '조 ' : ''}${R.length}명이 게이트에 섰어요 · ${go}명 페달 돌리는 중${C.gap ? ' · 첫 점프는 어른 선수 속도여야 넘어요' : ''}`; B.disabled = !R.length; B.style.opacity = R.length ? 1 : .4; }
     }
 
     let raf = 0, last = 0, cellT = 0;
