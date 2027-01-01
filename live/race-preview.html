@@ -345,17 +345,18 @@ const s=ctx.createBufferSource();s.buffer=buf;s.connect(dest);s.start(ctx.curren
   // len: 실제 길이(m). 강화 350(2025 국제대회 안내서), 나고야 330(아시안게임 공식 안내), 런던 450(영국 사이클 연맹)은 찾은 숫자이고, about: 1은 어림값이에요
   // (양양·세종은 찾은 숫자가 없어서 우리 팀 대회 기록을 강화와 견줘 어림했어요). 코너 모양은 라인 그리기 게임과 같고, 해외는 비슷하게 만들었어요
   // hill: 게이트 힐 높이(m). 강화 5(2025 국제대회 안내서), 나고야 5(아시안게임 공식 안내), 도쿄 8(올림픽 공식 안내), 런던 8(영국 사이클 연맹)은 찾은 숫자이고, hillAbout: 1은 어림값이에요
+  // 이름은 대한사이클연맹 경기장 안내(강화·양양·세종), 아이치현(나고야), 올림픽 공식 안내(도쿄·파리·런던)를 따랐어요
   // (파리는 국제연맹 안내서의 올림픽 기준 8m). sx: 1은 슈퍼크로스 경기장
   // segs: ['hill', m], ['S' 직선, m, '모글들'], ['T' 코너, 각도, 반지름], ['R' 리듬 구간, m]. 다 더한 길이를 len에 맞춰 늘이거나 줄여요
   // 모글: D 더블, T 테이블탑, U 두 번 오르는 모글, G 잔디 위를 뛰어넘는 긴 첫 점프. 뒤 숫자는 직선이 시작하고 몇 m인지. 놓인 차례는 우리가 정했어요 (실제 경기장과 달라요)
   const TRACKS = [
-    { id: 'gh', name: '강화', land: '우리나라', len: 350, hill: 5, segs: [['hill', 14], ['S', 66, 'D16 T31 D48'], ['T', 180, 9.5], ['S', 70, 'U6 D23 T38 U55'], ['T', -180, 9], ['R', 44], ['S', 22, 'T5'], ['T', 180, 10], ['S', 58, 'D10 U28']] },
-    { id: 'yy', name: '양양', land: '우리나라', len: 320, about: 1, hill: 5, hillAbout: 1, segs: [['hill', 12], ['S', 56, 'D14 T28 D43'], ['T', 180, 8.5], ['S', 58, 'U6 D22 T38'], ['T', -90, 10], ['S', 14], ['T', -90, 10], ['R', 34], ['S', 18, 'T3'], ['T', 180, 9], ['S', 46, 'U8 D25']] },
-    { id: 'sj', name: '세종', land: '우리나라', len: 310, about: 1, hill: 5, hillAbout: 1, segs: [['hill', 12], ['S', 54, 'T14 D29 D42'], ['T', 150, 10], ['S', 60, 'D6 U21 T40'], ['T', -150, 10], ['S', 16, 'D3'], ['R', 36], ['T', 180, 9], ['S', 44, 'T8 U25']] },
-    { id: 'ng', name: '나고야', land: '일본', len: 330, hill: 5, segs: [['hill', 14], ['S', 58, 'D14 T28 U43'], ['T', -180, 9], ['S', 60, 'U6 T23 D42'], ['T', 180, 9], ['R', 50], ['T', -180, 9], ['S', 52, 'D8 T26']] },
-    { id: 'tk', name: '도쿄', land: '일본', len: 400, about: 1, hill: 8, sx: 1, segs: [['hill', 18], ['S', 72, 'G7 T38 D55'], ['T', 180, 10], ['S', 74, 'D6 U21 T39 D57'], ['T', -180, 10], ['S', 26, 'T6'], ['R', 42], ['T', 180, 10], ['S', 64, 'U10 D32']] },
-    { id: 'pr', name: '파리', land: '프랑스', len: 400, about: 1, hill: 8, hillAbout: 1, sx: 1, segs: [['hill', 18], ['S', 70, 'G7 D38 T53'], ['T', -180, 10], ['S', 72, 'U6 T23 D40 U55'], ['T', 180, 10], ['R', 42], ['S', 22, 'D5'], ['T', -90, 10], ['S', 14], ['T', -90, 10], ['S', 56, 'T8 D28']] },
-    { id: 'ld', name: '런던', land: '영국', len: 450, hill: 8, sx: 1, segs: [['hill', 20], ['S', 84, 'G9 D42 T60'], ['T', 180, 11], ['S', 88, 'T6 U24 D44 U62'], ['T', -180, 11], ['R', 52], ['S', 30, 'D8'], ['T', 180, 11], ['S', 76, 'T10 D30 U50']] }
+    { id: 'gh', name: '강화 아시아드 BMX 경기장', land: '인천 강화', len: 350, hill: 5, segs: [['hill', 14], ['S', 66, 'D16 T31 D48'], ['T', 180, 9.5], ['S', 70, 'U6 D23 T38 U55'], ['T', -180, 9], ['R', 44], ['S', 22, 'T5'], ['T', 180, 10], ['S', 58, 'D10 U28']] },
+    { id: 'yy', name: '양양 BMX 경기장', land: '강원 양양', len: 320, about: 1, hill: 5, hillAbout: 1, segs: [['hill', 12], ['S', 56, 'D14 T28 D43'], ['T', 180, 8.5], ['S', 58, 'U6 D22 T38'], ['T', -90, 10], ['S', 14], ['T', -90, 10], ['R', 34], ['S', 18, 'T3'], ['T', 180, 9], ['S', 46, 'U8 D25']] },
+    { id: 'sj', name: '세종 BMX 경기장', land: '세종', len: 310, about: 1, hill: 5, hillAbout: 1, segs: [['hill', 12], ['S', 54, 'T14 D29 D42'], ['T', 150, 10], ['S', 60, 'D6 U21 T40'], ['T', -150, 10], ['S', 16, 'D3'], ['R', 36], ['T', 180, 9], ['S', 44, 'T8 U25']] },
+    { id: 'ng', name: '나고야 경륜장 BMX 레이스 코스', land: '일본 나고야', len: 330, hill: 5, segs: [['hill', 14], ['S', 58, 'D14 T28 U43'], ['T', -180, 9], ['S', 60, 'U6 T23 D42'], ['T', 180, 9], ['R', 50], ['T', -180, 9], ['S', 52, 'D8 T26']] },
+    { id: 'tk', name: '아리아케 어반 스포츠 파크', land: '일본 도쿄', len: 400, about: 1, hill: 8, sx: 1, segs: [['hill', 18], ['S', 72, 'G7 T38 D55'], ['T', 180, 10], ['S', 74, 'D6 U21 T39 D57'], ['T', -180, 10], ['S', 26, 'T6'], ['R', 42], ['T', 180, 10], ['S', 64, 'U10 D32']] },
+    { id: 'pr', name: '생캉탱앙이블린 BMX 스타디움', land: '프랑스 파리 근교', len: 400, about: 1, hill: 8, hillAbout: 1, sx: 1, segs: [['hill', 18], ['S', 70, 'G7 D38 T53'], ['T', -180, 10], ['S', 72, 'U6 T23 D40 U55'], ['T', 180, 10], ['R', 42], ['S', 22, 'D5'], ['T', -90, 10], ['S', 14], ['T', -90, 10], ['S', 56, 'T8 D28']] },
+    { id: 'ld', name: '리 밸리 벨로파크', land: '영국 런던', len: 450, hill: 8, sx: 1, segs: [['hill', 20], ['S', 84, 'G9 D42 T60'], ['T', 180, 11], ['S', 88, 'T6 U24 D44 U62'], ['T', -180, 11], ['R', 52], ['S', 30, 'D8'], ['T', 180, 11], ['S', 76, 'T10 D30 U50']] }
   ];
   // 모글 옆모습: len 길이, h 높이(m), lip·land 뜨는 곳과 내리는 곳(비율), f(u) 높이 비율
   const up = (u, a, b) => smooth((u - a) / (b - a));
@@ -510,6 +511,7 @@ const s=ctx.createBufferSource();s.buffer=buf;s.connect(dest);s.start(ctx.curren
 @keyframes rcPop{from{transform:translateX(-50%) scale(.3);opacity:0}to{transform:translateX(-50%);opacity:1}}
 @media (prefers-reduced-motion:reduce){.rcT div,.rcPop{animation:none}}
 .rcTr{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-bottom:12px}.rcTr button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 8px;border-radius:14px;border:2px solid rgb(60,60,70);background:rgb(32,32,38);color:rgb(244,244,244)}.rcTr button.on{border-color:rgb(255,61,154)}
+.rcTr b{min-height:2.5em;display:flex;align-items:center;font:800 16px/1.25 "Noto Sans KR",sans-serif;text-wrap:balance}.rcGo .rcPk{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:9px 18px}.rcPk b{font-weight:800}.rcPk small{font-size:.76em;font-weight:500;color:rgb(190,190,200)}.rcH h2 small{font-size:.6em;font-weight:500;color:rgb(166,166,166);white-space:nowrap}
 .rcTr svg{width:100%;height:58px}.rcTr span{font:700 22px/1 "Barlow Condensed","Noto Sans KR",sans-serif}.rcTr small{font-weight:500;color:rgb(166,166,166)}
 .rcGf{display:grid;grid-template-columns:3em 1fr 1fr;gap:8px;align-items:center;margin-bottom:8px;font-weight:700}.rcGf input{width:100%;min-height:44px;border-radius:10px;border:1px solid rgb(80,80,80);background:rgb(38,38,44);color:rgb(244,244,244);font:700 18px "Noto Sans KR",sans-serif;text-align:center}
 .rc [hidden]{display:none!important}
@@ -536,7 +538,7 @@ const s=ctx.createBufferSource();s.buffer=buf;s.connect(dest);s.start(ctx.curren
     opt = opt || {};
     if (!document.getElementById('rcCss')) { const st = document.createElement('style'); st.id = 'rcCss'; st.textContent = CSS; document.head.appendChild(st); }
     const el = document.createElement('div'); el.className = 'rc';
-    el.innerHTML = `<canvas aria-hidden="true"></canvas><div class="rcGo"><div class="rcLt" hidden><i></i><i></i><i></i><i></i></div><button type="button" class="rcB">출발</button><div class="rcRow"><button type="button" class="rcPick"></button>${opt.solo ? '' : '<button type="button" class="rcPick rcWhoB"></button>'}${opt.solo ? '<button type="button" class="rcPick rcFit">캐릭터 꾸미기</button>' : ''}</div><p class="rcM" role="status"></p><div class="rcGear rcNap" hidden></div><div class="rcGear" hidden></div></div><div class="rcT"></div><div class="rcPops"></div><button type="button" class="rcEnd" hidden>그만하기</button><div class="rcCells"></div><div class="rcBox" hidden></div>`;
+    el.innerHTML = `<canvas aria-hidden="true"></canvas><div class="rcGo"><div class="rcLt" hidden><i></i><i></i><i></i><i></i></div><button type="button" class="rcB">출발</button><div class="rcRow"><button type="button" class="rcPick rcPk"></button>${opt.solo ? '' : '<button type="button" class="rcPick rcWhoB"></button>'}${opt.solo ? '<button type="button" class="rcPick rcFit">캐릭터 꾸미기</button>' : ''}</div><p class="rcM" role="status"></p><div class="rcGear rcNap" hidden></div><div class="rcGear" hidden></div></div><div class="rcT"></div><div class="rcPops"></div><button type="button" class="rcEnd" hidden>그만하기</button><div class="rcCells"></div><div class="rcBox" hidden></div>`;
     root.appendChild(el);
     const q = s => el.querySelector(s), cv = q('canvas'), g = cv.getContext('2d', { alpha: false }), cells = q('.rcCells'), box = q('.rcBox');
     let saved = (() => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { return {}; } })();   // 이니셜 -> { k: 옷 번호, o: 자리 }
@@ -665,14 +667,14 @@ const s=ctx.createBufferSource();s.buffer=buf;s.connect(dest);s.start(ctx.curren
     if (WB) WB.onclick = whoBox;
 
     // ---------- 경기장 고르기 ----------
-    const PK = q('.rcPick'), GE = q('.rcGear:not(.rcNap)'), NP = q('.rcNap'), TW = q('.rcT'), POP = q('.rcPops');
-    const name = () => { PK.textContent = `${C.def.name} ${long(C.def)} ▾`; };
+    const PK = q('.rcPk'), GE = q('.rcGear:not(.rcNap)'), NP = q('.rcNap'), TW = q('.rcT'), POP = q('.rcPops');
+    const name = () => { PK.innerHTML = `<b>${C.def.name}</b><small>${C.def.land} · ${long(C.def)} ▾</small>`; };
     name();
     if (opt.solo) q('.rcFit').onclick = () => fit(R.find(r => r.key === solo) || R[0]);
     PK.onclick = () => {
       if (mode !== 'idle') return;
       const maps = TRACKS.map(d => { const m = course(d).map; return `<svg viewBox="-8 -8 ${(m.w + 16).toFixed(0)} ${(m.h + 16).toFixed(0)}" aria-hidden="true"><polyline points="${m.p.filter((_, i) => i % 3 === 0).map(a => a[0].toFixed(0) + ',' + a[1].toFixed(0)).join(' ')}" fill="none" stroke="rgb(214,160,110)" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/></svg>`; });
-      box.innerHTML = `<div><h2>경기장 고르기</h2><div class="rcTr">${TRACKS.map((d, i) => `<button type="button" data-t="${d.id}" class="${d.id === C.def.id ? 'on' : ''}">${maps[i]}<b>${d.name} <small>${d.land}</small></b><span>${long(d)}</span><small>${d.sx ? '슈퍼크로스 · ' : ''}게이트 힐 ${high(d)}</small></button>`).join('')}</div><p>'약'이 붙은 숫자는 어림값이에요. 모글 차례는 실제 경기장과 달라요.</p><div class="rcF"><button type="button" data-x="1">닫기</button></div></div>`;
+      box.innerHTML = `<div><h2>경기장 고르기</h2><div class="rcTr">${TRACKS.map((d, i) => `<button type="button" data-t="${d.id}" class="${d.id === C.def.id ? 'on' : ''}">${maps[i]}<b>${d.name}</b><small>${d.land}</small><span>${long(d)}</span><small>${d.sx ? '슈퍼크로스 · ' : ''}게이트 힐 ${high(d)}</small></button>`).join('')}</div><p>'약'이 붙은 숫자는 어림값이에요. 모글 차례는 실제 경기장과 달라요.</p><div class="rcF"><button type="button" data-x="1">닫기</button></div></div>`;
       box.hidden = false;
       box.onclick = e => { const b = e.target.closest('button'); if (b && b.dataset.t) { C = course(TRACKS.find(x => x.id === b.dataset.t)); try { localStorage.setItem(TKEY, C.def.id); } catch (er) {} name(); } if (e.target === box || b) box.hidden = true; };
     };
@@ -695,7 +697,7 @@ const s=ctx.createBufferSource();s.buffer=buf;s.connect(dest);s.start(ctx.curren
     function setLights(n) { lights = n; [...LT.children].forEach((x, i) => { x.className = i < n ? ['r', 'y', 'y', 'g'][i] : ''; }); }
     function toIdle() {
       sig.stop(); mode = 'idle'; whoDraw = null; raceT = 0; gate = gateV = 0; firstAt = 0; base = vb = span = 0; cut = null; pan = 0; zoom = 1; cheer = popAt = -9; came = [];
-      R.forEach(r => Object.assign(r, { rs: null, vb: 0, vbT: 0, sayAt: -9, s: 0, v: 0, pv: 0, fin: 0, jump: null, jumps: 0, top: 0, rank: 0, lastVis: 0, mn: 0, sq: 0, pu: 0, man: null, mans: 0, free: 0, hi: 0, buf: [], hold: 0, gapped: null, bump: 0, pre: 0, gain: 0, lost: 0 }));
+      R.forEach(r => Object.assign(r, { rs: null, vb: 0, vbT: 0, sayAt: -9, s: 0, v: 0, pv: 0, fin: 0, jump: null, jumps: 0, top: 0, rank: 0, lastVis: 0, mn: 0, sq: 0, pu: 0, man: null, mans: 0, free: 0, sty: null, sEnd: 0, hi: 0, buf: [], hold: 0, gapped: null, bump: 0, pre: 0, gain: 0, lost: 0 }));
       TW.innerHTML = POP.innerHTML = ''; came = []; popAt = -9; PK.parentNode.hidden = false;
       box.hidden = true; q('.rcEnd').hidden = true; q('.rcGo').hidden = false; LT.hidden = true; setLights(0); B.hidden = false; B.textContent = '출발'; sync(); drawCells();
     }
@@ -723,7 +725,7 @@ const s=ctx.createBufferSource();s.buffer=buf;s.connect(dest);s.start(ctx.curren
     function finish() {
       if (mode !== 'race') return; mode = 'done'; const king = startKing(), none = !king && !opt.solo && R.length > 1 && !R.some(past); learn(); sig.crowd(0); POP.innerHTML = ''; TW.innerHTML = ''; q('.rcEnd').hidden = true; q('.rcGo').hidden = true;
       const o = order(), two = o.length > 6;
-      box.innerHTML = `<div class="rcRs"><div class="rcH"><h2>경기 결과</h2>${king ? `<p class="rcK"><b>스타트왕</b><i style="${king.chip}">${esc(king.key)}</i><span>5초 안에 자기 최고 속도에 가장 가까이 갔어요</span></p>` : none ? '<p class="rcK"><span>스타트왕은 다음 경기부터 뽑아요</span></p>' : ''}</div><div class="rcL" style="--r:${two ? Math.ceil(o.length / 2) : o.length}">${o.map((r, i) => { return `<div class="${i === 0 && r.fin ? 'w' : ''}"><em>${r.fin || r.s > 1 ? i + 1 + '위' : '–'}</em><i style="${r.chip}">${esc(r.key)}</i><em class="t">${r.fin ? r.fin.toFixed(1) + '초' : Math.floor(r.s) + 'm'}</em><small>${r.gapped ? '첫 점프 성공 · ' : '최고 '}${Math.round(r.top)}rpm<br>점프 ${r.jumps} · 매뉴얼 ${r.mans}</small></div>`; }).join('')}</div><div class="rcF"><button type="button"${!opt.solo && nextG() ? '' : ' class="go"'} data-a="again">다시 달리기</button>${!opt.solo && nextG() ? `<button type="button" class="go" data-a="next">다음은 ${nextG()}조 ${count(nextG())}명</button>` : ''}</div></div>`;
+      box.innerHTML = `<div class="rcRs"><div class="rcH"><h2>경기 결과 <small>${C.def.name}</small></h2>${king ? `<p class="rcK"><b>스타트왕</b><i style="${king.chip}">${esc(king.key)}</i><span>5초 안에 자기 최고 속도에 가장 가까이 갔어요</span></p>` : none ? '<p class="rcK"><span>스타트왕은 다음 경기부터 뽑아요</span></p>' : ''}</div><div class="rcL" style="--r:${two ? Math.ceil(o.length / 2) : o.length}">${o.map((r, i) => { return `<div class="${i === 0 && r.fin ? 'w' : ''}"><em>${r.fin || r.s > 1 ? i + 1 + '위' : '–'}</em><i style="${r.chip}">${esc(r.key)}</i><em class="t">${r.fin ? r.fin.toFixed(1) + '초' : Math.floor(r.s) + 'm'}</em><small>${r.gapped ? '첫 점프 성공 · ' : '최고 '}${Math.round(r.top)}rpm<br>점프 ${r.jumps} · 매뉴얼 ${r.mans}</small></div>`; }).join('')}</div><div class="rcF"><button type="button"${!opt.solo && nextG() ? '' : ' class="go"'} data-a="again">다시 달리기</button>${!opt.solo && nextG() ? `<button type="button" class="go" data-a="next">다음은 ${nextG()}조 ${count(nextG())}명</button>` : ''}</div></div>`;
       box.hidden = false; box.onclick = e => { if (e.target.closest('[data-a="again"]')) toIdle(); else if (e.target.closest('[data-a="next"]')) { G.cur = nextG(); keepG(); toIdle(); whoBox(); } };
       if (opt.onEnd) opt.onEnd(o.map((r, i) => ({ key: r.key, rank: i + 1, sec: r.fin || null, m: Math.min(C.goal, r.s), top: r.top, jumps: r.jumps, mans: r.mans, gap: r.gapped, start: r === king, track: C.def.id, hill: C.def.hill })));
     }
@@ -795,6 +797,15 @@ const s=ctx.createBufferSource();s.buffer=buf;s.connect(dest);s.start(ctx.curren
         const nb = base + Math.max(0, vb) * dt; pan += C.turnAt(base + 4) * (nb - base) * .05; base = nb;
       }
       if (cut) { cut.t += dt; if (cut.t >= .3 && !cut.done) { cut.done = true; base = cut.to; span = 20; } fade = cut.t < .3 ? cut.t / .3 : clamp(1 - (cut.t - .3) / .35, 0, 1); if (cut.t > .7) { cut = null; fade = 0; } }
+      // 넘는 방법(2 점프, 1 매뉴얼, 0 펌핑)은 비슷한 속도면 그대로 이어 가고, 바뀔 때도 한 단계씩만 바꿔요. 리듬 구간 안(end가 같을 때)에서는 더 끈질기게 이어 가요
+      const style = (r, end) => {
+        const e = r.eff, same = end && r.sEnd === end, dn = same ? .05 : .03, up = same ? .04 : .02, th = [0, MAN, JUMP], m = r.sty;
+        r.sEnd = end || 0;
+        if (r.v < V_MIN) return r.sty = 0;
+        if (m == null) return r.sty = e >= JUMP ? 2 : e >= MAN ? 1 : 0;
+        if (m > 0 && e < th[m] - dn) r.sty = m - 1; else if (m < 2 && e >= th[m + 1] + up) r.sty = m + 1;
+        return r.sty;
+      };
       // 모글 넘기: 보이는 자리에서 점프대 끝이나 리듬 모글 꼭대기를 지날 때, 모양과 빠르기로 정해요
       for (const r of R) {
         const vs = Math.max(r.s, base); r.vis = vs;
@@ -803,15 +814,18 @@ const s=ctx.createBufferSource();s.buffer=buf;s.connect(dest);s.start(ctx.curren
           for (const j of C.jumps) {
             if (!on(j.lip)) continue;
             if (j.k === 'G') r.jump = { j, h: 1.9, w: (Math.random() - .5) * .4, far: 1 };
-            else if (r.eff >= JUMP && r.v >= V_MIN) { r.jump = { j, h: clamp(1.6 + (r.eff - JUMP) * 8, 1.6, R.length > 6 ? 2.5 : 2.1), w: (Math.random() < .5 ? -1 : 1) * (.12 + Math.random() * .2) }; if (!r.fin) r.jumps++; }
-            else if (r.eff >= MAN && r.v >= V_MIN) { r.man = { a: j.lip, b: j.land + .5 }; if (!r.fin) r.mans++; }
+            else if (style(r) === 2) { r.jump = { j, h: clamp(1.6 + (r.eff - JUMP) * 8, 1.6, R.length > 6 ? 2.5 : 2.1), w: (Math.random() < .5 ? -1 : 1) * (.12 + Math.random() * .2) }; if (!r.fin) r.jumps++; }
+            else if (r.sty === 1) { r.man = { a: j.lip, b: j.land + .5 }; if (!r.fin) r.mans++; }
           }
-          // 리듬: 정말 빠르면 모글에서 모글로 점프, 적당히 빠르면 매뉴얼로 하나(조금 더 빠르면 둘)를 넘고, 다음 모글은 펌핑으로 밀고, 또
+          // 리듬: 정말 빠르면 모글에서 모글로 점프, 적당히 빠르면 매뉴얼로 둘(조금 더 빠르면 셋)씩 넘어요. 하나만 남은 마지막 모글도 하던 대로 넘어요
           if (!r.man && !r.jump) for (let i = 0; i < C.crests.length; i++) {
-            const c = C.crests[i], n = r.eff >= DBL ? 2 : 1, e = C.crests[i + n]; if (!(on(c.s - 1) || on(c.s)) || c.s < r.free || r.eff < MAN || r.v < V_MIN || !e || e.end !== c.end) continue;
-            if (r.eff >= JUMP) { if (!on(c.s)) continue; const e1 = C.crests[i + 1]; r.jump = { j: { k: 'R', lip: c.s, land: e1.s + .8 }, h: clamp(.9 + (r.eff - JUMP) * 4, .9, 1.4), w: (Math.random() - .5) * .3 }; r.free = e1.s + 1; if (!r.fin) r.jumps++; continue; }
-            if (!on(c.s - 1)) continue;
-            r.man = { a: c.s - 1, b: e.s + .3, n }; r.free = e.s + 1; if (!r.fin) r.mans++; if (n > 1 && R.length < 5 && t - (r.sayAt || -9) > 1.5 && r.dbl !== c.end) { r.dbl = c.end; r.say = '더블매뉴얼!'; r.sayAt = t; }
+            const c = C.crests[i]; if (!(on(c.s - 1) || on(c.s)) || c.s < r.free) continue;
+            if (on(c.s - 1)) style(r, c.end);
+            const has = k => { const e = C.crests[i + k]; return e && e.end === c.end ? e : null; };
+            if (r.sty === 2) { if (!on(c.s)) continue; const e = has(1); r.jump = { j: { k: 'R', lip: c.s, land: e ? e.s + .8 : c.s + 3.6 }, h: clamp(.9 + (r.eff - JUMP) * 4, .9, 1.4) * (e ? 1 : .7), w: (Math.random() - .5) * .3 }; r.free = (e ? e.s : c.s) + 1; if (!r.fin) r.jumps++; continue; }
+            if (r.sty !== 1 || !on(c.s - 1)) continue;
+            const n = r.eff >= DBL && has(2) ? 2 : has(1) ? 1 : 0, e = has(n) || c;
+            r.man = { a: c.s - 1, b: e.s + (n ? .3 : 1.6), n: Math.max(1, n) }; r.free = e.s + 1; if (!r.fin) r.mans++; if (n > 1 && R.length < 5 && t - (r.sayAt || -9) > 1.5 && r.dbl !== c.end) { r.dbl = c.end; r.say = '더블매뉴얼!'; r.sayAt = t; }
           }
         }
         if (r.jump) fly(r, vs); else { const b = t - (r.bump || -9); r.up = b < .7 ? .5 * Math.abs(Math.sin(b * 9)) * Math.exp(-b * 3) : 0; }
@@ -870,17 +884,18 @@ const s=ctx.createBufferSource();s.buffer=buf;s.connect(dest);s.start(ctx.curren
       const wide = Math.max(0, half - (n - 1) / 2 * LANE - .45) * .6, laneX = (i, s) => (i - (n - 1) / 2) * LANE - C.turnAt(s) * wide; bowl = { half, BH };
       // 길: 앞에서 뒤로 점을 잡고, 뒤에서 앞으로 칠해요
       const near = -11 / k, far = 62 / k, S0 = Math.floor(base + near), pts = [];
-      let hd = 0, xo = 0, lz = null; const hb = C.ground(base), dip = (s, z) => z < 0 ? Math.max(0, C.ground(s) - hb + z / ZC * (camH - hb) * .85) : 0;   // 지나온 비탈과 모글이 맨 뒤 아이를 가리지 않게 낮춰 그려요
+      // 휘는 정도는 늘 같은 눈금에서 사다리꼴로 더해요 (눈금이 바뀌면 멀리 있는 화살표가 떨려요)
+      let hd = 0, xo = 0, ls = base; const cv = .06 + .03 / k, adv = to => { while (ls < to - 1e-9) { const e = Math.min(to, Math.floor(ls + 1e-9) + 1), dz = (e - ls) * k, h0 = hd; hd = clamp(hd + (C.turnAt(ls) + C.turnAt(e)) / 2 * cv * dz, -1.5, 1.5); xo += (h0 + hd) / 2 * dz; ls = e; } }; const hb = C.ground(base), dip = (s, z) => z < 0 ? Math.max(0, C.ground(s) - hb + z / ZC * (camH - hb) * .85) : 0;   // 지나온 비탈과 모글이 맨 뒤 아이를 가리지 않게 낮춰 그려요
       const keys = C.marks.map(m => m[0]).concat(C.gap ? C.gap.grass : []).filter(x => x > S0 && x < base + 60 && Math.abs(x - Math.round(x)) > .05).sort((a, b) => a - b); let ki = 0;
       for (let s = S0, grid = S0; s < base + far;) {
         const z = (s - base) * k, T = C.turnAt(s);
-        if (z > 0) { const dz = lz == null || lz < 0 ? z : z - lz; hd = clamp(hd + T * (.06 + .03 / k) * dz, -1.5, 1.5); xo += hd * dz; } lz = z;
+        if (z > 0) adv(s);
         const over = dip(s, z);
         pts.push({ s, z, sc: F / (z + ZC), x: xo, T, h: C.ground(s) - over, hill: Math.min(C.hill(s), C.ground(s) - over) });
-        if (s === grid) grid += s - base < 40 ? 1 : s - base < 100 ? 2 : 4; while (ki < keys.length && keys[ki] <= s) ki++; s = ki < keys.length && keys[ki] < grid ? keys[ki] : grid;
+        if (s === grid) grid += s - base >= 100 && s % 4 === 0 ? 4 : s - base >= 40 && s % 2 === 0 ? 2 : 1; while (ki < keys.length && keys[ki] <= s) ki++; s = ki < keys.length && keys[ki] < grid ? keys[ki] : grid;
       }
       // 코너: 길은 많이 휘게 하되, 카메라가 코너 안쪽을 봐서 1등도 꼴찌도 화면 밖으로 안 나가요
-      for (let i = pts.length - 1, h = 0, x = 0; i >= 0; i--) { const a = pts[i], b = pts[i + 1]; if (a.z >= 0 || !b) continue; const dz = Math.min(b.z, 0) - a.z; h = clamp(h - a.T * .05 * dz, -1, 1); x -= h * dz; a.x = clamp(x, -half * .3, half * .3); }   // 지나온 쪽도 같이 휘게
+      for (let i = pts.length - 1, h = 0, x = 0, T0 = C.turnAt(base), z0 = 0; i >= 0; i--) { const a = pts[i]; if (a.z >= 0) continue; const dz = z0 - a.z, h0 = h; h = clamp(h - (a.T + T0) / 2 * .05 * dz, -1, 1); x -= (h0 + h) / 2 * dz; a.x = clamp(x, -half * .3, half * .3); T0 = a.T; z0 = a.z; }   // 지나온 쪽도 같이 휘게
       const raw = z => { let i = 0, j = pts.length - 1; while (j - i > 1) { const m = (i + j) >> 1; if (pts[m].z <= z) i = m; else j = m; } const a = pts[i], b = pts[j] || a; return mix(a.x, b.x, clamp((z - a.z) / Math.max(.001, b.z - a.z), 0, 1)); };
       const Q = R.map((r, i) => { const z = (Math.max(r.vis || 0, base) - base) * k; return { z, lat: laneX(i, r.vis || 0), x: raw(z), A: W / 2 * (z + ZC) / F - .56 * Math.pow(1 + z / ZC, .4) }; }).filter(o => o.z > .05);
       const range = q => { let lo = -9, hi = 9; for (const o of Q) { lo = Math.max(lo, (o.x * q + o.lat - o.A) / o.z); hi = Math.min(hi, (o.x * q + o.lat + o.A) / o.z); } return [lo, hi]; };
