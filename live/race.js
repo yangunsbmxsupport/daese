@@ -193,7 +193,7 @@
 @keyframes rcPop{from{transform:translateX(-50%) scale(.3);opacity:0}to{transform:translateX(-50%);opacity:1}}
 @media (prefers-reduced-motion:reduce){.rcT div,.rcPop{animation:none}}
 .rcTr{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-bottom:12px}.rcTr button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 8px;border-radius:14px;border:2px solid rgb(60,60,70);background:rgb(32,32,38);color:rgb(244,244,244)}.rcTr button.on{border-color:rgb(255,61,154)}
-.rcTr b{min-height:2.5em;display:flex;align-items:center;font:800 16px/1.25 "Noto Sans KR",sans-serif;text-wrap:balance}.rcGo .rcPk{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:9px 18px}.rcPk b{font-weight:800}.rcPk small{font-size:.76em;font-weight:500;color:rgb(190,190,200)}.rcH h2 small{font-size:.6em;font-weight:500;color:rgb(166,166,166);white-space:nowrap}
+.rcTr small{line-height:1.45;text-align:center}.rcTr b{min-height:2.5em;display:flex;align-items:center;font:800 16px/1.25 "Noto Sans KR",sans-serif;text-wrap:balance}.rcGo .rcPk{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:9px 18px}.rcPk b{font-weight:800}.rcPk small{font-size:.76em;font-weight:500;color:rgb(190,190,200)}.rcH h2 small{font-size:.6em;font-weight:500;color:rgb(166,166,166);white-space:nowrap}
 .rcTr svg{width:100%;height:58px}.rcTr span{font:700 22px/1 "Barlow Condensed","Noto Sans KR",sans-serif}.rcTr small{font-weight:500;color:rgb(166,166,166)}
 .rcGf{display:grid;grid-template-columns:3em 1fr 1fr;gap:8px;align-items:center;margin-bottom:8px;font-weight:700}.rcGf input{width:100%;min-height:44px;border-radius:10px;border:1px solid rgb(80,80,80);background:rgb(38,38,44);color:rgb(244,244,244);font:700 18px "Noto Sans KR",sans-serif;text-align:center}
 .rc [hidden]{display:none!important}
@@ -356,7 +356,7 @@
     PK.onclick = () => {
       if (mode !== 'idle') return;
       const maps = TRACKS.map(d => { const m = course(d).map; return `<svg viewBox="-8 -8 ${(m.w + 16).toFixed(0)} ${(m.h + 16).toFixed(0)}" aria-hidden="true"><polyline points="${m.p.filter((_, i) => i % 3 === 0).map(a => a[0].toFixed(0) + ',' + a[1].toFixed(0)).join(' ')}" fill="none" stroke="rgb(214,160,110)" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/></svg>`; });
-      box.innerHTML = `<div><h2>경기장 고르기</h2><div class="rcTr">${TRACKS.map((d, i) => `<button type="button" data-t="${d.id}" class="${d.id === C.def.id ? 'on' : ''}">${maps[i]}<b>${d.name}</b><small>${d.land}</small><span>${long(d)}</span><small>${d.sx ? '슈퍼크로스 · ' : ''}게이트 힐 ${high(d)}</small></button>`).join('')}</div><p>'약'이 붙은 숫자는 어림값이에요. 모글 차례는 실제 경기장과 달라요.</p><div class="rcF"><button type="button" data-x="1">닫기</button></div></div>`;
+      box.innerHTML = `<div><h2>경기장 고르기</h2><div class="rcTr">${TRACKS.map((d, i) => `<button type="button" data-t="${d.id}" class="${d.id === C.def.id ? 'on' : ''}">${maps[i]}<b>${d.name}</b><small>${d.land}</small><span>${long(d)}</span><small>${d.sx ? '슈퍼크로스<br>' : ''}게이트 힐 ${high(d)}</small></button>`).join('')}</div><p>'약'이 붙은 숫자는 어림값이에요. 모글 차례는 실제 경기장과 달라요.</p><div class="rcF"><button type="button" data-x="1">닫기</button></div></div>`;
       box.hidden = false;
       box.onclick = e => { const b = e.target.closest('button'); if (b && b.dataset.t) { C = course(TRACKS.find(x => x.id === b.dataset.t)); try { localStorage.setItem(TKEY, C.def.id); } catch (er) {} name(); } if (e.target === box || b) box.hidden = true; };
     };
