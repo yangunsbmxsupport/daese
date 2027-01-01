@@ -539,7 +539,7 @@ const s=ctx.createBufferSource();s.buffer=buf;s.connect(dest);s.start(ctx.curren
     function whoBox() {
       if (mode !== 'idle') return;
       let was = '';
-      const word = d => d.live === false ? '센서 쉬는 중' : G.cur && !isIn(d.key) ? (G.g[d.key] ? G.g[d.key] + '조' : '조 없음') : '신호 좋음';
+      const word = d => { const g = G.cur && !isIn(d.key) ? (G.g[d.key] ? G.g[d.key] + '조' : '조 없음') : ''; return d.live === false ? g ? g + ' · 쉬는 중' : '센서 쉬는 중' : g || '신호 좋음'; };
       whoDraw = lite => {
         // 센서 상태만 바뀌면 글자만 고쳐요 (누르는 도중에 단추가 새로 생기면 눌린 게 사라져요)
         const B0 = [...box.querySelectorAll('.rcSel button')];
@@ -592,6 +592,7 @@ const s=ctx.createBufferSource();s.buffer=buf;s.connect(dest);s.start(ctx.curren
     const B = q('.rcB'), M = q('.rcM'), LT = q('.rcLt');
     function setLights(n) { lights = n; [...LT.children].forEach((x, i) => { x.className = i < n ? ['r', 'y', 'y', 'g'][i] : ''; }); }
     function toIdle() {
+      if (quality < 1) { quality = 1; slowMs = 0; if (shown) size(); }   // 잠깐 느렸던 거면 다시 또렷하게
       sig.stop(); mode = 'idle'; whoDraw = null; raceT = 0; gate = gateV = 0; firstAt = 0; base = err = lastTarget = span = 0; cut = null; pan = 0;
       R.forEach(r => Object.assign(r, { s: 0, v: 0, fin: 0, jump: null, jumps: 0, top: 0, rank: 0, lastVis: 0 }));
       TW.innerHTML = POP.innerHTML = ''; came = []; popAt = -9; PK.parentNode.hidden = false;
@@ -611,7 +612,7 @@ const s=ctx.createBufferSource();s.buffer=buf;s.connect(dest);s.start(ctx.curren
     function finish() {
       if (mode !== 'race') return; mode = 'done'; POP.innerHTML = ''; TW.innerHTML = ''; q('.rcEnd').hidden = true; q('.rcGo').hidden = true;
       const o = order(), two = o.length > 6;
-      box.innerHTML = `<div><h2>경주 결과</h2><div class="rcL" style="--r:${two ? Math.ceil(o.length / 2) : o.length}">${o.map((r, i) => { return `<div class="${i === 0 && r.fin ? 'w' : ''}"><em>${r.fin || r.s > 1 ? i + 1 + '위' : '–'}</em><i style="${r.chip}">${esc(r.key)}</i><em class="t">${r.fin ? r.fin.toFixed(1) + '초' : Math.floor(r.s) + 'm'}</em><small>최고 ${Math.round(r.top)}rpm<br>점프 ${r.jumps}번</small></div>`; }).join('')}</div><div class="rcF">${!opt.solo && nextG() ? `<button type="button" data-a="next">다음은 ${nextG()}조 ${count(nextG())}명</button>` : ''}<button type="button" class="go" data-a="again">다시 달리기</button></div></div>`;
+      box.innerHTML = `<div><h2>경주 결과</h2><div class="rcL" style="--r:${two ? Math.ceil(o.length / 2) : o.length}">${o.map((r, i) => { return `<div class="${i === 0 && r.fin ? 'w' : ''}"><em>${r.fin || r.s > 1 ? i + 1 + '위' : '–'}</em><i style="${r.chip}">${esc(r.key)}</i><em class="t">${r.fin ? r.fin.toFixed(1) + '초' : Math.floor(r.s) + 'm'}</em><small>최고 ${Math.round(r.top)}rpm<br>점프 ${r.jumps}번</small></div>`; }).join('')}</div><div class="rcF"><button type="button"${!opt.solo && nextG() ? '' : ' class="go"'} data-a="again">다시 달리기</button>${!opt.solo && nextG() ? `<button type="button" class="go" data-a="next">다음은 ${nextG()}조 ${count(nextG())}명</button>` : ''}</div></div>`;
       box.hidden = false; box.onclick = e => { if (e.target.closest('[data-a="again"]')) toIdle(); else if (e.target.closest('[data-a="next"]')) { G.cur = nextG(); keepG(); toIdle(); whoBox(); } };
       if (opt.onEnd) opt.onEnd(o.map((r, i) => ({ key: r.key, rank: i + 1, sec: r.fin || null, m: Math.min(C.goal, r.s), top: r.top, jumps: r.jumps })));
     }
