@@ -540,7 +540,7 @@ const s=ctx.createBufferSource();s.buffer=buf;s.connect(dest);s.start(ctx.curren
         return;
       }
       if (o.arch) {
-        const a = at(o.s, -half - .4), b = at(o.s, half + .4), h = 4.6; g.globalAlpha = Math.max(.25, fogA(a.z));
+        const a = at(o.s, -half - .4), b = at(o.s, half + .4), h = 4.6; g.globalAlpha = Math.max(.25, fogA(a.z)) * clamp((a.z - 5) / 6, 0, 1);
         const w = a.sc * .34; g.fillStyle = 'rgb(255,61,154)'; g.fillRect(a.X - w, a.Y - h * a.sc, w, h * a.sc); g.fillRect(b.X, b.Y - h * b.sc, w, h * b.sc);
         const y = a.Y - h * a.sc, hh = a.sc * 1.15, ww = b.X - a.X + w * 2; g.fillRect(a.X - w, y - hh * .2, ww, hh);
         g.fillStyle = 'rgb(255,255,255)'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `800 ${hh * .82}px "Barlow Condensed",sans-serif`; g.fillText('FINISH', (a.X + b.X) / 2, y + hh * .33); g.globalAlpha = 1; return;
@@ -582,9 +582,9 @@ const s=ctx.createBufferSource();s.buffer=buf;s.connect(dest);s.start(ctx.curren
     function hud() {
       if (mode === 'idle' || mode === 'signal') return;
       const u = hudU(), pad = u * .5;
-      g.textBaseline = 'top'; g.textAlign = 'left'; g.fillStyle = 'rgb(255,255,255)'; g.font = `800 ${u * 1.5}px "Barlow Condensed",sans-serif`; g.fillText(raceT.toFixed(1), pad, pad * .8);
+      g.shadowColor = 'rgb(0,0,0)'; g.shadowBlur = 6 * dpr; g.textBaseline = 'top'; g.textAlign = 'left'; g.fillStyle = 'rgb(255,255,255)'; g.font = `800 ${u * 1.5}px "Barlow Condensed",sans-serif`; g.fillText(raceT.toFixed(1), pad, pad * .8);
       const lead = Math.max(0, ...R.filter(r => !r.fin).map(r => r.s)); const left = R.some(r => !r.fin) ? Math.max(0, Math.ceil(C.goal - lead)) : 0;
-      g.font = `700 ${u * .62}px "Noto Sans KR",sans-serif`; g.fillStyle = 'rgb(190,194,210)'; g.fillText(`피니시까지 ${left}m`, pad, pad * .8 + u * 1.5);
+      g.font = `700 ${u * .62}px "Noto Sans KR",sans-serif`; g.fillStyle = 'rgb(190,194,210)'; g.fillText(`피니시까지 ${left}m`, pad, pad * .8 + u * 1.5); g.shadowBlur = 0;
       // 작은 지도
       const m = Math.min(clamp(W * .2, 100, 250) / C.map.w, HH * .2 / C.map.h), mw = C.map.w * m, x0 = W - mw - pad * 1.6, y0 = pad * 1.3;
       g.lineCap = g.lineJoin = 'round'; for (const [w, c] of [[u * .5, 'rgba(0,0,0,.55)'], [u * .32, 'rgb(150,112,78)']]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); C.map.p.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](x0 + p[0] * m, y0 + p[1] * m)); g.stroke(); }
@@ -594,7 +594,7 @@ const s=ctx.createBufferSource();s.buffer=buf;s.connect(dest);s.start(ctx.curren
     function drawCells() {
       for (const r of R) {
         if (!r.el) continue; const s = r.el.lastChild;
-        const tx = !r.live && !r.fin ? '신호 없음' : mode === 'race' || mode === 'done' ? (r.fin ? `${r.rank}위 ${r.fin.toFixed(1)}초` : `${r.rank}위 · ${Math.round(r.cad)}`) : `${Math.round(r.cad)} rpm`;
+        const tx = !r.live && !r.fin ? '신호 없음' : mode === 'race' || mode === 'done' ? (r.fin ? (opt.solo ? '' : r.rank + '위 ') + r.fin.toFixed(1) + '초' : opt.solo ? `${Math.round(r.cad)} rpm` : `${r.rank}위 · ${Math.round(r.cad)}`) : `${Math.round(r.cad)} rpm`;
         if (s.textContent !== tx) s.textContent = tx; r.el.classList.toggle('off', !r.live && !r.fin);
       }
       if (mode === 'idle') {
