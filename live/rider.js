@@ -57,9 +57,9 @@
     const L = o.look, c = k => PAL[L[k]][1], col = c('top'), slv = c('sl'), hel = c('hel'), pan = c('pan'), pc = c('pc'), TC = rgb(c('tc')), HT = rgb(c('hc'));
     const H = o.h || 1, HW = 1 + (H - 1) * .6, HIP0 = 1 + (H - 1) * .62;   // 키: 자전거와 바퀴는 누구나 같은 크기이고 몸만 커지고 작아져요 (통째로 줄이면 뒤에 선 것처럼 보여요)
     // man 0~1: 매뉴얼 (엉덩이를 뒷바퀴 위로 낮게 빼고 팔을 펴서 앞바퀴를 무릎 높이까지만 들어요), sq 0~1: 펌핑 (꼭대기에서 몸을 접고 내려가며 펴요)
-    // push 0~1: 피니시 밀기 (엉덩이를 뒤로 낮게 빼고 가슴을 붙이고, 팔을 쭉 펴서 앞바퀴를 내밀어요)
-    const mn = o.man || 0, pu = o.push || 0, sq = (o.sq || 0) * (1 - pu), HIP = HIP0 - .03 * H - .27 * H * mn - .14 * sq - .2 * H * pu, BY = -.92 - .1 * mn * clamp((H - .75) * 4, 0, 1) - .02 * pu, BX = .17 * pu;
-    const TS = 1 - .36 * (1 - pu) - .44 * pu - .1 * sq + .04 * mn;   // 실제 레이싱처럼 몸을 앞으로 깊이 숙여서, 뒤에서 보면 등이 짧아 보이고 머리는 어깨 너머로 보여요
+    // push 0~1: 피니시 밀기 (앞바퀴는 똑바로 두고, 몸을 깊이 숙이며 엉덩이를 뒤로 낮게 빼고 팔을 쭉 펴서 자전거를 앞으로 밀어요)
+    const mn = o.man || 0, pu = o.push || 0, sq = (o.sq || 0) * (1 - pu), HIP = HIP0 - .03 * H - .27 * H * mn - .14 * sq - .25 * H * pu, BY = -.92 - .16 * mn * clamp((H - .7) * 4, .3, 1) - .03 * pu, BW = 1 - .14 * pu;   // BY 핸들 높이, BW 핸들 너비 (앞으로 밀면 멀어져서 조금 작아 보여요)
+    const TS = 1 - .36 * (1 - pu) - .6 * pu - .1 * sq + .04 * mn;   // 실제 레이싱처럼 몸을 앞으로 깊이 숙여서, 뒤에서 보면 등이 짧아 보이고 머리는 어깨 너머로 보여요
     const lift = o.air ? .1 : 0, sn = Math.sin(o.ph), hard = o.air || mn > .2 || pu > .2 ? 0 : clamp((o.cad - 60) / 80, 0, 1), sway = sn * .022 * (.35 + hard), tilt = -sn * .05 * hard;
     g.lineCap = 'round'; g.lineJoin = 'round';
     const OUT = 'rgb(10,10,16)', W0 = .024;
@@ -75,24 +75,16 @@
     };
     // 자전거 앞쪽: 핸들. 페달을 세게 밟을수록 자전거가 좌우로 조금 흔들려요
     const bike = f => { g.save(); g.rotate(tilt); f(); g.restore(); }, BK = c('bik'), GL = L.glv === 10 ? [30, 30, 38] : c('glv');
-    if (mn > .05) {   // 살짝 들어 올린 앞바퀴: 조금 틀어서 다리 옆으로 보이게
-      const x = .215 * mn, y = -.27 - .33 * mn, rx = .1, ry = .262; g.save(); g.globalAlpha *= clamp(mn * 2.5, 0, 1);
-      for (const [w, cc] of [[.05, OUT], [.028, rgb(BK)]]) limb(g, [.06, BY + .06, x + .02, BY + .3, x + .02, y], w, cc);
-      g.beginPath(); g.ellipse(x, y, rx, ry, .1, 0, 7); g.lineWidth = .085; g.strokeStyle = OUT; g.stroke(); g.lineWidth = .055; g.strokeStyle = 'rgb(66,66,76)'; g.stroke();
-      g.beginPath(); g.ellipse(x, y, rx - .035, ry - .04, .1, 0, 7); g.lineWidth = .02; g.strokeStyle = L.wl ? 'rgb(220,170,255)' : 'rgb(214,218,228)'; g.stroke();
-      g.lineWidth = .009; g.strokeStyle = 'rgb(170,174,186)'; g.beginPath(); for (let i = 0; i < 5; i++) { const a = i * .628 + o.roll; g.moveTo(x + (rx - .035) * Math.cos(a), y + .22 * Math.sin(a)); g.lineTo(x - (rx - .035) * Math.cos(a), y - .22 * Math.sin(a)); } g.stroke(); g.restore();
+    if (mn > .05) {   // 매뉴얼: 살짝 들어 올린 앞바퀴. 똑바로 두니까 뒷바퀴 위, 다리 사이로만 보여요
+      const y = -.5 * mn; g.save(); g.globalAlpha *= clamp(mn * 2.5, 0, 1); g.translate(0, y);
+      for (const [w, cc] of [[.05, OUT], [.028, rgb(BK)]]) for (const sd of [-1, 1]) limb(g, [sd * .062, -.5, sd * .062, -.24], w, cc);
+      rr(g, -.046, -.5, .092, .5, .046); g.fillStyle = 'rgb(18,18,22)'; g.fill(); rr(g, -.017, -.48, .034, .46, .017); g.fillStyle = 'rgb(62,62,70)'; g.fill(); g.restore();
     }
-    if (pu > .05) {   // 피니시: 몸 앞으로 쭉 내민 앞바퀴
-      const x = .36 * pu, y = -.27 - .2 * pu, rx = .085, ry = .25; g.save(); g.globalAlpha *= clamp(pu * 2.5, 0, 1);
-      for (const [w, cc] of [[.06, OUT], [.036, rgb(BK)]]) { limb(g, [0, -.5, x - .03, BY + .2], w, cc); limb(g, [x - .05, BY + .05, x + .02, BY + .28, x + .02, y], w, cc); }
-      g.beginPath(); g.ellipse(x, y, rx, ry, .16, 0, 7); g.lineWidth = .09; g.strokeStyle = OUT; g.stroke(); g.lineWidth = .06; g.strokeStyle = 'rgb(66,66,76)'; g.stroke();
-      g.beginPath(); g.ellipse(x, y, rx - .032, ry - .04, .16, 0, 7); g.lineWidth = .02; g.strokeStyle = L.wl ? 'rgb(220,170,255)' : 'rgb(214,218,228)'; g.stroke(); g.restore();
-    }
-    bike(() => { limb(g, [-.45 + BX, BY, .45 + BX, BY], .05, OUT); limb(g, [-.45 + BX, BY, .45 + BX, BY], .026, 'rgb(190,194,204)'); limb(g, [-.17 + BX, BY + .01, -.08 + BX, BY + .26, .08 + BX, BY + .26, .17 + BX, BY + .01], .024, rgb(mixC(BK, BLACK, .2))); });
+    bike(() => { limb(g, [-.45 * BW, BY, .45 * BW, BY], .05, OUT); limb(g, [-.45 * BW, BY, .45 * BW, BY], .026, 'rgb(190,194,204)'); limb(g, [-.17, BY + .01, -.08, BY + .26, .08, BY + .26, .17, BY + .01], .024, rgb(mixC(BK, BLACK, .2))); });
     // 팔: 어깨에서 팔꿈치를 조금 벌려 핸들까지
     const SB = L.slp === 1 ? [[.5, .06]] : L.slp === 2 ? [[.3, .035], [.62, .035]] : L.slp === 3 ? [[-.1, .032], [.2, .032], [.5, .032], [.8, .032], [1.08, .032]] : L.slp === 4 ? '|' : null, SC = c('slc');
     for (const sd of [-1, 1]) {
-      const sx = sd * .215 * HW + sway, sy = -HIP - .385 * TS * H - lift * .5, hx = sd * .385 - tilt * 1.06 + BX, hy = BY - .015 + sd * tilt * .32;
+      const sx = sd * .215 * HW + sway, sy = -HIP - .385 * TS * H - lift * .5, hx = sd * .385 * BW - tilt * 1.06, hy = BY - .015 + sd * tilt * .32;
       const ex = mix(sd * (.43 + .05 * sq) * mix(1, HW, .6) + sway * .6, (sx + hx) / 2 + sd * .05, Math.max(mn, pu)), ey = mix(mix(sy, hy, .3), (sy + hy) / 2 + .03, Math.max(mn, pu));   // 팔꿈치를 옆으로 벌려요
       part(ex, ey, hx, hy, .06 * HW, .046 * HW, slv, L.slp === 3 || L.slp === 4 ? SB : null, SC, .14);
       part(mix(ex, hx, .72), mix(ey, hy, .72), hx, hy + .012, .054, .056, GL);
@@ -113,10 +105,10 @@
       // 신발: 뒤꿈치와 밑창
       const S = c('sho'), sy = ay + .072; part(ax, ay + .012, ax, sy - .028, .043, .047, S); g.fillStyle = OUT; rr(g, ax - .064, sy - .012, .128, .04, .012); g.fill(); g.fillStyle = rgb(c('shc')); rr(g, ax - .052, sy - .006, .104, .025, .008); g.fill();
     }
-    // 자전거 뒤쪽: 프레임, 안장, 뒷바퀴
+    // 자전거 뒤쪽: 프레임, 안장, 뒷바퀴. 앞으로 밀면 자전거가 몸보다 앞으로 나가요
     bike(() => {
+      g.translate(0, -.04 * pu); g.scale(1 - .07 * pu, 1 - .07 * pu);
       if (L.wl) { g.fillStyle = 'rgba(190,120,255,.34)'; rr(g, -.115, -.565, .23, .6, .115); g.fill(); }
-      if (pu > .05) { g.beginPath(); g.ellipse(.035 * pu, -.257, .05 + .05 * pu, .258, .1 * pu, 0, 7); g.fillStyle = 'rgb(18,18,22)'; g.fill(); }   // 밀 때는 자전거가 살짝 틀어져 뒷바퀴 옆면도 보여요
       rr(g, -.05, -.515, .1, .515, .05); g.fillStyle = 'rgb(18,18,22)'; g.fill(); rr(g, -.018, -.495, .036, .475, .018); g.fillStyle = 'rgb(62,62,70)'; g.fill();
       g.strokeStyle = 'rgb(96,96,106)'; g.lineWidth = .011; for (let i = 0; i < 6; i++) { const y = -((i + (o.roll % 1)) / 6) * .48 - .012; g.beginPath(); g.moveTo(-.04, y); g.lineTo(.04, y - .018); g.stroke(); }
       if (L.wl) { g.lineWidth = .024; g.strokeStyle = 'rgb(220,170,255)'; rr(g, -.05, -.515, .1, .512, .05); g.stroke(); }
@@ -152,11 +144,11 @@
     }
     g.restore(); g.restore();
     g.save(); g.translate(sway, -lift * .5);
-    g.save(); g.translate(0, -HIP); g.scale(HW * (1 + .05 * sq + .08 * pu), H * TS); g.translate(0, 1);   // 몸통: 엉덩이에서 위로
+    g.save(); g.translate(0, -HIP); g.scale(HW * (1 + .05 * sq + .1 * pu), H * TS); g.translate(0, 1);   // 몸통: 엉덩이에서 위로
     // 엉덩이: 안장 바로 위. 숙이면 카메라에 가장 가까워서 등보다 덜 눌려 보여요
     const hips = () => { const gr = g.createLinearGradient(-.18, 0, .18, 0), P = pan, P5 = L.pp === 5 ? pc : pan; gr.addColorStop(0, rgb(mixC(P, BLACK, .36))); gr.addColorStop(.28, rgb(mixC(P, WHITE, .1))); gr.addColorStop(.49, rgb(mixC(P, BLACK, .3))); gr.addColorStop(.51, rgb(mixC(P5, BLACK, .3))); gr.addColorStop(.72, rgb(mixC(P5, WHITE, .05))); gr.addColorStop(1, rgb(mixC(P5, BLACK, .42)));
       g.beginPath(); g.moveTo(-.145, -1.09); g.bezierCurveTo(-.205, -1.02, -.2, -.89, -.1, -.872); g.quadraticCurveTo(-.03, -.865, 0, -.895); g.quadraticCurveTo(.03, -.865, .1, -.872); g.bezierCurveTo(.2, -.89, .205, -1.02, .145, -1.09); g.closePath(); g.lineWidth = W0 * 2; g.strokeStyle = OUT; g.stroke(); g.fillStyle = gr; g.fill(); };
-    g.save(); g.translate(0, -1); g.scale(1.06, 1 / TS); g.translate(0, 1); hips(); g.restore();
+    g.save(); g.translate(0, -1); g.scale(1.06 + .08 * pu, (1 + .1 * pu) / TS); g.translate(0, 1); hips(); g.restore();
     // 등: 옷 색이 가장 크게 보이는 곳
     const back = () => { g.beginPath(); g.moveTo(-.163, -1.03); g.bezierCurveTo(-.18, -1.14, -.262, -1.24, -.272, -1.345); g.bezierCurveTo(-.272, -1.43, -.17, -1.462, -.08, -1.475); g.lineTo(.08, -1.475); g.bezierCurveTo(.17, -1.462, .272, -1.43, .272, -1.345); g.bezierCurveTo(.262, -1.24, .18, -1.14, .163, -1.03); g.quadraticCurveTo(0, -.985, -.163, -1.03); g.closePath(); };
     back(); g.lineWidth = W0 * 2; g.strokeStyle = OUT; g.stroke(); g.fillStyle = rgb(col); g.fill();
