@@ -58,7 +58,8 @@
     const H = o.h || 1, HW = 1 + (H - 1) * .6, HIP0 = 1 + (H - 1) * .62;   // 키: 자전거와 바퀴는 누구나 같은 크기이고 몸만 커지고 작아져요 (통째로 줄이면 뒤에 선 것처럼 보여요)
     // man 0~1: 매뉴얼 (엉덩이를 뒷바퀴 위로 낮게 빼고 팔을 펴서 앞바퀴를 무릎 높이까지만 들어요), sq 0~1: 펌핑 (꼭대기에서 몸을 접고 내려가며 펴요)
     // push 0~1: 피니시 밀기 (엉덩이를 뒤로 낮게 빼고 가슴을 붙이고, 팔을 쭉 펴서 앞바퀴를 내밀어요)
-    const mn = o.man || 0, pu = o.push || 0, sq = (o.sq || 0) * (1 - pu), HIP = HIP0 - .3 * H * mn - .16 * sq - .24 * H * pu, BY = -1.06 - .08 * mn * clamp((H - .75) * 4, 0, 1) + .02 * pu, BX = .17 * pu;
+    const mn = o.man || 0, pu = o.push || 0, sq = (o.sq || 0) * (1 - pu), HIP = HIP0 - .03 * H - .27 * H * mn - .14 * sq - .2 * H * pu, BY = -.92 - .1 * mn * clamp((H - .75) * 4, 0, 1) - .02 * pu, BX = .17 * pu;
+    const TS = 1 - .36 * (1 - pu) - .44 * pu - .1 * sq + .04 * mn;   // 실제 레이싱처럼 몸을 앞으로 깊이 숙여서, 뒤에서 보면 등이 짧아 보이고 머리는 어깨 너머로 보여요
     const lift = o.air ? .1 : 0, sn = Math.sin(o.ph), hard = o.air || mn > .2 || pu > .2 ? 0 : clamp((o.cad - 60) / 80, 0, 1), sway = sn * .022 * (.35 + hard), tilt = -sn * .05 * hard;
     g.lineCap = 'round'; g.lineJoin = 'round';
     const OUT = 'rgb(10,10,16)', W0 = .024;
@@ -91,8 +92,8 @@
     // 팔: 어깨에서 팔꿈치를 조금 벌려 핸들까지
     const SB = L.slp === 1 ? [[.5, .06]] : L.slp === 2 ? [[.3, .035], [.62, .035]] : L.slp === 3 ? [[-.1, .032], [.2, .032], [.5, .032], [.8, .032], [1.08, .032]] : L.slp === 4 ? '|' : null, SC = c('slc');
     for (const sd of [-1, 1]) {
-      const sx = sd * .215 * HW + sway, sy = -HIP - (.375 - .07 * sq - .15 * pu) * H - lift * .5, hx = sd * .315 - tilt * 1.06 + BX, hy = BY - .015 + sd * tilt * .32;
-      const ex = mix(sd * (.335 + .1 * sq) + sway * .6, (sx + hx) / 2 + sd * .05, Math.max(mn, pu)), ey = mix(Math.max(mix(-1.075, sy, .42), sy + .13 - .05 * sq), (sy + hy) / 2 + .03, Math.max(mn, pu));
+      const sx = sd * .215 * HW + sway, sy = -HIP - .385 * TS * H - lift * .5, hx = sd * .315 - tilt * 1.06 + BX, hy = BY - .015 + sd * tilt * .32;
+      const ex = mix(sd * (.415 + .05 * sq) * mix(1, HW, .6) + sway * .6, (sx + hx) / 2 + sd * .05, Math.max(mn, pu)), ey = mix(mix(sy, hy, .36), (sy + hy) / 2 + .03, Math.max(mn, pu));   // 팔꿈치를 옆으로 벌려요
       part(ex, ey, hx, hy, .06 * HW, .046 * HW, slv, L.slp === 3 || L.slp === 4 ? SB : null, SC, .14);
       part(mix(ex, hx, .72), mix(ey, hy, .72), hx, hy + .012, .054, .056, GL);
       part(sx, sy, ex, ey, .083 * HW, .066 * HW, slv, SB, SC);
@@ -124,28 +125,8 @@
      
     });
     g.save(); g.translate(sway, -lift * .5);
-    g.save(); g.translate(0, -HIP); g.scale(HW * (1 + .05 * sq + .08 * pu), H * (1 - .16 * sq - .05 * mn - .36 * pu)); g.translate(0, 1);   // 몸통: 엉덩이에서 위로
-    // 엉덩이: 안장 바로 위
-    { const gr = g.createLinearGradient(-.18, 0, .18, 0), P = pan, P5 = L.pp === 5 ? pc : pan; gr.addColorStop(0, rgb(mixC(P, BLACK, .36))); gr.addColorStop(.28, rgb(mixC(P, WHITE, .1))); gr.addColorStop(.49, rgb(mixC(P, BLACK, .3))); gr.addColorStop(.51, rgb(mixC(P5, BLACK, .3))); gr.addColorStop(.72, rgb(mixC(P5, WHITE, .05))); gr.addColorStop(1, rgb(mixC(P5, BLACK, .42)));
-      g.beginPath(); g.moveTo(-.145, -1.09); g.bezierCurveTo(-.205, -1.02, -.2, -.89, -.1, -.872); g.quadraticCurveTo(-.03, -.865, 0, -.895); g.quadraticCurveTo(.03, -.865, .1, -.872); g.bezierCurveTo(.2, -.89, .205, -1.02, .145, -1.09); g.closePath(); g.lineWidth = W0 * 2; g.strokeStyle = OUT; g.stroke(); g.fillStyle = gr; g.fill(); }
-    // 등: 옷 색이 가장 크게 보이는 곳
-    const back = () => { g.beginPath(); g.moveTo(-.163, -1.03); g.bezierCurveTo(-.18, -1.14, -.262, -1.24, -.272, -1.345); g.bezierCurveTo(-.272, -1.43, -.17, -1.462, -.08, -1.475); g.lineTo(.08, -1.475); g.bezierCurveTo(.17, -1.462, .272, -1.43, .272, -1.345); g.bezierCurveTo(.262, -1.24, .18, -1.14, .163, -1.03); g.quadraticCurveTo(0, -.985, -.163, -1.03); g.closePath(); };
-    back(); g.lineWidth = W0 * 2; g.strokeStyle = OUT; g.stroke(); g.fillStyle = rgb(col); g.fill();
-    g.save(); back(); g.clip(); g.fillStyle = TC;
-    if (L.tp === 1) for (let i = 0; i < 3; i++) g.fillRect(-.4, -1.43 + i * .15, .8, .075);
-    else if (L.tp === 2) for (let i = -2; i < 3; i++) g.fillRect(i * .115 - .027, -1.6, .054, .8);
-    else if (L.tp === 3) { g.beginPath(); g.moveTo(-.4, -1.3); g.lineTo(.1, -1.6); g.lineTo(.4, -1.6); g.lineTo(-.4, -1.08); g.closePath(); g.fill(); g.beginPath(); g.moveTo(.4, -1.3); g.lineTo(.4, -1.13); g.lineTo(0, -.9); g.lineTo(-.24, -.9); g.closePath(); g.fill(); }
-    else if (L.tp === 4) g.fillRect(0, -1.6, .5, .8);
-    else if (L.tp === 5) { for (let y = 0; y < 5; y++) for (let x = 0; x < 6; x++) if ((x + y) & 1) g.fillRect(-.33 + x * .11, -1.5 + y * .11, .11, .11); }
-    else if (L.tp === 6) for (const y of [-1.33, -1.14]) { g.beginPath(); g.moveTo(-.4, y - .16); g.lineTo(0, y + .1); g.lineTo(.4, y - .16); g.lineTo(.4, y - .06); g.lineTo(0, y + .2); g.lineTo(-.4, y - .06); g.closePath(); g.fill(); }
-    else if (L.tp === 7) for (const [x, y, r] of [[-.17, -1.375, .06], [0, -1.405, .048], [.17, -1.375, .06], [-.13, -1.085, .05], [.13, -1.085, .05], [0, -1.05, .048]]) { star(g, x, y, r); g.fill(); }
-    else if (L.tp === 8) { g.beginPath(); g.moveTo(.2, -1.56); g.lineTo(-.16, -1.22); g.lineTo(.0, -1.22); g.lineTo(-.14, -.92); g.lineTo(.22, -1.29); g.lineTo(.06, -1.29); g.lineTo(.32, -1.56); g.closePath(); g.fill(); }
-    { const gr = g.createLinearGradient(-.27, 0, .27, 0); gr.addColorStop(0, 'rgba(0,0,0,.36)'); gr.addColorStop(.26, 'rgba(0,0,0,0)'); gr.addColorStop(.36, 'rgba(255,255,255,.12)'); gr.addColorStop(.5, 'rgba(0,0,0,.05)'); gr.addColorStop(.72, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.42)'); g.fillStyle = gr; g.fillRect(-.3, -1.5, .6, .54); g.fillStyle = 'rgba(0,0,0,.2)'; g.beginPath(); g.ellipse(0, -1.47, .17, .05, 0, 0, 7); g.fill(); g.fillRect(-.3, -1.045, .6, .016); }
-    // 등에 이니셜: 무늬가 있으면 옷 색으로 둘러서 잘 읽히게
-    if (o.name) { g.save(); g.scale(.01, .01); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '800 ' + (o.name.length > 3 ? 15 : 21) + 'px "Barlow Condensed","Noto Sans KR",sans-serif'; if (L.tp) { g.strokeStyle = rgb(col); g.lineWidth = 6; g.strokeText(o.name, 0, -122, 38); } g.fillStyle = inkOn(col); g.fillText(o.name, 0, -122, 38); g.restore(); }
-    g.restore(); g.restore();
     // 헬멧 (풀페이스 뒷모습): 둥근 뒤통수, 고글 끈, 위로 살짝 보이는 챙
-    { const k = .9 * (1 + (H - 1) * .25); g.save(); g.translate(sway * .4, -HIP - (.439 - .09 * sq - .02 * mn - .17 * pu) * H); g.scale(k, k); g.translate(0, 1.46); }
+    { const k = .9 * (1 + (H - 1) * .25); g.save(); g.translate(sway * .4, -HIP - .41 * TS * H); g.scale(k, k); g.translate(0, 1.46); }
     g.fillStyle = OUT; g.beginPath(); g.moveTo(-.15, -1.78); g.lineTo(-.185, -1.885); g.quadraticCurveTo(0, -1.95, .185, -1.885); g.lineTo(.15, -1.78); g.closePath(); g.fill();
     g.fillStyle = HT; g.beginPath(); g.moveTo(-.13, -1.79); g.lineTo(-.165, -1.874); g.quadraticCurveTo(0, -1.932, .165, -1.874); g.lineTo(.13, -1.79); g.closePath(); g.fill();
     const hl = () => { g.beginPath(); g.moveTo(-.135, -1.46); g.bezierCurveTo(-.2, -1.5, -.215, -1.6, -.205, -1.68); g.bezierCurveTo(-.19, -1.82, -.09, -1.86, 0, -1.86); g.bezierCurveTo(.09, -1.86, .19, -1.82, .205, -1.68); g.bezierCurveTo(.215, -1.6, .2, -1.5, .135, -1.46); g.quadraticCurveTo(0, -1.425, -.135, -1.46); g.closePath(); };
@@ -170,6 +151,26 @@
       g.fillStyle = 'rgb(255,61,154)'; for (const x of [-.08, 0, .08]) { g.beginPath(); g.arc(x, -1.885, .02, 0, 7); g.fill(); }
     }
     g.restore(); g.restore();
+    g.save(); g.translate(sway, -lift * .5);
+    g.save(); g.translate(0, -HIP); g.scale(HW * (1 + .05 * sq + .08 * pu), H * TS); g.translate(0, 1);   // 몸통: 엉덩이에서 위로
+    // 엉덩이: 안장 바로 위. 숙이면 카메라에 가장 가까워서 등보다 덜 눌려 보여요
+    const hips = () => { const gr = g.createLinearGradient(-.18, 0, .18, 0), P = pan, P5 = L.pp === 5 ? pc : pan; gr.addColorStop(0, rgb(mixC(P, BLACK, .36))); gr.addColorStop(.28, rgb(mixC(P, WHITE, .1))); gr.addColorStop(.49, rgb(mixC(P, BLACK, .3))); gr.addColorStop(.51, rgb(mixC(P5, BLACK, .3))); gr.addColorStop(.72, rgb(mixC(P5, WHITE, .05))); gr.addColorStop(1, rgb(mixC(P5, BLACK, .42)));
+      g.beginPath(); g.moveTo(-.145, -1.09); g.bezierCurveTo(-.205, -1.02, -.2, -.89, -.1, -.872); g.quadraticCurveTo(-.03, -.865, 0, -.895); g.quadraticCurveTo(.03, -.865, .1, -.872); g.bezierCurveTo(.2, -.89, .205, -1.02, .145, -1.09); g.closePath(); g.lineWidth = W0 * 2; g.strokeStyle = OUT; g.stroke(); g.fillStyle = gr; g.fill(); };
+    g.save(); g.translate(0, -1); g.scale(1.06, 1 / TS); g.translate(0, 1); hips(); g.restore();
+    // 등: 옷 색이 가장 크게 보이는 곳
+    const back = () => { g.beginPath(); g.moveTo(-.163, -1.03); g.bezierCurveTo(-.18, -1.14, -.262, -1.24, -.272, -1.345); g.bezierCurveTo(-.272, -1.43, -.17, -1.462, -.08, -1.475); g.lineTo(.08, -1.475); g.bezierCurveTo(.17, -1.462, .272, -1.43, .272, -1.345); g.bezierCurveTo(.262, -1.24, .18, -1.14, .163, -1.03); g.quadraticCurveTo(0, -.985, -.163, -1.03); g.closePath(); };
+    back(); g.lineWidth = W0 * 2; g.strokeStyle = OUT; g.stroke(); g.fillStyle = rgb(col); g.fill();
+    g.save(); back(); g.clip(); g.fillStyle = TC;
+    if (L.tp === 1) for (let i = 0; i < 3; i++) g.fillRect(-.4, -1.43 + i * .15, .8, .075);
+    else if (L.tp === 2) for (let i = -2; i < 3; i++) g.fillRect(i * .115 - .027, -1.6, .054, .8);
+    else if (L.tp === 3) { g.beginPath(); g.moveTo(-.4, -1.3); g.lineTo(.1, -1.6); g.lineTo(.4, -1.6); g.lineTo(-.4, -1.08); g.closePath(); g.fill(); g.beginPath(); g.moveTo(.4, -1.3); g.lineTo(.4, -1.13); g.lineTo(0, -.9); g.lineTo(-.24, -.9); g.closePath(); g.fill(); }
+    else if (L.tp === 4) g.fillRect(0, -1.6, .5, .8);
+    else if (L.tp === 5) { for (let y = 0; y < 5; y++) for (let x = 0; x < 6; x++) if ((x + y) & 1) g.fillRect(-.33 + x * .11, -1.5 + y * .11, .11, .11); }
+    else if (L.tp === 6) for (const y of [-1.33, -1.14]) { g.beginPath(); g.moveTo(-.4, y - .16); g.lineTo(0, y + .1); g.lineTo(.4, y - .16); g.lineTo(.4, y - .06); g.lineTo(0, y + .2); g.lineTo(-.4, y - .06); g.closePath(); g.fill(); }
+    else if (L.tp === 7) for (const [x, y, r] of [[-.17, -1.375, .06], [0, -1.405, .048], [.17, -1.375, .06], [-.13, -1.085, .05], [.13, -1.085, .05], [0, -1.05, .048]]) { star(g, x, y, r); g.fill(); }
+    else if (L.tp === 8) { g.beginPath(); g.moveTo(.2, -1.56); g.lineTo(-.16, -1.22); g.lineTo(.0, -1.22); g.lineTo(-.14, -.92); g.lineTo(.22, -1.29); g.lineTo(.06, -1.29); g.lineTo(.32, -1.56); g.closePath(); g.fill(); }
+    { const gr = g.createLinearGradient(-.27, 0, .27, 0); gr.addColorStop(0, 'rgba(0,0,0,.36)'); gr.addColorStop(.26, 'rgba(0,0,0,0)'); gr.addColorStop(.36, 'rgba(255,255,255,.12)'); gr.addColorStop(.5, 'rgba(0,0,0,.05)'); gr.addColorStop(.72, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.42)'); g.fillStyle = gr; g.fillRect(-.3, -1.5, .6, .54); g.fillStyle = 'rgba(0,0,0,.2)'; g.beginPath(); g.ellipse(0, -1.47, .17, .05, 0, 0, 7); g.fill(); g.fillRect(-.3, -1.045, .6, .016); }
+    g.restore(); g.restore(); g.restore();
   }
 
   // ---------- 캐릭터 꾸미기 ----------
@@ -247,11 +248,11 @@
       raf = requestAnimationFrame(frame); const dt = clamp((ms - last) / 1000, 0, .1); last = ms; ph = (ph + dt * 7) % 6.2832;
       const r = cv.parentNode.getBoundingClientRect(), dp = Math.min(2, window.devicePixelRatio || 1), w = Math.round(r.width * dp), h = Math.round(r.height * dp); if (!w || !h) return;
       if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
-      const H = h * .62, sz = mix(1.08, clamp(o.size ? o.size(key) : 1, .74, 1.3), .4), foot = h - 14 * dp, sc = Math.min((foot - 10 * dp) / (L.hat ? 2.5 : 2.3), w / 1.15), sky = g.createLinearGradient(0, 0, 0, H);
+      const H = h * .62, sz = mix(1.08, clamp(o.size ? o.size(key) : 1, .74, 1.3), .4), foot = h - 14 * dp, sc = Math.min((foot - 10 * dp) / (L.hat ? 2.25 : 2.05), w / 1.15), sky = g.createLinearGradient(0, 0, 0, H);
       sky.addColorStop(0, 'rgb(20,22,52)'); sky.addColorStop(1, 'rgb(70,62,128)'); g.fillStyle = sky; g.fillRect(0, 0, w, H); g.fillStyle = 'rgb(150,112,78)'; g.fillRect(0, H, w, h - H);
       g.fillStyle = 'rgba(0,0,0,.4)'; g.beginPath(); g.ellipse(w / 2, foot, sc * .4, sc * .08, 0, 0, 7); g.fill();
       if (L.fx) trail(g, { fx: L.fx, t: ms / 1000, x: w / 2, y: foot, sc: sc * sz, k: 1 });
-      g.save(); g.translate(w / 2, foot); g.scale(sc * sz, sc * sz); draw(g, { look: L, name: key, ph, cad: 95, roll: ph, air: false }); g.restore();
+      g.save(); g.translate(w / 2, foot); g.scale(sc * sz, sc * sz); draw(g, { look: L, ph, cad: 95, roll: ph, air: false }); g.restore();
     }
     meet(); paint(); raf = requestAnimationFrame(frame);
     const on = who.querySelector('.on'); if (on && on.scrollIntoView) who.scrollLeft = Math.max(0, on.offsetLeft - who.clientWidth / 2);
