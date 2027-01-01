@@ -89,7 +89,14 @@
   // ---------- 출발 신호: 대세 랜덤게이트와 같은 소리·같은 간격·같은 설정 ----------
   const HZ = 632, SHORT = .06, GAPS = .12, LONG = 2.25;
   let crowdP = null; const HERE = (document.currentScript && document.currentScript.src || '').replace(/[^/]*$/, '');
-  const crowdFile = () => crowdP || (crowdP = (window.DaeseCrowd ? Promise.resolve(window.DaeseCrowd()) : fetch(HERE + 'crowd.mp3?v=1').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); })).catch(e => { crowdP = null; throw e; }));
+  /* 진짜 녹음 두 개를 위키미디어 공용에서 바로 들려줘요 (둘 다 자유롭게 써도 되는 소리).
+     F1 관중 함성·박수·나팔: WebbFilmsUK, CC BY 4.0 (경기장 고르기 아래에 이름을 적어요) / 박수와 '우후' 외침: starlite, 공개(퍼블릭 도메인)
+     둘 다 못 불러오면 live/crowd.mp3 (컴퓨터로 만든 소리)를 써요 */
+  const CHEER = ['9/94/F1-Race-Crowd-Applause-Air-Horns.wav', 'a/a8/Clapping_hurray.ogg'].map(p => `https://upload.wikimedia.org/wikipedia/commons/transcoded/${p}/${p.split('/')[2]}.mp3`);
+  let cheerReal = false;
+  const grab = u => fetch(u).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); });
+  const crowdFile = () => crowdP || (crowdP = (window.DaeseCrowd ? Promise.resolve(window.DaeseCrowd()).then(a => [null, null, a])
+    : Promise.all(CHEER.map(u => grab(u).catch(() => null))).then(l => { cheerReal = !!l[0]; return l[0] || l[1] ? l : grab(HERE + 'crowd.mp3?v=1').then(a => [null, null, a]); })).catch(e => { crowdP = null; throw e; }));
   const sig = (() => {
     let ctx = null, master = null, roar = null, gen = 0, nodes = [], timers = [];
     const set = () => { const d = { voice: 'en', rMin: .1, rMax: 2.7, vol: .9 }; try { return Object.assign(d, JSON.parse(localStorage.getItem('daese_rgate') || 'null') || {}); } catch (e) { return d; } };
@@ -142,17 +149,18 @@
         for (let i = 0; i < 4; i++) { await nap(t0 + i * GAPS * 1000 - performance.now()); if (g !== gen) return; onLight(i + 1); }
         timers.push(setTimeout(() => { if (g === gen && DS()) DS().off(); }, 3000));
       },
-      /** 관중 함성과 박수: 0~1. 마지막 구간으로 갈수록 커지고, 모두 들어올 때까지 이어져요.
-          live/crowd.mp3은 컴퓨터로 만든 소리예요 (진짜 녹음으로 바꿀 때는 이 파일만 갈아 끼우면 돼요) */
+      /** 관중 함성과 박수: 0~1. 마지막 구간으로 갈수록 커지고, 모두 들어올 때까지 이어져요. */
       crowd(k) {
         if (!ctx || ctx.state !== 'running') return;
         if (roar && roar.ctx !== ctx) roar = null;
         if (!roar) {
           if (!k) return; const c = ctx, v = c.createGain(); v.gain.value = 0; v.connect(master); const o = roar = { v, ctx: c, src: [], k };
-          crowdFile().then(a => new Promise((ok, no) => { const p = c.decodeAudioData(a.slice(0), ok, no); if (p && p.catch) p.catch(no); })).then(b => {
+          const open = a => a && new Promise((ok, no) => { const p = c.decodeAudioData(a.slice(0), ok, no); if (p && p.catch) p.catch(no); }).catch(() => null);
+          crowdFile().then(l => Promise.all(l.map(open))).then(l => {
             if (o.off || ctx !== c) return;
-            // 조금 다른 빠르기로 두 번 겹쳐서 되풀이가 티 나지 않게
-            [[1, .8, 0], [.93, .5, 3.1]].forEach(([rate, vol, from]) => { const s = c.createBufferSource(), w = c.createGain(); s.buffer = b; s.loop = true; if (b.duration > 8.6) { s.loopStart = .5; s.loopEnd = 8.5; } s.playbackRate.value = rate; w.gain.value = vol; s.connect(w); w.connect(v); s.start(0, from % b.duration); o.src.push(s); });
+            // 조금 다른 빠르기로 겹쳐서 되풀이가 티 나지 않게: [소리, 빠르기, 크기, 시작하는 곳]
+            const [f1, clap, made] = l, mix = made ? [[made, 1, .8, 0], [made, .93, .5, 3.1]] : [[f1, 1, .8, 0], [f1, .95, .55, 14], [clap, 1, f1 ? .6 : .9, 0], [f1 ? null : clap, .94, .6, 5]];
+            mix.forEach(([b, rate, vol, from]) => { if (!b) return; const s = c.createBufferSource(), w = c.createGain(); s.buffer = b; s.loop = true; if (made && b.duration > 8.6) { s.loopStart = .5; s.loopEnd = 8.5; } s.playbackRate.value = rate; w.gain.value = vol; s.connect(w); w.connect(v); s.start(0, from % b.duration); o.src.push(s); });
           }).catch(() => {});
         }
         roar.v.gain.setTargetAtTime(k * .75, ctx.currentTime, .5);
@@ -355,7 +363,7 @@
     PK.onclick = () => {
       if (mode !== 'idle') return;
       const maps = TRACKS.map(d => { const m = course(d).map; return `<svg viewBox="-8 -8 ${(m.w + 16).toFixed(0)} ${(m.h + 16).toFixed(0)}" aria-hidden="true"><polyline points="${m.p.filter((_, i) => i % 3 === 0).map(a => a[0].toFixed(0) + ',' + a[1].toFixed(0)).join(' ')}" fill="none" stroke="rgb(214,160,110)" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/></svg>`; });
-      box.innerHTML = `<div><h2>경기장 고르기</h2><div class="rcTr">${TRACKS.map((d, i) => `<button type="button" data-t="${d.id}" class="${d.id === C.def.id ? 'on' : ''}">${maps[i]}<b>${d.name}</b><small>${d.land}</small><span>${long(d)}</span><small>${d.sx ? '슈퍼크로스<br>' : ''}게이트 힐 ${high(d)}</small></button>`).join('')}</div><p>'약'이 붙은 숫자는 어림값이에요. 모글 차례는 실제 경기장과 달라요.</p><div class="rcF"><button type="button" data-x="1">닫기</button></div></div>`;
+      box.innerHTML = `<div><h2>경기장 고르기</h2><div class="rcTr">${TRACKS.map((d, i) => `<button type="button" data-t="${d.id}" class="${d.id === C.def.id ? 'on' : ''}">${maps[i]}<b>${d.name}</b><small>${d.land}</small><span>${long(d)}</span><small>${d.sx ? '슈퍼크로스<br>' : ''}게이트 힐 ${high(d)}</small></button>`).join('')}</div><p>'약'이 붙은 숫자는 어림값이에요. 모글 차례는 실제 경기장과 달라요.${cheerReal ? '<br>응원 소리: F1 British Grand Prix 관중 © WebbFilmsUK (CC BY 4.0), 박수 starlite · Wikimedia Commons' : ''}</p><div class="rcF"><button type="button" data-x="1">닫기</button></div></div>`;
       box.hidden = false;
       box.onclick = e => { const b = e.target.closest('button'); if (b && b.dataset.t) { C = course(TRACKS.find(x => x.id === b.dataset.t)); try { localStorage.setItem(TKEY, C.def.id); } catch (er) {} name(); } if (e.target === box || b) box.hidden = true; };
     };
