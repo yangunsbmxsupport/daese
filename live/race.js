@@ -10,16 +10,9 @@
   const PER_REV = 44 / 16 * 1.515, JUMP_V = 6.25, MAX = 12;   // 안 넣은 기어는 44/16·20인치 (한 바퀴 4.17m)
   const clamp = (v, a, b) => v < a ? a : v > b ? b : v, mix = (a, b, t) => a + (b - a) * t;
   const smooth = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
-  const rgb = (c, a) => a == null || a >= 1 ? `rgb(${c[0] | 0},${c[1] | 0},${c[2] | 0})` : `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
-  const mixC = (a, b, t) => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)];
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  // ---------- 옷 색: 옆 레인끼리 헷갈리지 않는 순서 ----------
-  const KITS = [
-    ['분홍', [255, 61, 154]], ['노랑', [255, 217, 26]], ['파랑', [44, 98, 255]], ['하양', [246, 246, 246]], ['초록', [18, 176, 84]], ['빨강', [232, 28, 36]],
-    ['하늘', [84, 220, 255]], ['주황', [255, 132, 20]], ['보라', [150, 70, 255]], ['연두', [186, 255, 50]], ['검정', [38, 38, 42], [246, 246, 246]], ['빨간 줄', [246, 246, 246], [232, 28, 36]]
-  ];
-  const lum = c => (c[0] * .299 + c[1] * .587 + c[2] * .114) / 255;
-  const inkOn = c => lum(c) > .47 ? 'rgb(0,0,0)' : 'rgb(255,255,255)';
+  // 선수 그림·색·꾸미기는 live/rider.js에 있어요 (아이 정보에서도 같이 써요)
+  const D = window.DaeseRider, { rgb, mixC, lum, inkOn, PAL, SKIN, rr, draw: drawRider } = D;
 
   // ---------- 경기장 ----------
   // len: 실제 길이(m). 강화 350(2025 국제대회 안내서), 나고야 330(아시안게임 공식 안내), 런던 450(영국 사이클 연맹)은 찾은 숫자이고, about: 1은 어림값이에요
@@ -75,83 +68,6 @@
     return { def, goal: def.len, jumps, turnAt, hill, ground: d => hill(d) + bump(d), map, mapAt };
   }
   const long = d => (d.about ? '약 ' : '') + d.len + 'm';
-
-  // ---------- 선수 그림 (뒤에서 본 모습, 1 = 1m, 바닥이 y 0) ----------
-  const DARK = [26, 26, 34], SKIN = [232, 184, 150];
-  function limb(g, pts, w, col) { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) g.lineTo(pts[i], pts[i + 1]); g.stroke(); }
-  function rr(g, x, y, w, h, r) { g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h); }
-  function drawRider(g, o) {
-    const col = o.col, tr = o.trim || mixC(col, [255, 255, 255], lum(col) > .8 ? 0 : .82), C = rgb(col), S = rgb(mixC(col, [0, 0, 0], .28)), H = rgb(mixC(col, [255, 255, 255], .35)), T = rgb(tr);
-    const pants = mixC(DARK, col, lum(col) > .2 ? .1 : .25), P = rgb(pants), P2 = rgb(mixC(pants, [0, 0, 0], .35)), P3 = rgb(mixC(pants, [255, 255, 255], .16));
-    const sn = Math.sin(o.ph), hard = o.air ? 0 : clamp((o.cad - 60) / 80, 0, 1), sway = sn * .045 * (.35 + hard), tilt = -sn * .075 * hard;
-    g.lineCap = 'round'; g.lineJoin = 'round';
-    const line = 'rgb(8,8,12)';
-    // 자전거: 페달을 세게 밟을수록 좌우로 흔들려요
-    g.save(); g.rotate(tilt);
-    limb(g, [-.35, -1.0, .35, -1.0], .06, line); limb(g, [-.35, -1.0, .35, -1.0], .034, 'rgb(205,208,216)');      // 핸들
-    limb(g, [-.16, -.99, -.1, -.74, .1, -.74, .16, -.99], .03, 'rgb(150,154,164)');
-    rr(g, -.062, -.53, .124, .53, .06); g.fillStyle = 'rgb(16,16,20)'; g.fill();                                    // 뒷바퀴
-    rr(g, -.022, -.505, .044, .48, .022); g.fillStyle = 'rgb(58,58,66)'; g.fill();
-    g.strokeStyle = 'rgb(92,92,102)'; g.lineWidth = .012;
-    for (let i = 0; i < 5; i++) { const y = -((i + (o.roll % 1)) / 5) * .5 - .01; g.beginPath(); g.moveTo(-.05, y); g.lineTo(.05, y - .02); g.stroke(); }
-    limb(g, [-.085, -.26, -.05, -.66], .034, T); limb(g, [.085, -.26, .05, -.66], .034, T);                        // 뒤 삼각대
-    limb(g, [-.1, -.26, .1, -.26], .05, 'rgb(170,174,184)');
-    limb(g, [0, -.62, 0, -.74], .04, 'rgb(40,40,46)');
-    rr(g, -.075, -.79, .15, .07, .035); g.fillStyle = 'rgb(18,18,22)'; g.fill();                                     // 안장
-    g.restore();
-    // 다리: 크랭크가 도는 대로 좌우 번갈아
-    const lift = o.air ? .1 : 0, hipY = -.98 - lift * .2;
-    const legs = [-1, 1].map(sd => { const a = o.air ? (sd > 0 ? .25 : -.25) : o.ph + (sd > 0 ? 0 : Math.PI); return { sd, fy: -.3 + .165 * Math.sin(a), up: -Math.sin(a), fx: sd * .165 }; }).sort((a, b) => b.up - a.up);
-    for (const L of legs) {
-      const hx = L.sd * .1 + sway, kx = L.sd * (.215 + .035 * Math.max(0, L.up)) + sway * .5, ky = (hipY + L.fy) / 2 - .075 - .05 * L.up;
-      limb(g, [hx, hipY, kx, ky], .225, line); limb(g, [kx, ky, L.fx, L.fy - .07], .172, line);
-      rr(g, L.fx - .082, L.fy - .115, .164, .15, .05); g.fillStyle = line; g.fill();
-      limb(g, [kx, ky, L.fx, L.fy - .07], .128, P2); limb(g, [hx, hipY, kx, ky], .18, P);
-      limb(g, [hx + L.sd * .05, hipY + .02, kx + L.sd * .045, ky, L.fx + L.sd * .03, L.fy - .12], .03, C);          // 바지 옆줄 (옷 색)
-      rr(g, L.fx - .06, L.fy - .095, .12, .115, .04); g.fillStyle = T; g.fill();                                     // 신발
-      g.fillStyle = 'rgb(30,30,36)'; g.fillRect(L.fx - .06, L.fy - .005, .12, .03);
-    }
-    g.save(); g.translate(sway, -lift * .5);
-    // 팔: 팔꿈치를 벌린 자세
-    for (const sd of [-1, 1]) {
-      const a = [sd * .25, -1.37, sd * .43, -1.2, sd * .36 - sway + tilt, -1.03 + sd * .35 * tilt + lift * .5];
-      limb(g, a, .185, line);
-      limb(g, [a[2], a[3], a[4], a[5]], .115, S); limb(g, [a[0], a[1], a[2], a[3]], .14, C);
-      limb(g, [mix(a[2], a[4], .35), mix(a[3], a[5], .35), mix(a[2], a[4], .5), mix(a[3], a[5], .5)], .125, T);
-      limb(g, [a[4], a[5], a[4] + sd * .015, a[5] + .005], .115, 'rgb(20,20,26)');
-    }
-    // 엉덩이
-    g.beginPath(); g.ellipse(0, -.96, .2, .135, 0, 0, 7); g.fillStyle = line; g.fill();
-    g.beginPath(); g.ellipse(0, -.96, .175, .112, 0, 0, 7); g.fillStyle = P; g.fill();
-    g.beginPath(); g.ellipse(0, -.985, .12, .05, 0, 0, 7); g.fillStyle = P3; g.fill();
-    // 등: 옷 색이 가장 크게 보이는 곳
-    const back = () => { g.beginPath(); g.moveTo(-.165, -.99); g.bezierCurveTo(-.21, -1.12, -.315, -1.25, -.3, -1.38); g.bezierCurveTo(-.27, -1.49, -.12, -1.5, 0, -1.5); g.bezierCurveTo(.12, -1.5, .27, -1.49, .3, -1.38); g.bezierCurveTo(.315, -1.25, .21, -1.12, .165, -.99); g.quadraticCurveTo(0, -.945, -.165, -.99); g.closePath(); };
-    back(); g.lineWidth = .05; g.strokeStyle = line; g.stroke(); g.fillStyle = C; g.fill();
-    g.save(); back(); g.clip();
-    if (o.stripe) { g.fillStyle = T; for (let i = 0; i < 3; i++) g.fillRect(-.4, -1.42 + i * .16, .8, .08); }
-    g.fillStyle = S; g.beginPath(); g.moveTo(-.34, -1.3); g.quadraticCurveTo(-.17, -1.15, -.13, -.94); g.lineTo(-.34, -.94); g.closePath(); g.fill();
-    g.beginPath(); g.moveTo(.34, -1.3); g.quadraticCurveTo(.17, -1.15, .13, -.94); g.lineTo(.34, -.94); g.closePath(); g.fill();
-    // 등에 이니셜
-    if (o.name) { g.save(); g.scale(.01, .01); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '800 ' + (o.name.length > 3 ? 15 : 21) + 'px "Barlow Condensed","Noto Sans KR",sans-serif'; g.fillStyle = o.stripe ? 'rgb(0,0,0)' : inkOn(col); if (o.stripe) { g.fillStyle = rgb(col); g.fillRect(-20, -134, 40, 20); g.fillStyle = 'rgb(0,0,0)'; } g.fillText(o.name, 0, -123, 44); g.restore(); }
-    g.fillStyle = T; g.beginPath(); g.moveTo(-.17, -1.03); g.quadraticCurveTo(0, -.985, .17, -1.03); g.lineTo(.17, -1.0); g.quadraticCurveTo(0, -.95, -.17, -1.0); g.closePath(); g.fill();
-    g.restore();
-    // 헬멧 (풀페이스 뒷모습): 둥근 뒤통수, 고글 끈, 위로 살짝 보이는 챙
-    g.save(); g.translate(sway * .5, -.01);
-    g.fillStyle = line; g.beginPath(); g.moveTo(-.15, -1.78); g.lineTo(-.185, -1.885); g.quadraticCurveTo(0, -1.95, .185, -1.885); g.lineTo(.15, -1.78); g.closePath(); g.fill();
-    g.fillStyle = T; g.beginPath(); g.moveTo(-.13, -1.79); g.lineTo(-.158, -1.87); g.quadraticCurveTo(0, -1.925, .158, -1.87); g.lineTo(.13, -1.79); g.closePath(); g.fill();
-    const hel = () => { g.beginPath(); g.moveTo(-.135, -1.46); g.bezierCurveTo(-.2, -1.5, -.215, -1.6, -.205, -1.68); g.bezierCurveTo(-.19, -1.82, -.09, -1.86, 0, -1.86); g.bezierCurveTo(.09, -1.86, .19, -1.82, .205, -1.68); g.bezierCurveTo(.215, -1.6, .2, -1.5, .135, -1.46); g.quadraticCurveTo(0, -1.425, -.135, -1.46); g.closePath(); };
-    hel(); g.lineWidth = .05; g.strokeStyle = line; g.stroke(); g.fillStyle = C; g.fill();
-    g.save(); hel(); g.clip();
-    // 뒤통수: 가운데로 모이는 줄무늬와 가는 고글 끈. 점이나 넓은 띠를 넣으면 얼굴처럼 보여서 안 넣어요
-    g.fillStyle = S; g.beginPath(); g.moveTo(-.24, -1.9); g.lineTo(-.13, -1.88); g.quadraticCurveTo(-.1, -1.66, -.15, -1.4); g.lineTo(-.24, -1.4); g.closePath(); g.fill();
-    g.beginPath(); g.moveTo(.24, -1.9); g.lineTo(.13, -1.88); g.quadraticCurveTo(.1, -1.66, .15, -1.4); g.lineTo(.24, -1.4); g.closePath(); g.fill();
-    g.fillStyle = T; g.beginPath(); g.moveTo(-.062, -1.9); g.lineTo(.062, -1.9); g.lineTo(.03, -1.4); g.lineTo(-.03, -1.4); g.closePath(); g.fill();
-    g.fillStyle = H; g.beginPath(); g.ellipse(-.098, -1.79, .022, .045, .45, 0, 7); g.fill();
-    g.strokeStyle = T; g.lineWidth = .05; g.beginPath(); g.moveTo(-.24, -1.69); g.quadraticCurveTo(0, -1.72, .24, -1.69); g.stroke();
-    g.strokeStyle = 'rgb(18,18,24)'; g.lineWidth = .026; g.stroke();
-    g.fillStyle = S; g.beginPath(); g.moveTo(-.24, -1.53); g.quadraticCurveTo(0, -1.47, .24, -1.53); g.lineTo(.24, -1.4); g.lineTo(-.24, -1.4); g.closePath(); g.fill();
-    g.restore(); g.restore(); g.restore();
-  }
 
   // ---------- 출발 신호: 대세 랜덤게이트와 같은 소리·같은 간격·같은 설정 ----------
   const HZ = 632, SHORT = .06, GAPS = .12, LONG = 2.25;
@@ -228,6 +144,7 @@
 .rcLt i.r{background:rgb(255,40,40);box-shadow:0 0 18px rgb(255,40,40)}.rcLt i.y{background:rgb(255,200,20);box-shadow:0 0 18px rgb(255,200,20)}.rcLt i.g{background:rgb(0,224,110);box-shadow:0 0 22px rgb(0,224,110)}
 .rcEnd{position:absolute;right:10px;bottom:0;z-index:3;min-height:40px;padding:0 14px;border-radius:12px;border:1px solid rgb(90,90,90);background:rgba(0,0,0,.6);color:rgb(244,244,244)}
 .rcGo .rcPick{pointer-events:auto;min-height:44px;padding:0 18px;border-radius:12px;border:1px solid rgb(110,110,120);background:rgba(0,0,0,.66);color:rgb(244,244,244);font:700 17px/1 "Noto Sans KR",sans-serif;box-shadow:none}
+.rcRow{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 .rcGear{pointer-events:auto;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;padding:6px 8px 6px 14px;border-radius:14px;background:rgba(0,0,0,.72);font-weight:700}
 .rcGo .rcGear button{min-height:38px;padding:0 14px;border-radius:10px;border:0;background:rgb(64,217,255);color:rgb(0,0,0);font:700 15px/1 "Noto Sans KR",sans-serif;box-shadow:none}
 .rcT{position:absolute;z-index:2;left:var(--l);top:var(--y);display:flex;flex-direction:column;gap:3px;pointer-events:none;font:800 var(--f)/1.15 "Barlow Condensed","Noto Sans KR",sans-serif;font-variant-numeric:tabular-nums}
@@ -241,7 +158,6 @@
 .rcTr{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-bottom:12px}.rcTr button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 8px;border-radius:14px;border:2px solid rgb(60,60,70);background:rgb(32,32,38);color:rgb(244,244,244)}.rcTr button.on{border-color:rgb(255,61,154)}
 .rcTr svg{width:100%;height:58px}.rcTr span{font:700 22px/1 "Barlow Condensed","Noto Sans KR",sans-serif}.rcTr small{font-weight:500;color:rgb(166,166,166)}
 .rcGf{display:grid;grid-template-columns:3em 1fr 1fr;gap:8px;align-items:center;margin-bottom:8px;font-weight:700}.rcGf input{width:100%;min-height:44px;border-radius:10px;border:1px solid rgb(80,80,80);background:rgb(38,38,44);color:rgb(244,244,244);font:700 18px "Noto Sans KR",sans-serif;text-align:center}
-.rcWho{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}.rcWho button{min-height:44px;padding:0 14px;border-radius:12px;border:1px solid rgb(80,80,80);background:rgb(40,40,46);color:rgb(244,244,244)}
 .rc [hidden]{display:none!important}
 .rcBox{position:absolute;inset:0;container-type:inline-size;z-index:6;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:10px}
 .rcBox>div{width:min(880px,100%);max-height:100%;overflow-y:auto;background:rgb(18,18,22);border-radius:18px;padding:16px}
@@ -252,7 +168,6 @@
 .rcL small{font:700 13px "Noto Sans KR",sans-serif;color:rgb(166,166,166);white-space:nowrap}
 .rcF{display:flex;gap:8px;justify-content:flex-end;margin-top:12px;flex-wrap:wrap}.rcF button{min-height:46px;padding:0 18px;border-radius:12px;border:1px solid rgb(80,80,80);background:rgb(40,40,46);color:rgb(244,244,244)}
 .rcF .go{background:rgb(255,61,154);border-color:rgb(255,61,154);color:rgb(0,0,0)}
-.rcK{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.rcK button{min-height:48px;border-radius:12px;border:3px solid transparent}.rcK button.on{border-color:rgb(255,255,255);outline:3px solid rgb(255,61,154)}
 .rcBox p{margin:0 0 10px;color:rgb(166,166,166);font-size:14px}
 @container (max-width:640px){.rcL{grid-auto-flow:row;grid-template-rows:none}.rcL div{font-size:19px;padding:3px 8px;grid-template-columns:2em 3.6em 1fr auto;gap:6px}.rcL div.w .t{font-size:25px}}
 @media (max-width:640px){.rcGo button{min-height:52px;font-size:24px;padding:0 40px}}
@@ -264,7 +179,7 @@
     opt = opt || {};
     if (!document.getElementById('rcCss')) { const st = document.createElement('style'); st.id = 'rcCss'; st.textContent = CSS; document.head.appendChild(st); }
     const el = document.createElement('div'); el.className = 'rc';
-    el.innerHTML = `<canvas aria-hidden="true"></canvas><div class="rcGo"><div class="rcLt" hidden><i></i><i></i><i></i><i></i></div><button type="button" class="rcB">출발</button><button type="button" class="rcPick"></button><p class="rcM" role="status"></p><div class="rcGear" hidden></div></div><div class="rcT"></div><div class="rcPops"></div><button type="button" class="rcEnd" hidden>그만하기</button><div class="rcCells"></div><div class="rcBox" hidden></div>`;
+    el.innerHTML = `<canvas aria-hidden="true"></canvas><div class="rcGo"><div class="rcLt" hidden><i></i><i></i><i></i><i></i></div><button type="button" class="rcB">출발</button><div class="rcRow"><button type="button" class="rcPick"></button><button type="button" class="rcPick rcFit">캐릭터 꾸미기</button></div><p class="rcM" role="status"></p><div class="rcGear" hidden></div></div><div class="rcT"></div><div class="rcPops"></div><button type="button" class="rcEnd" hidden>그만하기</button><div class="rcCells"></div><div class="rcBox" hidden></div>`;
     root.appendChild(el);
     const q = s => el.querySelector(s), cv = q('canvas'), g = cv.getContext('2d', { alpha: false }), cells = q('.rcCells'), box = q('.rcBox');
     let saved = (() => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { return {}; } })();   // 이니셜 -> { k: 옷 번호, o: 자리 }
@@ -276,18 +191,20 @@
     let C = course(TRACKS.find(x => x.id === (opt.track || T0)) || TRACKS[0]);
         let mode = 'idle', t = 0, raceT = 0, gate = 0, gateV = 0, firstAt = 0, base = 0, err = 0, lastTarget = 0, span = 0, fade = 0, cut = null, pan = 0, W = 0, HH = 0, dpr = 1, cellW = 100, cellH = 90, lights = 0, slowMs = 0, quality = 1;
     const mk = key => ({ key, kit: 0, cad: 0, sp: 0, noGear: false, h: 0, up: 0, live: false, seen: 0, v: 0, s: 0, ph: Math.random() * 6, roll: 0, fin: 0, jump: null, jumps: 0, top: 0, rank: 0, el: null, lastVis: 0, whip: 0 });
-    function takeKit(r) { const used = new Set(R.filter(x => x !== r).map(x => x.kit)), w = saved[r.key] && saved[r.key].k; if (w != null && w < KITS.length && !used.has(w)) return w; for (let i = 0; i < KITS.length; i++) if (!used.has(i)) return i; return 0; }
+    // 꾸미기를 안 한 아이는 남들이 안 입은 색으로 골라 줘요. 꾸민 아이끼리는 옷 색이 겹쳐도 돼요
+    function takeKit(r) { const used = new Set(R.filter(x => x !== r).map(x => x.own ? x.look.top : x.kit)), w = saved[r.key] && saved[r.key].k; if (w != null && w < D.KITS && !used.has(w)) return w; for (let i = 0; i < D.KITS; i++) if (!used.has(i)) return i; return 0; }
+    function dress(r, str) { const own = D.parse(str); r.str = str || ''; r.own = !!own; r.look = own || D.base(r.kit); r.col = PAL[r.look.top][1]; r.hcol = PAL[r.look.hel][1]; r.chip = `background:${rgb(r.col)};color:${inkOn(r.col)}`; }
     function sync() {
       all = opt.riders ? opt.riders() : []; let ch = false;
       const list = opt.solo ? [all.find(d => d.key === solo) || all.find(d => d.mine) || all[0]].filter(Boolean) : all.slice(0, MAX);
-      list.forEach(d => { let r = R.find(x => x.key === d.key); if (!r) { if (mode !== 'idle' || R.length >= MAX) return; r = mk(d.key); R.push(r); r.kit = takeKit(r); ch = true; } r.cad = d.live === false ? 0 : Math.max(0, +d.cad || 0); r.sp = d.live === false ? 0 : d.sp != null ? Math.max(0, +d.sp || 0) : r.cad / 60 * (+d.rev || PER_REV); r.h = +d.h > 80 && +d.h < 230 ? +d.h : 0; r.noGear = !!d.noGear; r.live = d.live !== false; r.seen = t; });
+      list.forEach(d => { let r = R.find(x => x.key === d.key); if (!r) { if (mode !== 'idle' || R.length >= MAX) return; r = mk(d.key); dress(r, d.look); R.push(r); r.kit = takeKit(r); dress(r, d.look); ch = true; } else if ((d.look || '') !== r.str) { dress(r, d.look); if (mode === 'idle') ch = true; } r.cad = d.live === false ? 0 : Math.max(0, +d.cad || 0); r.sp = d.live === false ? 0 : d.sp != null ? Math.max(0, +d.sp || 0) : r.cad / 60 * (+d.rev || PER_REV); r.h = +d.h > 80 && +d.h < 230 ? +d.h : 0; r.noGear = !!d.noGear; r.live = d.live !== false; r.seen = t; });
       for (let i = R.length - 1; i >= 0; i--) { const r = R[i]; if (!list.some(d => d.key === r.key)) { r.cad = 0; r.sp = 0; r.live = false; if (mode === 'idle') { R.splice(i, 1); ch = true; } } }
       if (ch) { R.sort((a, b) => ((saved[a.key] || {}).o ?? 99) - ((saved[b.key] || {}).o ?? 99)); build(); }
     }
     function remember() { R.forEach((r, i) => { saved[r.key] = { k: r.kit, o: i }; }); keep(); }
     function build() {
       cells.innerHTML = ''; size();
-      R.forEach(r => { const c = document.createElement('button'), k = KITS[r.kit]; c.type = 'button'; c.className = 'rcC'; c.style.background = rgb(k[1]); c.style.color = k[0] === '빨간 줄' ? rgb(k[2]) : inkOn(k[1]); if (lum(k[1]) < .2) c.style.boxShadow = 'inset 0 0 0 2px rgb(150,150,160)'; c.innerHTML = `<b>${esc(r.key)}</b><span></span>`; c.title = '옷 색과 자리 바꾸기'; c.onclick = () => pickKit(r); cells.appendChild(c); r.el = c; });
+      R.forEach(r => { const c = document.createElement('button'); c.type = 'button'; c.className = 'rcC'; c.style.cssText = r.chip; c.style.boxShadow = `inset 0 7px 0 ${rgb(r.hcol)}` + (lum(r.col) < .2 ? ',inset 0 0 0 2px rgb(150,150,160)' : ''); c.innerHTML = `<b>${esc(r.key)}</b><span></span>`; c.title = '캐릭터 꾸미기'; c.onclick = () => fit(r); cells.appendChild(c); r.el = c; });
       size(); drawCells();
     }
     function size() {
@@ -304,29 +221,26 @@
     const ro = window.ResizeObserver ? new ResizeObserver(size) : null; if (ro) ro.observe(el); else window.addEventListener('resize', size);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(size);
 
-    // ---------- 옷 색·자리 바꾸기 ----------
-    function pickKit(r) {
-      if (mode !== 'idle') return;
-      const draw = () => {
-        const i = R.indexOf(r);
-        box.innerHTML = `<div style="max-width:460px">${opt.solo && all.length > 1 ? `<h2>누가 달려요?</h2><div class="rcWho">${all.map(d => `<button type="button" data-w="${esc(d.key)}"${d.key === r.key ? ' style="border-color:rgb(255,61,154)"' : ''}>${esc(d.key)}</button>`).join('')}</div>` : ''}<h2>${esc(r.key)} 옷 색</h2>${opt.solo ? '' : '<p>다른 아이가 입은 색을 고르면 둘이 바꿔 입어요. 자리는 로라가 놓인 순서와 맞추면 찾기 쉬워요.</p>'}<div class="rcK">${KITS.map((k, n) => `<button type="button" data-k="${n}" class="${n === r.kit ? 'on' : ''}" style="background:${rgb(k[1])};color:${n === 11 ? rgb(k[2]) : inkOn(k[1])}">${k[0]}</button>`).join('')}</div><div class="rcF">${opt.solo ? '' : `<button type="button" data-m="-1"${i === 0 ? ' disabled' : ''}>◀ 왼쪽으로</button><button type="button" data-m="1"${i === R.length - 1 ? ' disabled' : ''}>오른쪽으로 ▶</button>`}<button type="button" class="go" data-x="1">다 됐어요</button></div></div>`;
-      };
-      draw(); box.hidden = false;
-      box.onclick = e => {
-        if (e.target === box) { box.hidden = true; return; }
-        const b = e.target.closest('button'); if (!b) return;
-        if (b.dataset.x) { box.hidden = true; return; }
-        if (b.dataset.w) { solo = b.dataset.w; try { localStorage.setItem('daese_race_solo', solo); } catch (er) {} sync(); box.hidden = true; return; }
-        if (b.dataset.k) { const n = +b.dataset.k, o = R.find(x => x !== r && x.kit === n); if (o) o.kit = r.kit; r.kit = n; }
-        if (b.dataset.m) { const i = R.indexOf(r), j = i + +b.dataset.m; if (j >= 0 && j < R.length) { R[i] = R[j]; R[j] = r; } }
-        remember(); build(); draw();
-      };
+    // ---------- 캐릭터 꾸미기·자리 바꾸기 ----------
+    function fit(r) {
+      if (mode !== 'idle' || !r) return;
+      box.hidden = false; box.onclick = null;
+      D.editor(box, {
+        keys: opt.solo ? all.map(d => d.key) : R.map(x => x.key), key: r.key,
+        look: key => { const x = R.find(y => y.key === key); return x ? x.look : D.parse((all.find(d => d.key === key) || {}).look) || D.base(0); },
+        size: key => { const x = R.find(y => y.key === key); return x ? tall(x) : 1; },
+        set: (key, str) => { if (opt.setLook) opt.setLook(key, str); sync(); },
+        pick: key => { if (!opt.solo) return; solo = key; try { localStorage.setItem('daese_race_solo', solo); } catch (er) {} sync(); },
+        move: opt.solo ? null : (key, d) => { const i = R.findIndex(x => x.key === key), j = i + d; if (i < 0 || j < 0 || j >= R.length) return; const x = R[i]; R[i] = R[j]; R[j] = x; remember(); build(); },
+        close: () => { box.hidden = true; }
+      });
     }
 
     // ---------- 경기장 고르기 ----------
     const PK = q('.rcPick'), GE = q('.rcGear'), TW = q('.rcT'), POP = q('.rcPops');
     const name = () => { PK.textContent = `${C.def.name} ${long(C.def)} ▾`; };
     name();
+    q('.rcFit').onclick = () => fit(R.find(r => r.key === solo) || R[0]);
     PK.onclick = () => {
       if (mode !== 'idle') return;
       const maps = TRACKS.map(d => { const m = course(d).map; return `<svg viewBox="-8 -8 ${(m.w + 16).toFixed(0)} ${(m.h + 16).toFixed(0)}" aria-hidden="true"><polyline points="${m.p.filter((_, i) => i % 3 === 0).map(a => a[0].toFixed(0) + ',' + a[1].toFixed(0)).join(' ')}" fill="none" stroke="rgb(214,160,110)" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/></svg>`; });
@@ -354,7 +268,7 @@
     function toIdle() {
       sig.stop(); mode = 'idle'; raceT = 0; gate = gateV = 0; firstAt = 0; base = err = lastTarget = span = 0; cut = null; pan = 0;
       R.forEach(r => Object.assign(r, { s: 0, v: 0, fin: 0, jump: null, jumps: 0, top: 0, rank: 0, lastVis: 0 }));
-      TW.innerHTML = POP.innerHTML = ''; came = []; popAt = -9; PK.hidden = false;
+      TW.innerHTML = POP.innerHTML = ''; came = []; popAt = -9; PK.parentNode.hidden = false;
       box.hidden = true; q('.rcEnd').hidden = true; q('.rcGo').hidden = false; LT.hidden = true; setLights(0); B.hidden = false; B.textContent = '출발'; sync(); drawCells();
     }
     function open() { mode = 'race'; raceT = 0; gateV = .01; setLights(4); M.textContent = '출발!'; B.hidden = true; q('.rcEnd').hidden = false; setTimeout(() => { if (mode === 'race') q('.rcGo').hidden = true; }, 1100); if (opt.onGo) opt.onGo(); }
@@ -363,7 +277,7 @@
       if (mode !== 'idle') return;
       if (!R.length) return;
       if (opt.before && opt.before() === false) return;
-      mode = 'signal'; PK.hidden = GE.hidden = true; B.textContent = '멈추기'; LT.hidden = false; setLights(0);
+      mode = 'signal'; PK.parentNode.hidden = GE.hidden = true; B.textContent = '멈추기'; LT.hidden = false; setLights(0);
       sig.run(n => { if (mode !== 'signal') return; if (n < 4) setLights(n); else open(); }, w => { if (mode === 'signal') M.textContent = w; });
     };
     q('.rcEnd').onclick = () => finish();
@@ -371,7 +285,7 @@
     function finish() {
       if (mode !== 'race') return; mode = 'done'; POP.innerHTML = ''; TW.innerHTML = ''; q('.rcEnd').hidden = true; q('.rcGo').hidden = true;
       const o = order(), two = o.length > 6;
-      box.innerHTML = `<div><h2>경주 결과</h2><div class="rcL" style="--r:${two ? Math.ceil(o.length / 2) : o.length}">${o.map((r, i) => { const k = KITS[r.kit]; return `<div class="${i === 0 && r.fin ? 'w' : ''}"><em>${r.fin || r.s > 1 ? i + 1 + '위' : '–'}</em><i style="background:${rgb(k[1])};color:${r.kit === 11 ? rgb(k[2]) : inkOn(k[1])}">${esc(r.key)}</i><em class="t">${r.fin ? r.fin.toFixed(1) + '초' : Math.floor(r.s) + 'm'}</em><small>최고 ${Math.round(r.top)}rpm<br>점프 ${r.jumps}번</small></div>`; }).join('')}</div><div class="rcF"><button type="button" class="go" data-a="again">다시 달리기</button></div></div>`;
+      box.innerHTML = `<div><h2>경주 결과</h2><div class="rcL" style="--r:${two ? Math.ceil(o.length / 2) : o.length}">${o.map((r, i) => { return `<div class="${i === 0 && r.fin ? 'w' : ''}"><em>${r.fin || r.s > 1 ? i + 1 + '위' : '–'}</em><i style="${r.chip}">${esc(r.key)}</i><em class="t">${r.fin ? r.fin.toFixed(1) + '초' : Math.floor(r.s) + 'm'}</em><small>최고 ${Math.round(r.top)}rpm<br>점프 ${r.jumps}번</small></div>`; }).join('')}</div><div class="rcF"><button type="button" class="go" data-a="again">다시 달리기</button></div></div>`;
       box.hidden = false; box.onclick = e => { if (e.target.closest('[data-a="again"]')) toIdle(); };
       if (opt.onEnd) opt.onEnd(o.map((r, i) => ({ key: r.key, rank: i + 1, sec: r.fin || null, m: Math.min(C.goal, r.s), top: r.top, jumps: r.jumps })));
     }
@@ -383,7 +297,7 @@
     function arrive() {
       came.sort((a, b) => a.fin - b.fin);
       while (came.length) {
-        const r = came.shift(), n = TW.children.length + 1, k = KITS[r.kit], st = `background:${rgb(k[1])};color:${r.kit === 11 ? rgb(k[2]) : inkOn(k[1])}`, row = document.createElement('div');
+        const r = came.shift(), n = TW.children.length + 1, st = r.chip, row = document.createElement('div');
         row.innerHTML = `<b>${n}</b><i style="${st}">${esc(r.key)}</i><em>${r.fin.toFixed(1)}초</em>`; TW.appendChild(row);
         POP.innerHTML = `<div class="rcPop"><b>${opt.solo ? '도착' : n + '위'}</b><i style="${st}">${esc(r.key)}</i><em>${r.fin.toFixed(1)}초</em></div>`; popAt = t; sig.bell(n > 1 ? 1 : 0);
       }
@@ -459,7 +373,7 @@
       const gd = g.createLinearGradient(0, Hor, 0, Hor + (HH - Hor) * .3); gd.addColorStop(0, rgb(FOG)); gd.addColorStop(1, rgb([30, 52, 58])); g.fillStyle = gd; g.fillRect(0, Hor, W, HH - Hor);
       // 멀리 관중석: 지붕과 반짝이는 불빛
       { const w = W * 1.5, x0 = -W * .25 - (Math.sin(pan * 2) * W * .22), h = Hor * .42, y = Hor + 5; g.fillStyle = 'rgb(24,26,54)'; g.beginPath(); g.moveTo(x0, y); g.lineTo(x0 + w * .04, y - h); g.lineTo(x0 + w * .96, y - h); g.lineTo(x0 + w, y); g.closePath(); g.fill();
-        for (let i = 0; i < 260; i++) { const a = (i * 61.8) % 100 / 100, b = (i * 37.7) % 100 / 100, c = KITS[i % 10][1]; g.globalAlpha = .28 + .3 * Math.abs(Math.sin(t * 2 + i)); g.fillStyle = rgb(c); g.fillRect(x0 + w * (.05 + .9 * a), y - h * (.1 + .78 * b), 3, 3); } g.globalAlpha = 1; }
+        for (let i = 0; i < 260; i++) { const a = (i * 61.8) % 100 / 100, b = (i * 37.7) % 100 / 100, c = PAL[i % 10][1]; g.globalAlpha = .28 + .3 * Math.abs(Math.sin(t * 2 + i)); g.fillStyle = rgb(c); g.fillRect(x0 + w * (.05 + .9 * a), y - h * (.1 + .78 * b), 3, 3); } g.globalAlpha = 1; }
 
       // 길: 앞에서 뒤로 점을 잡고, 뒤에서 앞으로 칠해요
       const near = -Math.min(5, ZC * .55) / k, far = 62 / k, S0 = Math.floor(base + near), pts = [];
@@ -500,7 +414,7 @@
         quad(-half, half, rgb(dc));
         const edge = rgb(mixC(even ? [240, 240, 240] : [255, 61, 154], FOG, fog)); quad(-half, -half + .16, edge); quad(half - .16, half, edge);
         // 내 선수까지 이어지는 레인 불빛 (옷 색)
-        for (let j = 0; j < R.length; j++) { const r = R[j], vs = Math.max(r.vis || 0, base); if (a.s >= vs) continue; const x = laneX(j); quad(x - LANE * .36, x + LANE * .36, rgb(mixC(dc, KITS[r.kit][1], .26))); }
+        for (let j = 0; j < R.length; j++) { const r = R[j], vs = Math.max(r.vis || 0, base); if (a.s >= vs) continue; const x = laneX(j); quad(x - LANE * .36, x + LANE * .36, rgb(mixC(dc, r.col, .26))); }
         if (a.s >= C.goal && a.s < C.goal + 2) { const w = .8; for (let x = -half, c = a.s & 1; x < half; x += w, c ^= 1) quad(x, Math.min(half, x + w), rgb(c ? [20, 20, 24] : [250, 250, 250])); }
       }
       while (ti < things.length) thing(things[ti++], at, half, laneX);
@@ -538,7 +452,7 @@
           const h = 7.5; g.fillStyle = 'rgb(96,100,116)'; g.fillRect(a.X - a.sc * .07, a.Y - h * a.sc, a.sc * .14, h * a.sc);
           const ly = a.Y - h * a.sc; g.fillStyle = 'rgba(255,250,220,.16)'; g.beginPath(); g.arc(a.X, ly, a.sc * 1.5, 0, 7); g.fill(); g.fillStyle = 'rgb(255,252,232)'; rr(g, a.X - a.sc * .6, ly - a.sc * .28, a.sc * 1.2, a.sc * .5, a.sc * .08); g.fill();
         } else if (kind === 2 || kind === 3) {   // 관중
-          for (let j = 0; j < 4; j++) { const x = a.X + sd * (j * .62 + .2) * a.sc, hop = mode === 'race' ? Math.abs(Math.sin(t * 7 + j * 1.9 + id)) * .14 : 0, y = a.Y - hop * a.sc, c = KITS[(id * 3 + j * 5) % 10][1]; g.fillStyle = rgb(mixC(c, [30, 30, 60], .45)); rr(g, x - a.sc * .2, y - a.sc * 1.05, a.sc * .4, a.sc * 1.05, a.sc * .14); g.fill(); g.fillStyle = rgb(mixC(SKIN, [30, 30, 60], .25)); g.beginPath(); g.arc(x, y - a.sc * 1.2, a.sc * .16, 0, 7); g.fill(); }
+          for (let j = 0; j < 4; j++) { const x = a.X + sd * (j * .62 + .2) * a.sc, hop = mode === 'race' ? Math.abs(Math.sin(t * 7 + j * 1.9 + id)) * .14 : 0, y = a.Y - hop * a.sc, c = PAL[(id * 3 + j * 5) % 10][1]; g.fillStyle = rgb(mixC(c, [30, 30, 60], .45)); rr(g, x - a.sc * .2, y - a.sc * 1.05, a.sc * .4, a.sc * 1.05, a.sc * .14); g.fill(); g.fillStyle = rgb(mixC(SKIN, [30, 30, 60], .25)); g.beginPath(); g.arc(x, y - a.sc * 1.2, a.sc * .16, 0, 7); g.fill(); }
         } else {   // 깃발
           const h = 2.6, wv = Math.sin(t * 4 + id) * .12; g.fillStyle = 'rgb(200,204,214)'; g.fillRect(a.X - a.sc * .03, a.Y - h * a.sc, a.sc * .06, h * a.sc); g.fillStyle = id % 2 ? 'rgb(255,61,154)' : 'rgb(64,217,255)'; g.beginPath(); g.moveTo(a.X, a.Y - h * a.sc); g.quadraticCurveTo(a.X + sd * a.sc * .5, a.Y - (h + wv) * a.sc, a.X + sd * a.sc * .95, a.Y - (h - .15 - wv) * a.sc); g.lineTo(a.X + sd * a.sc * .9, a.Y - (h - 1.1 - wv) * a.sc); g.quadraticCurveTo(a.X + sd * a.sc * .45, a.Y - (h - .9 + wv) * a.sc, a.X, a.Y - (h - 1.15) * a.sc); g.closePath(); g.fill();
         }
@@ -546,7 +460,7 @@
       }
     }
     function rider(r, vs, at, lat) {
-      const p = at(vs, lat), sc = p.sc * tall(r), k = KITS[r.kit]; let whip = 0; const up = r.up * p.sc / sc;
+      const p = at(vs, lat), sc = p.sc * tall(r); let whip = 0; const up = r.up * p.sc / sc;
       if (r.jump) { const j = r.jump.j, u = clamp((vs - j.lip) / (j.land - j.lip), 0, 1); whip = r.jump.w * Math.sin(u * Math.PI); }
       const tl = C.turnAt(vs) * clamp(r.v / 9, 0, 1) * .3, fast = r.cad >= 150 && !r.fin && (mode === 'race');
       // 그림자
@@ -556,7 +470,7 @@
       if (fast) for (let i = 0; i < 5; i++) { const u = (t * 3.4 + i / 5) % 1, y = p.Y - up * sc; g.fillStyle = u < .4 ? `rgba(255,226,90,${.85 * (1 - u)})` : `rgba(255,82,13,${.8 * (1 - u)})`; g.beginPath(); g.arc(p.X + Math.sin(i * 2.4 + t * 9) * sc * .1, y - sc * (.02 + u * .34), sc * .11 * (1 - u * .7), 0, 7); g.fill(); }
       g.save(); g.translate(p.X, p.Y - up * sc); g.scale(sc, sc); g.rotate(tl + whip); if (r.landed && t - r.landed < .22) g.scale(1.04, .94);
       if (!r.live) g.globalAlpha = .55;
-      drawRider(g, { col: k[1], trim: k[2], stripe: r.kit === 11, name: r.key, ph: r.ph, cad: r.fin ? 0 : r.cad, roll: r.roll, air: up > .12 });
+      drawRider(g, { look: r.look, name: r.key, ph: r.ph, cad: r.fin ? 0 : r.cad, roll: r.roll, air: up > .12 });
       g.restore(); g.globalAlpha = 1;
     }
     const hudU = () => clamp(Math.min(W * .035, HH * .07), 18, 44);
@@ -570,7 +484,7 @@
       const m = Math.min(clamp(W * .2, 100, 250) / C.map.w, HH * .2 / C.map.h), mw = C.map.w * m, x0 = W - mw - pad * 1.6, y0 = pad * 1.3;
       g.lineCap = g.lineJoin = 'round'; for (const [w, c] of [[u * .5, 'rgba(0,0,0,.55)'], [u * .32, 'rgb(150,112,78)']]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); C.map.p.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](x0 + p[0] * m, y0 + p[1] * m)); g.stroke(); }
       const e = C.mapAt(C.goal); g.fillStyle = 'rgb(255,255,255)'; g.fillRect(x0 + e[0] * m - 2, y0 + e[1] * m - u * .3, 4, u * .6);
-      order().reverse().forEach(r => { const p = C.mapAt(r.s), k = KITS[r.kit]; g.beginPath(); g.arc(x0 + p[0] * m, y0 + p[1] * m, u * .2, 0, 7); g.fillStyle = rgb(k[1]); g.fill(); g.lineWidth = 1.5; g.strokeStyle = lum(k[1]) < .2 ? 'rgb(255,255,255)' : 'rgb(0,0,0)'; g.stroke(); });
+      order().reverse().forEach(r => { const p = C.mapAt(r.s); g.beginPath(); g.arc(x0 + p[0] * m, y0 + p[1] * m, u * .2, 0, 7); g.fillStyle = rgb(r.col); g.fill(); g.lineWidth = 1.5; g.strokeStyle = lum(r.col) < .2 ? 'rgb(255,255,255)' : 'rgb(0,0,0)'; g.stroke(); });
     }
     function drawCells() {
       for (const r of R) {
@@ -605,5 +519,5 @@
     el.hidden = true; size();
     return api;
   }
-  window.DaeseRace = { mount, TRACKS, PER_REV, KITS, course, _drawRider: drawRider };
+  window.DaeseRace = { mount, TRACKS, PER_REV, course };
 })();
