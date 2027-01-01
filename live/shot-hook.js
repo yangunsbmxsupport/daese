@@ -9,6 +9,7 @@
  const rq=new Map();let ri=1;W.requestAnimationFrame=f=>{rq.set(ri,f);return ri++};W.cancelAnimationFrame=i=>rq.delete(i);
  const mc=new MessageChannel();let res=null;mc.port1.onmessage=()=>{const r=res;res=null;r&&r()};const yieldM=()=>new Promise(r=>{res=r;mc.port2.postMessage(0)});
  W.AudioContext=W.webkitAudioContext=undefined;try{delete W.speechSynthesis;delete Window.prototype.speechSynthesis}catch(e){}
+ {const C=CanvasRenderingContext2D.prototype;for(const k of['fill','stroke','fillRect','fillText','clearRect']){const o=C[k];C[k]=function(...a){if(!W.__fast||this.canvas.width<200)return o.apply(this,a)}}}
  W.__errs=[];W.addEventListener('error',e=>W.__errs.push(e.message+' '+e.filename+':'+e.lineno));const ce=console.error;console.error=(...a)=>{W.__errs.push(a.map(String).join(' '));ce(...a)};
  W.__now=()=>T;
  W.__go=async(ms,each)=>{const E=T+ms;while(T<E-1e-6){const N=Math.min(E,T+25);for(;;){let b=null;for(const o of q)if(o.at<=N&&(!b||o.at<b.at))b=o;if(!b)break;T=Math.max(T,b.at);if(b.ev)b.at+=b.ev;else del(b.id);try{b.f(...(b.a||[]))}catch(e){W.__errs.push('timer '+e.stack)}}T=N;if(W.__sens)W.__sens.tick(T);const fs=[...rq.values()];rq.clear();for(const f of fs)try{f(T)}catch(e){W.__errs.push('raf '+e.stack)}await yieldM();if(each&&each()===false)return}};
