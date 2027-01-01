@@ -418,7 +418,7 @@
     /** 몸 모양: mn 매뉴얼(앞바퀴 들기), sq 펌핑(꼭대기에서 접고 내려가며 펴기) */
     function pose(r, vs, dt) {
       const e = k => 1 - Math.exp(-dt / k); r.mn += ((r.man && vs >= r.man.a ? 1 : 0) - r.mn) * e(.09);
-      const up = r.jump || r.man ? 0 : clamp(C.bump(vs + .2) / .8, 0, 1); r.sq += (Math.max(up, t - (r.landed || -9) < .18 ? .7 : 0) - r.sq) * e(.07);
+      const up = r.jump || r.man ? 0 : clamp(C.bump(vs + .2) / .8, 0, 1); r.sq += (Math.max(up, r.jump ? .55 : 0, t - (r.landed || -9) < .18 ? .8 : 0) - r.sq) * e(.07);
     }
     /** 사람이 적어 크게 보일 때, 다 같이 모글 위로 올라가거나 뜨면 화면도 따라 올라가요 */
     function follow(dt) {
@@ -471,8 +471,8 @@
           const on = x => r.lastVis < x && vs >= x;
           for (const j of C.jumps) {
             if (!on(j.lip)) continue;
-            if (j.k === 'G') r.jump = { j, h: 1.5, w: (Math.random() - .5) * .3, far: 1 };
-            else if (r.eff >= JUMP[j.k] && r.v >= V_MIN) { r.jump = { j, h: clamp(.75 + (r.eff - JUMP[j.k]) * 7, .75, 1.6), w: (Math.random() - .5) * .5 }; if (!r.fin) r.jumps++; }
+            if (j.k === 'G') r.jump = { j, h: 1.9, w: (Math.random() - .5) * .4, far: 1 };
+            else if (r.eff >= JUMP[j.k] && r.v >= V_MIN) { r.jump = { j, h: clamp(1.6 + (r.eff - JUMP[j.k]) * 8, 1.6, R.length > 6 ? 2.5 : 2.1), w: (Math.random() < .5 ? -1 : 1) * (.12 + Math.random() * .2) }; if (!r.fin) r.jumps++; }
             else if (r.eff >= MAN && r.v >= V_MIN && j.k !== 'D') { r.man = { a: j.lip, b: j.land + .5 }; if (!r.fin) r.mans++; }
           }
           // 리듬: 매뉴얼로 모글 하나(빠르면 둘)를 넘고, 다음 모글은 펌핑으로 밀고, 또 매뉴얼
@@ -661,11 +661,13 @@
     function rider(r, vs, at, lat) {
       // 선수는 길보다 조금 덜 작아져요: 앞서가도 뒷줄에서 알아보게
       const p = at(vs, lat), sc = P * Math.pow(p.sc / P, .75); r.X = p.X; r.Yh = p.Y - r.up * p.sc - sc * 1.95 * Math.max(.85, tall(r));
-      let whip = 0; const up = r.up * p.sc / sc;
+      // 높이 뛰어도 헬멧이 화면 위로 잘리지 않게: 천장 가까이에서는 부드럽게 눌러요
+      const room = Math.max(0, p.Y - HH * .012 - sc * 1.95 * Math.max(.85, tall(r))) / p.sc, soft = Math.min(.6, room * .3), lim = room - soft, upm = r.up > lim ? lim + soft * (1 - Math.exp(-(r.up - lim) / (soft || 1))) : r.up;
+      let whip = 0; const up = upm * p.sc / sc;
       if (r.jump) { const j = r.jump.j, u = clamp((vs - j.lip) / (j.land - j.lip), 0, 1); whip = r.jump.w * Math.sin(u * Math.PI); }
       const tl = C.turnAt(vs) * clamp(r.v / 9, 0, 1) * .42, fast = r.cad >= 150 && !r.fin && (mode === 'race');
       // 그림자
-      g.fillStyle = `rgba(0,0,0,${up > .1 ? .32 : .42})`; g.beginPath(); g.ellipse(p.X, p.Y + sc * .02, sc * (.36 + up * .05), sc * .1, 0, 0, 7); g.fill();
+      g.fillStyle = `rgba(0,0,0,${up > .1 ? .55 : .42})`; g.beginPath(); g.ellipse(p.X, p.Y + sc * .02, sc * (up > .1 ? .32 : .36), sc * (up > .1 ? .085 : .1), 0, 0, 7); g.fill();
       // 빠를수록 길어지는 자기 색 바람 꼬리
       if (r.v > 5.5 && mode === 'race') { const k = clamp((r.v - 5.5) / 5, 0, 1); g.lineCap = 'round'; for (let i = 0; i < 6; i++) { const u = (t * 3 + i * .37 + r.ph * .02) % 1, x = p.X + (i % 2 ? 1 : -1) * sc * (.3 + (i % 3) * .07), y = p.Y - up * sc - sc * (.25 + (i * .31 % 1) * 1.1); g.strokeStyle = rgb(mixC(r.col, [255, 255, 255], .5), (1 - u) * .7 * k); g.lineWidth = sc * .022; g.beginPath(); g.moveTo(x, y + sc * u * .3); g.lineTo(x + (i % 2 ? 1 : -1) * sc * .05 * k, y + sc * (u * .3 + .12 + .3 * k)); g.stroke(); } }
       // 흙먼지, 150rpm이 넘으면 불꽃
@@ -674,7 +676,7 @@
       if (r.look.fx && racing() && r.v > 3) D.trail(g, { fx: r.look.fx, t: t + r.ph * .02, x: p.X, y: p.Y - up * sc, sc, k: clamp(r.v / 10, .35, 1) });
       g.save(); g.translate(p.X, p.Y - up * sc); g.scale(sc, sc); g.rotate(tl + whip); if (r.landed && t - r.landed < .22) g.scale(1.04, .94);
       if (!r.live) g.globalAlpha = .55;
-      drawRider(g, { look: r.look, name: r.key, ph: r.ph, cad: r.fin ? 0 : r.cad, roll: r.roll, air: up > .12 && !r.bump, h: tall(r), man: r.mn, sq: r.sq });
+      drawRider(g, { look: r.look, name: r.key, ph: r.ph, cad: r.fin ? 0 : r.cad, roll: r.roll, air: r.jump && up > .12, h: tall(r), man: r.mn, sq: r.sq });
       g.restore(); g.globalAlpha = 1;
     }
     let mapA = 1; const hides = (x0, x1, y1) => R.some(r => r.X > x0 - P * .3 && r.X < x1 + P * .3 && r.Yh < y1);   // 높이 뛴 선수가 지도 뒤에 숨지 않게

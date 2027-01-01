@@ -56,8 +56,8 @@
   function draw(g, o) {
     const L = o.look, c = k => PAL[L[k]][1], col = c('top'), slv = c('sl'), hel = c('hel'), pan = c('pan'), pc = c('pc'), TC = rgb(c('tc')), HT = rgb(c('hc'));
     const H = o.h || 1, HW = 1 + (H - 1) * .6, HIP0 = 1 + (H - 1) * .62;   // 키: 자전거와 바퀴는 누구나 같은 크기이고 몸만 커지고 작아져요 (통째로 줄이면 뒤에 선 것처럼 보여요)
-    // man 0~1: 매뉴얼 (엉덩이를 뒤로 낮게 빼고 앞바퀴를 들어요), sq 0~1: 펌핑 (꼭대기에서 몸을 접고 내려가며 펴요)
-    const mn = o.man || 0, sq = o.sq || 0, HIP = HIP0 - .31 * mn - .2 * sq, BY = -1.06 - .36 * mn;
+    // man 0~1: 매뉴얼 (엉덩이를 뒷바퀴 위로 낮게 빼고 팔을 펴서 앞바퀴를 무릎 높이까지만 들어요), sq 0~1: 펌핑 (꼭대기에서 몸을 접고 내려가며 펴요)
+    const mn = o.man || 0, sq = o.sq || 0, HIP = HIP0 - .3 * H * mn - .2 * sq, BY = -1.06 - .08 * mn * clamp((H - .75) * 4, 0, 1);
     const lift = o.air ? .1 : 0, sn = Math.sin(o.ph), hard = o.air || mn > .2 ? 0 : clamp((o.cad - 60) / 80, 0, 1), sway = sn * .022 * (.35 + hard), tilt = -sn * .05 * hard;
     g.lineCap = 'round'; g.lineJoin = 'round';
     const OUT = 'rgb(10,10,16)', W0 = .024;
@@ -73,12 +73,12 @@
     };
     // 자전거 앞쪽: 핸들. 페달을 세게 밟을수록 자전거가 좌우로 조금 흔들려요
     const bike = f => { g.save(); g.rotate(tilt); f(); g.restore(); }, BK = c('bik'), GL = L.glv === 10 ? [30, 30, 38] : c('glv');
-    if (mn > .05) {   // 들어 올린 앞바퀴: 살짝 틀어서 둥근 바퀴가 헬멧 위로 보이게
-      const y = BY - .5 * mn, x = .07 * mn; g.save(); g.globalAlpha *= clamp(mn * 2.5, 0, 1);
-      limb(g, [-.05, BY, x - .07, y], .05, OUT); limb(g, [.05, BY, x + .07, y], .05, OUT); limb(g, [-.05, BY, x - .07, y], .028, rgb(BK)); limb(g, [.05, BY, x + .07, y], .028, rgb(BK));
-      g.beginPath(); g.ellipse(x, y, .15, .265, .1, 0, 7); g.lineWidth = .085; g.strokeStyle = OUT; g.stroke(); g.lineWidth = .055; g.strokeStyle = 'rgb(66,66,76)'; g.stroke();
-      g.beginPath(); g.ellipse(x, y, .115, .225, .1, 0, 7); g.lineWidth = .02; g.strokeStyle = L.wl ? 'rgb(220,170,255)' : 'rgb(214,218,228)'; g.stroke();
-      g.lineWidth = .009; g.strokeStyle = 'rgb(170,174,186)'; g.beginPath(); for (let i = 0; i < 5; i++) { const a = i * .628 + o.roll; g.moveTo(x + .11 * Math.cos(a), y + .22 * Math.sin(a)); g.lineTo(x - .11 * Math.cos(a), y - .22 * Math.sin(a)); } g.stroke(); g.restore();
+    if (mn > .05) {   // 살짝 들어 올린 앞바퀴: 조금 틀어서 다리 옆으로 보이게
+      const x = .215 * mn, y = -.27 - .33 * mn, rx = .1, ry = .262; g.save(); g.globalAlpha *= clamp(mn * 2.5, 0, 1);
+      for (const [w, cc] of [[.05, OUT], [.028, rgb(BK)]]) limb(g, [.06, BY + .06, x + .02, BY + .3, x + .02, y], w, cc);
+      g.beginPath(); g.ellipse(x, y, rx, ry, .1, 0, 7); g.lineWidth = .085; g.strokeStyle = OUT; g.stroke(); g.lineWidth = .055; g.strokeStyle = 'rgb(66,66,76)'; g.stroke();
+      g.beginPath(); g.ellipse(x, y, rx - .035, ry - .04, .1, 0, 7); g.lineWidth = .02; g.strokeStyle = L.wl ? 'rgb(220,170,255)' : 'rgb(214,218,228)'; g.stroke();
+      g.lineWidth = .009; g.strokeStyle = 'rgb(170,174,186)'; g.beginPath(); for (let i = 0; i < 5; i++) { const a = i * .628 + o.roll; g.moveTo(x + (rx - .035) * Math.cos(a), y + .22 * Math.sin(a)); g.lineTo(x - (rx - .035) * Math.cos(a), y - .22 * Math.sin(a)); } g.stroke(); g.restore();
     }
     bike(() => { limb(g, [-.36, BY, .36, BY], .05, OUT); limb(g, [-.36, BY, .36, BY], .026, 'rgb(190,194,204)'); limb(g, [-.17, BY + .01, -.08, BY + .26, .08, BY + .26, .17, BY + .01], .024, rgb(mixC(BK, BLACK, .2))); });
     // 팔: 어깨에서 팔꿈치를 조금 벌려 핸들까지

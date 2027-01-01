@@ -77,8 +77,8 @@ const s=ctx.createBufferSource();s.buffer=buf;s.connect(dest);s.start(ctx.curren
   function draw(g, o) {
     const L = o.look, c = k => PAL[L[k]][1], col = c('top'), slv = c('sl'), hel = c('hel'), pan = c('pan'), pc = c('pc'), TC = rgb(c('tc')), HT = rgb(c('hc'));
     const H = o.h || 1, HW = 1 + (H - 1) * .6, HIP0 = 1 + (H - 1) * .62;   // 키: 자전거와 바퀴는 누구나 같은 크기이고 몸만 커지고 작아져요 (통째로 줄이면 뒤에 선 것처럼 보여요)
-    // man 0~1: 매뉴얼 (엉덩이를 뒤로 낮게 빼고 앞바퀴를 들어요), sq 0~1: 펌핑 (꼭대기에서 몸을 접고 내려가며 펴요)
-    const mn = o.man || 0, sq = o.sq || 0, HIP = HIP0 - .31 * mn - .2 * sq, BY = -1.06 - .36 * mn;
+    // man 0~1: 매뉴얼 (엉덩이를 뒷바퀴 위로 낮게 빼고 팔을 펴서 앞바퀴를 무릎 높이까지만 들어요), sq 0~1: 펌핑 (꼭대기에서 몸을 접고 내려가며 펴요)
+    const mn = o.man || 0, sq = o.sq || 0, HIP = HIP0 - .3 * H * mn - .2 * sq, BY = -1.06 - .08 * mn * clamp((H - .75) * 4, 0, 1);
     const lift = o.air ? .1 : 0, sn = Math.sin(o.ph), hard = o.air || mn > .2 ? 0 : clamp((o.cad - 60) / 80, 0, 1), sway = sn * .022 * (.35 + hard), tilt = -sn * .05 * hard;
     g.lineCap = 'round'; g.lineJoin = 'round';
     const OUT = 'rgb(10,10,16)', W0 = .024;
@@ -94,12 +94,12 @@ const s=ctx.createBufferSource();s.buffer=buf;s.connect(dest);s.start(ctx.curren
     };
     // 자전거 앞쪽: 핸들. 페달을 세게 밟을수록 자전거가 좌우로 조금 흔들려요
     const bike = f => { g.save(); g.rotate(tilt); f(); g.restore(); }, BK = c('bik'), GL = L.glv === 10 ? [30, 30, 38] : c('glv');
-    if (mn > .05) {   // 들어 올린 앞바퀴: 살짝 틀어서 둥근 바퀴가 헬멧 위로 보이게
-      const y = BY - .5 * mn, x = .07 * mn; g.save(); g.globalAlpha *= clamp(mn * 2.5, 0, 1);
-      limb(g, [-.05, BY, x - .07, y], .05, OUT); limb(g, [.05, BY, x + .07, y], .05, OUT); limb(g, [-.05, BY, x - .07, y], .028, rgb(BK)); limb(g, [.05, BY, x + .07, y], .028, rgb(BK));
-      g.beginPath(); g.ellipse(x, y, .15, .265, .1, 0, 7); g.lineWidth = .085; g.strokeStyle = OUT; g.stroke(); g.lineWidth = .055; g.strokeStyle = 'rgb(66,66,76)'; g.stroke();
-      g.beginPath(); g.ellipse(x, y, .115, .225, .1, 0, 7); g.lineWidth = .02; g.strokeStyle = L.wl ? 'rgb(220,170,255)' : 'rgb(214,218,228)'; g.stroke();
-      g.lineWidth = .009; g.strokeStyle = 'rgb(170,174,186)'; g.beginPath(); for (let i = 0; i < 5; i++) { const a = i * .628 + o.roll; g.moveTo(x + .11 * Math.cos(a), y + .22 * Math.sin(a)); g.lineTo(x - .11 * Math.cos(a), y - .22 * Math.sin(a)); } g.stroke(); g.restore();
+    if (mn > .05) {   // 살짝 들어 올린 앞바퀴: 조금 틀어서 다리 옆으로 보이게
+      const x = .215 * mn, y = -.27 - .33 * mn, rx = .1, ry = .262; g.save(); g.globalAlpha *= clamp(mn * 2.5, 0, 1);
+      for (const [w, cc] of [[.05, OUT], [.028, rgb(BK)]]) limb(g, [.06, BY + .06, x + .02, BY + .3, x + .02, y], w, cc);
+      g.beginPath(); g.ellipse(x, y, rx, ry, .1, 0, 7); g.lineWidth = .085; g.strokeStyle = OUT; g.stroke(); g.lineWidth = .055; g.strokeStyle = 'rgb(66,66,76)'; g.stroke();
+      g.beginPath(); g.ellipse(x, y, rx - .035, ry - .04, .1, 0, 7); g.lineWidth = .02; g.strokeStyle = L.wl ? 'rgb(220,170,255)' : 'rgb(214,218,228)'; g.stroke();
+      g.lineWidth = .009; g.strokeStyle = 'rgb(170,174,186)'; g.beginPath(); for (let i = 0; i < 5; i++) { const a = i * .628 + o.roll; g.moveTo(x + (rx - .035) * Math.cos(a), y + .22 * Math.sin(a)); g.lineTo(x - (rx - .035) * Math.cos(a), y - .22 * Math.sin(a)); } g.stroke(); g.restore();
     }
     bike(() => { limb(g, [-.36, BY, .36, BY], .05, OUT); limb(g, [-.36, BY, .36, BY], .026, 'rgb(190,194,204)'); limb(g, [-.17, BY + .01, -.08, BY + .26, .08, BY + .26, .17, BY + .01], .024, rgb(mixC(BK, BLACK, .2))); });
     // 팔: 어깨에서 팔꿈치를 조금 벌려 핸들까지
@@ -727,7 +727,7 @@ const s=ctx.createBufferSource();s.buffer=buf;s.connect(dest);s.start(ctx.curren
     /** 몸 모양: mn 매뉴얼(앞바퀴 들기), sq 펌핑(꼭대기에서 접고 내려가며 펴기) */
     function pose(r, vs, dt) {
       const e = k => 1 - Math.exp(-dt / k); r.mn += ((r.man && vs >= r.man.a ? 1 : 0) - r.mn) * e(.09);
-      const up = r.jump || r.man ? 0 : clamp(C.bump(vs + .2) / .8, 0, 1); r.sq += (Math.max(up, t - (r.landed || -9) < .18 ? .7 : 0) - r.sq) * e(.07);
+      const up = r.jump || r.man ? 0 : clamp(C.bump(vs + .2) / .8, 0, 1); r.sq += (Math.max(up, r.jump ? .55 : 0, t - (r.landed || -9) < .18 ? .8 : 0) - r.sq) * e(.07);
     }
     /** 사람이 적어 크게 보일 때, 다 같이 모글 위로 올라가거나 뜨면 화면도 따라 올라가요 */
     function follow(dt) {
@@ -780,8 +780,8 @@ const s=ctx.createBufferSource();s.buffer=buf;s.connect(dest);s.start(ctx.curren
           const on = x => r.lastVis < x && vs >= x;
           for (const j of C.jumps) {
             if (!on(j.lip)) continue;
-            if (j.k === 'G') r.jump = { j, h: 1.5, w: (Math.random() - .5) * .3, far: 1 };
-            else if (r.eff >= JUMP[j.k] && r.v >= V_MIN) { r.jump = { j, h: clamp(.75 + (r.eff - JUMP[j.k]) * 7, .75, 1.6), w: (Math.random() - .5) * .5 }; if (!r.fin) r.jumps++; }
+            if (j.k === 'G') r.jump = { j, h: 1.9, w: (Math.random() - .5) * .4, far: 1 };
+            else if (r.eff >= JUMP[j.k] && r.v >= V_MIN) { r.jump = { j, h: clamp(1.6 + (r.eff - JUMP[j.k]) * 8, 1.6, R.length > 6 ? 2.5 : 2.1), w: (Math.random() < .5 ? -1 : 1) * (.12 + Math.random() * .2) }; if (!r.fin) r.jumps++; }
             else if (r.eff >= MAN && r.v >= V_MIN && j.k !== 'D') { r.man = { a: j.lip, b: j.land + .5 }; if (!r.fin) r.mans++; }
           }
           // 리듬: 매뉴얼로 모글 하나(빠르면 둘)를 넘고, 다음 모글은 펌핑으로 밀고, 또 매뉴얼
@@ -970,11 +970,13 @@ const s=ctx.createBufferSource();s.buffer=buf;s.connect(dest);s.start(ctx.curren
     function rider(r, vs, at, lat) {
       // 선수는 길보다 조금 덜 작아져요: 앞서가도 뒷줄에서 알아보게
       const p = at(vs, lat), sc = P * Math.pow(p.sc / P, .75); r.X = p.X; r.Yh = p.Y - r.up * p.sc - sc * 1.95 * Math.max(.85, tall(r));
-      let whip = 0; const up = r.up * p.sc / sc;
+      // 높이 뛰어도 헬멧이 화면 위로 잘리지 않게: 천장 가까이에서는 부드럽게 눌러요
+      const room = Math.max(0, p.Y - HH * .012 - sc * 1.95 * Math.max(.85, tall(r))) / p.sc, soft = Math.min(.6, room * .3), lim = room - soft, upm = r.up > lim ? lim + soft * (1 - Math.exp(-(r.up - lim) / (soft || 1))) : r.up;
+      let whip = 0; const up = upm * p.sc / sc;
       if (r.jump) { const j = r.jump.j, u = clamp((vs - j.lip) / (j.land - j.lip), 0, 1); whip = r.jump.w * Math.sin(u * Math.PI); }
       const tl = C.turnAt(vs) * clamp(r.v / 9, 0, 1) * .42, fast = r.cad >= 150 && !r.fin && (mode === 'race');
       // 그림자
-      g.fillStyle = `rgba(0,0,0,${up > .1 ? .32 : .42})`; g.beginPath(); g.ellipse(p.X, p.Y + sc * .02, sc * (.36 + up * .05), sc * .1, 0, 0, 7); g.fill();
+      g.fillStyle = `rgba(0,0,0,${up > .1 ? .55 : .42})`; g.beginPath(); g.ellipse(p.X, p.Y + sc * .02, sc * (up > .1 ? .32 : .36), sc * (up > .1 ? .085 : .1), 0, 0, 7); g.fill();
       // 빠를수록 길어지는 자기 색 바람 꼬리
       if (r.v > 5.5 && mode === 'race') { const k = clamp((r.v - 5.5) / 5, 0, 1); g.lineCap = 'round'; for (let i = 0; i < 6; i++) { const u = (t * 3 + i * .37 + r.ph * .02) % 1, x = p.X + (i % 2 ? 1 : -1) * sc * (.3 + (i % 3) * .07), y = p.Y - up * sc - sc * (.25 + (i * .31 % 1) * 1.1); g.strokeStyle = rgb(mixC(r.col, [255, 255, 255], .5), (1 - u) * .7 * k); g.lineWidth = sc * .022; g.beginPath(); g.moveTo(x, y + sc * u * .3); g.lineTo(x + (i % 2 ? 1 : -1) * sc * .05 * k, y + sc * (u * .3 + .12 + .3 * k)); g.stroke(); } }
       // 흙먼지, 150rpm이 넘으면 불꽃
@@ -983,7 +985,7 @@ const s=ctx.createBufferSource();s.buffer=buf;s.connect(dest);s.start(ctx.curren
       if (r.look.fx && racing() && r.v > 3) D.trail(g, { fx: r.look.fx, t: t + r.ph * .02, x: p.X, y: p.Y - up * sc, sc, k: clamp(r.v / 10, .35, 1) });
       g.save(); g.translate(p.X, p.Y - up * sc); g.scale(sc, sc); g.rotate(tl + whip); if (r.landed && t - r.landed < .22) g.scale(1.04, .94);
       if (!r.live) g.globalAlpha = .55;
-      drawRider(g, { look: r.look, name: r.key, ph: r.ph, cad: r.fin ? 0 : r.cad, roll: r.roll, air: up > .12 && !r.bump, h: tall(r), man: r.mn, sq: r.sq });
+      drawRider(g, { look: r.look, name: r.key, ph: r.ph, cad: r.fin ? 0 : r.cad, roll: r.roll, air: r.jump && up > .12, h: tall(r), man: r.mn, sq: r.sq });
       g.restore(); g.globalAlpha = 1;
     }
     let mapA = 1; const hides = (x0, x1, y1) => R.some(r => r.X > x0 - P * .3 && r.X < x1 + P * .3 && r.Yh < y1);   // 높이 뛴 선수가 지도 뒤에 숨지 않게
