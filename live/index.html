@@ -118,6 +118,7 @@ header{position:sticky;top:0;z-index:4;padding-top:calc(6px + env(safe-area-inse
 @media (max-width:430px){#bar #raceBtn{padding:0 11px;font-size:15px}#bar #runBtn{min-width:76px}body.clean #bar #raceBtn{display:none}}
 body.race #grid,body.race #itemBtn,body.race #raceBtn{display:none!important}
 body.race:not(.run) #bar{display:none}
+body.race:not(.run){padding-bottom:0;--sb:env(safe-area-inset-bottom,0px)}   /* 아이폰: 맨 아래 검은 띠 없이 경기장과 아이 칸이 끝까지 */
 body.race.clean #bar #unclean{display:none}
 @media (max-width:560px){body.race header{flex-wrap:nowrap}body.race #net{flex:1 1 0;min-width:0;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}body.race header button{flex:none;padding:0 14px}}
 @media (max-width:430px){body.race #fsBtn,body.race #codeBtn{display:none}}   /* 폰 경기 화면: 제목과 센서 단추만 한 줄에 */
@@ -157,7 +158,7 @@ body.race.clean #bar #unclean{display:none}
  </form>
 </div>
 <script src="../team-config.js?v=5"></script>
-<script src="../daese.js?v=83"></script>
+<script src="../daese.js?v=84"></script>
 <script src="../live.js?v=3"></script>
 <script src="../power.js?v=1"></script>
 <script src="sensors.js?v=15"></script>
@@ -437,7 +438,7 @@ function raceMake() {
     solo: raceSolo, demo, riders: raceRiders, exit: () => raceShow(false), before: () => { keepAwake(); if (demo && demoR) demoR.roll(); }, onEnd: raceSave,
     setGear: (k, g) => { if (!demo) D.setProf(k, g); else if (demoR) demoR.gear(k, g); },
     sensor: () => { if (SN && !demo) SN.open(); }, lost: () => !demo && (sen.far || []).length, find: () => SN && SN.find && SN.find(),
-    lock: demo ? null : { may: D.look.may, has: D.look.has, check: D.look.check }, setLook: demo ? (k, v) => demoR && demoR.look(k, v) : D.look.set,
+    lock: demo ? null : { may: D.look.may, has: D.look.has, check: D.look.check }, setLook: demo ? (k, v) => demoR && demoR.look(k, v) : D.look.set, doneLook: demo ? null : D.look.done,
     badges: demo ? null : D.look.badges, fresh: demo ? null : D.look.fresh, seen: demo ? null : D.look.seen
   });
   race.show();
@@ -450,7 +451,7 @@ async function raceShow(on, dress) {
   if (!on) { if (race) race.hide(); lastN = -1; layout(); draw(); return; }
   if (!race) {
     $('race').innerHTML = '<p class="wait">경기장 여는 중…</p>';
-    try { await (raceLoad = raceLoad || D.look.load().then(() => Promise.all([D.loadJs('live/race.js?v=9'), D.loadJs('voice/voice.js?v=1').catch(() => {})]))); }
+    try { await (raceLoad = raceLoad || D.look.load().then(() => Promise.all([D.loadJs('live/race.js?v=10'), D.loadJs('voice/voice.js?v=1').catch(() => {})]))); }
     catch (e) { raceLoad = null; $('race').innerHTML = ''; raceShow(false); D.toast('경기 화면을 받지 못했어요. 인터넷을 확인하고 다시 눌러 주세요', 'bad'); return; }
     $('race').innerHTML = ''; if (!demo) raceRecs(); raceMake();
   } else race.show();
@@ -505,7 +506,7 @@ function runDemo() {
 // ---------- 화면 켜 두기, 전체 화면 ----------
 let wake = null;
 async function keepAwake() { if (!('wakeLock' in navigator) || wake) return; try { wake = await navigator.wakeLock.request('screen'); wake.addEventListener('release', () => { wake = null; }); } catch (e) {} }
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') keepAwake(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible') return; keepAwake(); if (raceOn && !demo && race && race.mode() === 'idle' && Date.now() - raceLooks > 5000) { raceLooks = Date.now(); D.profFetch(true); } });   // 다른 데서 꾸미고 돌아오면 바로 나오게
 // 폰·패드(손가락 화면)는 가로로 돌리면 저절로 전체 화면, 세로로 돌리면 원래대로. 노트북은 전체 화면 버튼 (Esc로 나가요)
 const fsOk = document.fullscreenEnabled || document.webkitFullscreenEnabled;
 const isFs = () => !!(document.fullscreenElement || document.webkitFullscreenElement);

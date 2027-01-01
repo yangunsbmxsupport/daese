@@ -289,7 +289,7 @@
       const c = document.getElementById('codeBtn'), box = document.getElementById('riders').closest('.box');
       if (c && box.contains(c)) { c.click(); return; }
       box.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      box.classList.remove('ds-look'); void box.offsetWidth; box.classList.add('ds-look');
+      box.classList.remove('ds-here'); void box.offsetWidth; box.classList.add('ds-here');
     };
     el.addEventListener('click', go);
     el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
@@ -415,11 +415,12 @@
     if (profP) return profP;
     if (!force && Date.now() - profAt < 60e3) return Promise.resolve();
     profAt = Date.now();
+    const asked = Date.now();
     profP = call({ action: 'profiles' }).then(j => {
       if (!Array.isArray(j.profiles)) return;
       set(K_PROF_SRV, '1');
       profMerge(j.profiles);
-      if (j.looks) looksIn(j.looks);
+      if (j.looks) looksIn(j.looks, asked);
       // 이 폰에서 고치고 아직 기록장에 없는(또는 더 새) 정보는 올려요
       const srv = {}; j.profiles.forEach(x => { srv[x.rider] = Date.parse(x.at || '') || 0; });
       const m = profAll();
@@ -434,26 +435,34 @@
   const objOf = k => { try { const m = JSON.parse(get(k) || '{}'); return m && typeof m === 'object' && !Array.isArray(m) ? m : {}; } catch (e) { return {}; } };
   const putObj = (k, m) => set(k, Object.keys(m).length ? JSON.stringify(m) : '');
   const lookSay = () => { try { window.dispatchEvent(new CustomEvent('daese-looks')); } catch (e) {} };
-  function looksIn(m) {   // 기록장 것이 기준. 아직 못 보낸 모습만 이 폰 것을 지켜요
+  const lookAt = {};   // 이 폰에서 방금 꾸미거나 비밀번호를 정한 때. 그 전에 물어본 기록장 답이 늦게 와도 옛 모습으로 안 돌아가요
+  function looksIn(m, asked) {   // 기록장 것이 기준. 아직 못 보낸 모습만 이 폰 것을 지켜요
     const o = {}, w = objOf(K_LWAIT), keys = objOf(K_LKEY); let lost = false;
     Object.keys(m).forEach(r => { if (RIDER_RE.test(r) && m[r]) o[r] = { v: String(m[r].v || ''), pin: m[r].pin ? 1 : 0 }; });
+    const now = objOf(K_LOOKS); Object.keys(lookAt).forEach(r => { if (lookAt[r] >= asked && now[r]) o[r] = now[r]; });
     Object.keys(keys).forEach(r => { if (!o[r] || !o[r].pin) { delete keys[r]; lost = true; } });   // 관리자가 비밀번호를 지웠어요. 새로 정해야 해요
     if (lost) putObj(K_LKEY, keys);
     Object.keys(w).forEach(r => { o[r] = Object.assign({ pin: 0 }, o[r], { v: w[r] }); });
     putObj(K_LOOKS, o); lookSay(); lookFlush();
   }
-  let lookT = 0, lookBusy = false;
-  async function lookFlush() {
-    clearTimeout(lookT); if (lookBusy || !API || !get(K_CODE)) return; lookBusy = true;
+  let lookT = 0, lookBusy = false, lookTell = false; const lookNew = new Set();   // 이번에 꾸민 아이들
+  function lookDone() { lookTell = false; if (lookNew.size) toast(`${[...lookNew].join(', ')} 꾸미기를 저장했어요`, 'ok'); lookNew.clear(); }
+  /** 못 보낸 모습을 기록장에. say: 다 꾸민 뒤라서 저장됐다고 알려 줘요 */
+  async function lookFlush(say) {
+    if (say === true) lookTell = true;
+    clearTimeout(lookT); if (lookBusy || !API || !get(K_CODE)) return; lookBusy = true; let again = false;
     try {
       for (const r of Object.keys(objOf(K_LWAIT))) {
         const v = objOf(K_LWAIT)[r], key = objOf(K_LKEY)[r]; let drop = !key;
-        if (key) try { await call({ action: 'look', rider: r, key, look: v }, true); drop = true; }
-        catch (e) { if (e.kind === 'lookKey') { const m = objOf(K_LKEY); delete m[r]; putObj(K_LKEY, m); drop = true; toast(`${r} 꾸미기를 저장하지 못했어요. 비밀번호를 다시 넣어 주세요`, 'bad'); } else if (e.kind === 'look' || e.kind === 'rider') drop = true; else if (e.kind !== 'net') throw e; }
-        const w = objOf(K_LWAIT); if (drop && w[r] === v) { delete w[r]; putObj(K_LWAIT, w); }
+        if (key) try { await call({ action: 'look', rider: r, key, look: v }, true); drop = true; lookAt[r] = Date.now(); }
+        catch (e) { if (e.kind === 'lookKey') { const m = objOf(K_LKEY); delete m[r]; putObj(K_LKEY, m); drop = true; lookNew.delete(r); toast(`${r} 꾸미기를 저장하지 못했어요. 비밀번호를 다시 넣어 주세요`, 'bad'); } else if (e.kind === 'look' || e.kind === 'rider') { drop = true; lookNew.delete(r); toast(`${r} 꾸미기를 저장하지 못했어요. 관리자에게 말해 주세요`, 'bad'); } else if (e.kind !== 'net') throw e; }
+        const w = objOf(K_LWAIT); if (drop && w[r] === v) { delete w[r]; putObj(K_LWAIT, w); } else if (drop && w[r]) again = true;   // 보내는 사이에 또 바꿨어요
       }
     } catch (e) { toast(e.message, 'bad'); }
     lookBusy = false;
+    if (again) lookT = setTimeout(lookFlush, 300);
+    else if (lookTell && !get(K_LWAIT)) lookDone();
+    else if (say === true && navigator.onLine === false) toast('인터넷이 돌아오면 꾸미기를 저절로 저장해요');
   }
   window.addEventListener('online', () => { if (get(K_LWAIT)) lookFlush(); });
   document.addEventListener('visibilitychange', () => {   // 꾸미자마자 닫아도 기록장에 가게
@@ -469,28 +478,31 @@
     may: r => !!objOf(K_LKEY)[r],
     has: r => !!(objOf(K_LOOKS)[r] || {}).pin,
     check: (r, pin, first) => call({ action: 'look', rider: r, pin, set: first ? 1 : '' }, true).then(j => {
-      const m = objOf(K_LKEY); m[j.rider || r] = j.key; putObj(K_LKEY, m);
+      const m = objOf(K_LKEY); m[j.rider || r] = j.key; putObj(K_LKEY, m); lookAt[r] = Date.now();
       const o = objOf(K_LOOKS); o[r] = Object.assign({ v: '' }, o[r], { pin: 1 }); putObj(K_LOOKS, o);
     }, e => { if (e.kind === 'pinTaken' || e.kind === 'pinNew') { const o = objOf(K_LOOKS); o[r] = Object.assign({ v: '' }, o[r], { pin: e.kind === 'pinTaken' ? 1 : 0 }); putObj(K_LOOKS, o); } throw e; }),
     set(r, v) {
-      if (!RIDER_RE.test(r || '') || !look.may(r)) return;
+      if (!RIDER_RE.test(r || '')) return;
+      if (!look.may(r)) { toast(`${r} 꾸미기를 저장하지 못했어요. 비밀번호를 다시 넣어 주세요`, 'bad'); return; }   // 꾸미는 사이에 비밀번호가 지워졌어요
       const o = objOf(K_LOOKS); o[r] = Object.assign({ pin: 1 }, o[r], { v }); putObj(K_LOOKS, o);
-      const w = objOf(K_LWAIT); w[r] = v; putObj(K_LWAIT, w); lookSay();
+      const w = objOf(K_LWAIT); w[r] = v; putObj(K_LWAIT, w); lookAt[r] = Date.now(); lookNew.add(r); lookSay();
       clearTimeout(lookT); lookT = setTimeout(lookFlush, 1200);
     },
+    /** 꾸미기 창을 닫을 때: 남은 것을 바로 보내고, 기록장에 들어가면 알려 줘요 */
+    done: () => { if (get(K_LWAIT) || lookBusy) lookFlush(true); else lookDone(); },
     /** 보드에서 받은 배지 이름들 (어른은 배지가 없어요), 그 가운데 꾸미기 창에서 아직 안 본 것 */
     badges: r => isAdult(r) ? [] : badgeNames(r),
     fresh: r => isAdult(r) ? [] : badgeNames(r).filter(n => !lookSeen(r).includes(n)),
     seen: r => set(K_LSEEN + r, JSON.stringify(badgeNames(r))),
     /** 그리기 파일은 꾸미기 창이나 경기 화면을 열 때만 받아요 */
-    load: () => lookP || (lookP = loadJs('live/rider.js?v=2').catch(e => { lookP = null; throw e; })),
+    load: () => lookP || (lookP = loadJs('live/rider.js?v=3').catch(e => { lookP = null; throw e; })),
     /** 어느 화면에서나 꾸미기 창 열기 */
     async open(r) {
       if (!RIDER_RE.test(r || '')) return;
       try { await Promise.all([look.load(), look.may(r) ? 0 : profFetch(true)]); } catch (e) { toast(ERR.net, 'bad'); return; }
       const R = window.DaeseRider, host = document.createElement('div'); document.querySelectorAll('.ds-look').forEach(x => x.remove());
       host.className = 'ds-look'; style(); document.body.appendChild(host);
-      const end = () => { host.remove(); lookFlush(); };
+      const end = () => { host.remove(); look.done(); };
       const go = key => {
         if (!look.may(key)) { R.lock(host, { key, has: look.has(key), check: (pin, first) => look.check(key, pin, first), ok: () => go(key), close: end }); return; }
         const box = document.createElement('div'); box.className = 'ds-lookb'; host.replaceChildren(box);
@@ -1706,8 +1718,8 @@ input,textarea,select,[contenteditable]{-webkit-user-select:text;user-select:tex
 .ds-who.none b{color:#777;font-size:clamp(26px,7vw,36px)}
 [role=button].ds-who.none b{color:#f4f4f4;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:6px}
 .ds-box [hidden]{display:none!important}
-.ds-look{animation:dsLook 1.5s ease 2}
-@keyframes dsLook{50%{box-shadow:0 0 0 3px #40d9ff}}
+.ds-here{animation:dsHere 1.5s ease 2}
+@keyframes dsHere{50%{box-shadow:0 0 0 3px #40d9ff}}
 .ds-out-b{margin-top:8px;font:700 15px "Noto Sans KR",sans-serif;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid #f4f4f4;background:#f4f4f4;color:#000;cursor:pointer}
 .fold{margin-top:12px;border-top:1px solid #333}
 .fold:first-child{margin-top:-6px;margin-bottom:-6px;border-top:0}
