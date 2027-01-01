@@ -626,10 +626,11 @@
         g.fillStyle = rgb(mixC(GRASS[even], FOG, fog)); g.fillRect(0, Math.min(gyA, gyB) - .5, W, Math.abs(gyA - gyB) + 1.5);
         // 둔덕 옆면
         const yAt = (p, l) => p.y - bow(p.T, l) * p.sc, lip = (p, sd) => sd * (half + (p.T * sd < 0 ? LIP * Math.abs(p.T) : 0));
-        if (a.h - a.hill > .05 || b.h - b.hill > .05 || a.T || b.T) {   // 둑의 옆면과 속
+        {   // 둑의 옆면과 속. 평평한 곳도 흙길 가장자리로 이어서 중간에 틈이 안 보이게
           const al = lip(a, -1), ar = lip(a, 1), bl = lip(b, -1), br = lip(b, 1), poly = p => { g.beginPath(); p.forEach((q, i) => i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.closePath(); g.fill(); }; g.fillStyle = rgb(mixC([92, 66, 44], FOG, fog));
-          if (a.T || b.T) { for (const [la, lb, sd] of [[al, bl, -1], [ar, br, 1]]) poly([[a.X + (la + sd * .9) * a.sc, gyA], [a.X + la * a.sc, yAt(a, la)], [b.X + lb * b.sc, yAt(b, lb)], [b.X + (lb + sd * .9) * b.sc, Hor + (camH - b.hill) * b.sc]]); }
-          else poly([[a.X + (al - .9) * a.sc, gyA], [a.X + al * a.sc, a.y], [b.X + bl * b.sc, b.y], [b.X + br * b.sc, b.y], [a.X + ar * a.sc, a.y], [a.X + (ar + .9) * a.sc, gyA]]);
+          // 옆면은 늘 앞뒤 네 점을 다 이어요. 뒤쪽은 1점쯤 겹쳐서 잔디가 줄처럼 비치지 않게
+          for (const [la, lb, sd] of [[al, bl, -1], [ar, br, 1]]) poly([[a.X + (la + sd * .9) * a.sc, gyA + .5], [a.X + la * a.sc, yAt(a, la) + .5], [b.X + lb * b.sc, yAt(b, lb) - 1], [b.X + (lb + sd * .9) * b.sc, gyB - 1]]);
+          if (!a.T && !b.T) poly([[a.X + (al - .9) * a.sc, gyA], [a.X + al * a.sc, a.y], [b.X + bl * b.sc, b.y], [b.X + br * b.sc, b.y], [a.X + ar * a.sc, a.y], [a.X + (ar + .9) * a.sc, gyA]]);
         }
         const strip = (a0, a1, b0, b1, c) => { g.fillStyle = c; g.beginPath(); g.moveTo(a.X + a0 * a.sc, yAt(a, a0) + .8); g.lineTo(a.X + a1 * a.sc, yAt(a, a1) + .8); g.lineTo(b.X + b1 * b.sc, yAt(b, b1) - .8); g.lineTo(b.X + b0 * b.sc, yAt(b, b0) - .8); g.closePath(); g.fill(); }, quad = (l0, l1, c) => strip(l0, l1, l0, l1, c);
         const d = DIRT[even], dc = mixC([clamp(d[0] * sh, 0, 255), clamp(d[1] * sh, 0, 255), clamp(d[2] * sh, 0, 255)], FOG, fog);
