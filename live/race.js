@@ -175,13 +175,13 @@
 .rc{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;background:rgb(8,10,20);overflow:hidden;color:rgb(244,244,244);font:15px/1.4 "Noto Sans KR",system-ui,sans-serif}
 .rc *{box-sizing:border-box}.rc canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .rc button{font:700 16px "Noto Sans KR",sans-serif;cursor:pointer}
-.rcCells{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:center;pointer-events:none}
-.rcC{pointer-events:auto;flex:none;border:0;border-left:2px solid rgb(8,10,20);border-right:2px solid rgb(8,10,20);padding:6px 0 4px;background:rgb(22,24,33);color:rgb(255,255,255);display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;line-height:1;border-radius:10px 10px 0 0}
+.rcCells{scroll-padding-bottom:var(--sb,0px);position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:center;pointer-events:none}
+.rcC{pointer-events:auto;flex:none;border:0;border-left:2px solid rgb(8,10,20);border-right:2px solid rgb(8,10,20);padding:6px 0 calc(4px + var(--sb,0px));background:rgb(22,24,33);color:rgb(255,255,255);display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;line-height:1;border-radius:10px 10px 0 0}
 .rcC>div{display:flex;align-items:center;gap:calc(var(--a)*.06)}.rcC canvas{position:static;inset:auto;width:calc(var(--a)*.62);height:calc(var(--a)*.86);border-radius:calc(var(--a)*.14);background:rgb(74,80,98);flex:none}.rcC canvas[hidden]{display:none}.rcC small{font-size:.3em;font-weight:700;margin-left:.1em}.rcC b{white-space:nowrap;font-variant-numeric:tabular-nums}
 .rcLow .rcC{flex-direction:row;gap:10px}.rcLow .rcC small{font-size:.34em}
 .rcC b{font:800 var(--a)/1 "Barlow Condensed","Noto Sans KR",sans-serif;letter-spacing:.02em}.rcC b.lg{font-size:calc(var(--a)*.83)}
 .rcC span{font:700 var(--b)/1.15 "Barlow Condensed","Noto Sans KR",sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums}
-.rcC em{font:normal 800 var(--n)/1.1 "Barlow Condensed","Noto Sans KR",sans-serif;letter-spacing:.06em;color:rgb(120,200,255)}.rcC span i{font-style:normal;font-weight:800;font-size:1.25em;margin-right:.15em}.rcC.off{opacity:.45}.rcC.cut{opacity:1;outline:5px solid rgb(255,40,40);outline-offset:-5px;animation:rcCut 1s steps(2) infinite}@keyframes rcCut{50%{opacity:.5}}.rcC.up{animation:rcUp .5s ease-out 2}@keyframes rcUp{40%{filter:brightness(1.7)}}
+.rcC em{font:normal 800 var(--n)/1.1 "Barlow Condensed","Noto Sans KR",sans-serif;letter-spacing:.06em;color:rgb(120,200,255)}.rcC span i{font-style:normal;font-weight:800;font-size:1.25em;margin-right:.15em}.rcC.off b{color:rgb(150,156,172)}.rcC.off span{color:rgb(255,138,92)}.rcC.cut{outline:5px solid rgb(255,40,40);outline-offset:-5px;animation:rcCut 1s steps(1) infinite}@keyframes rcCut{50%{outline-color:rgba(255,40,40,.25)}}.rcC.up{animation:rcUp .5s ease-out 2}@keyframes rcUp{40%{filter:brightness(1.7)}}
 
 .rcGo{position:absolute;left:50%;transform:translateX(-50%);top:max(12px,7%);z-index:3;display:flex;flex-direction:column;align-items:center;gap:10px;width:min(92%,560px);text-align:center;pointer-events:none}
 .rcGo button{pointer-events:auto;min-height:64px;padding:0 54px;border-radius:18px;border:0;background:rgb(255,61,154);color:rgb(0,0,0);font:400 30px/1 "Black Han Sans","Noto Sans KR",sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.5)}
@@ -206,7 +206,7 @@
 .rcTr svg{width:100%;height:58px}.rcTr span{font:700 22px/1 "Barlow Condensed","Noto Sans KR",sans-serif}.rcTr small{font-weight:500;color:rgb(166,166,166)}
 .rcGf{display:grid;grid-template-columns:3em 1fr 1fr;gap:8px;align-items:center;margin-bottom:8px;font-weight:700}.rcGf input{width:100%;min-height:44px;border-radius:10px;border:1px solid rgb(80,80,80);background:rgb(38,38,44);color:rgb(244,244,244);font:700 18px "Noto Sans KR",sans-serif;text-align:center}
 .rc [hidden]{display:none!important}
-.rcBox{position:absolute;inset:0;container-type:inline-size;z-index:6;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:10px}
+.rcBox{position:absolute;inset:0;container-type:inline-size;z-index:6;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:10px 10px calc(10px + var(--sb,0px))}
 .rcBox>div{width:min(880px,100%);max-height:100%;overflow-y:auto;background:rgb(18,18,22);border-radius:18px;padding:16px}
 .rcBox h2{margin:0 0 10px;font:400 26px/1.1 "Black Han Sans","Noto Sans KR",sans-serif}
 .rcH{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 16px;margin:0 0 10px}.rcBox .rcH h2,.rcBox .rcK{margin:0}.rcBox .rcK{--k:22px;display:flex;flex-wrap:wrap;align-items:center;gap:4px .45em;font:800 var(--k)/1.1 "Barlow Condensed","Noto Sans KR",sans-serif;color:rgb(64,214,255)}.rcK i{font-style:normal;padding:.08em .5em;border-radius:8px;box-shadow:0 0 0 1px rgb(110,110,120)}.rcK span{font:700 max(12px,calc(var(--k)*.55)) "Noto Sans KR",sans-serif;color:rgb(166,166,166)}
@@ -268,7 +268,7 @@
     function sync() {
       all = riders(); let ch = false;
       const list = opt.solo ? [all.find(d => d.key === solo) || all.find(d => d.mine) || all[0]].filter(Boolean) : all.filter(d => isIn(d.key)).slice(0, MAX);
-      list.forEach(d => { let r = R.find(x => x.key === d.key); if (!r) { if (mode !== 'idle' || R.length >= MAX) return; r = mk(d.key); dress(r, d.look); R.push(r); r.kit = takeKit(r); dress(r, d.look); ch = true; } else if ((d.look || '') !== r.str) { dress(r, d.look); if (mode === 'idle') ch = true; } r.cad = d.live === false ? 0 : Math.max(0, +d.cad || 0); r.sp = d.live === false ? 0 : d.sp != null ? Math.max(0, +d.sp || 0) : r.cad / 60 * (+d.rev || PER_REV); r.h = +d.h > 80 && +d.h < 230 ? +d.h : 0; r.noGear = !!d.noGear; r.rec = +d.best || 0; r.live = d.live !== false; r.seen = t; });
+      list.forEach(d => { let r = R.find(x => x.key === d.key); if (!r) { if (mode !== 'idle' || R.length >= MAX) return; r = mk(d.key); dress(r, d.look); R.push(r); r.kit = takeKit(r); dress(r, d.look); ch = true; } else if ((d.look || '') !== r.str) { dress(r, d.look); if (mode === 'idle') ch = true; } r.cad = d.live === false ? 0 : Math.max(0, +d.cad || 0); r.sp = d.live === false ? 0 : d.sp != null ? Math.max(0, +d.sp || 0) : r.cad / 60 * (+d.rev || PER_REV); r.h = +d.h > 80 && +d.h < 230 ? +d.h : 0; r.noGear = !!d.noGear; r.rec = +d.best || 0; r.live = d.live !== false; r.none = !!d.none; r.seen = t; });
       for (let i = R.length - 1; i >= 0; i--) { const r = R[i]; if (!list.some(d => d.key === r.key)) { r.cad = 0; r.sp = 0; r.live = false; if (mode === 'idle') { R.splice(i, 1); ch = true; } } }
       if (ch) { R.sort((a, b) => ((saved[a.key] || {}).o ?? 99) - ((saved[b.key] || {}).o ?? 99)); build(); }
     }
@@ -304,6 +304,7 @@
       // 가로로 눕힌 폰은 칸이 낮아서, 속도·회전 수·이니셜을 한 줄에 크게 놓아요
       const low = !!opt.solo && HH < 420; el.classList.toggle('rcLow', low);
       if (low) { cells.style.setProperty('--a', Math.min(room * .48 / (wide(800, ['38']) + wide(700, ['km/h']) * .34 + .8), cellH * .62) + 'px'); cells.style.setProperty('--b', Math.min(room * .26 / (wide(700, ['188 rpm', '센서 끊김']) + .04), cellH * .38) + 'px'); cells.style.setProperty('--n', Math.min(room * .18 / (wide(800, ['WWW']) + .2), cellH * .38) + 'px'); }
+      cellH += parseFloat(getComputedStyle(cells).scrollPaddingBottom) || 0;   // 아이폰 맨 아래 홈 막대 자리만큼 칸을 늘려요 (글자는 그 위에)
       const u = hudU(), ty = u * 3.1, rows = opt.solo ? 1 : Math.max(6, R.length), f = clamp(((HH - cellH - ty - 8) / rows - 3) / 1.47, 10, u * 1.15); q('.rcT').style.cssText = `--l:${u * .5}px;--y:${ty}px;--f:${f}px`; listF = f;
       cells.style.height = cellH + 'px'; R.forEach(r => { if (r.el) r.el.style.width = cw + 'px'; });
       q('.rcEnd').style.bottom = cellH + 10 + 'px'; if (fresh && shown) paint();
@@ -317,6 +318,7 @@
     function fit(r) {
       if (!opt.solo || mode !== 'idle' || !r) return;
       const shut = () => { box.hidden = true; box.innerHTML = ''; };
+      const shutSay = () => { shut(); if (opt.doneLook) opt.doneLook(); };   // 저장됐는지 알려 줘요
       if (!may(r.key)) { shut(); D.lock(el, { key: r.key, has: opt.lock.has(r.key), check: (pin, set) => opt.lock.check(r.key, pin, set), ok: () => fit(r) }); return; }
       box.hidden = false; box.onclick = null;
       const mine = key => { if (solo === key) return; solo = key; try { localStorage.setItem('daese_race_solo', solo); } catch (er) {} sync(); };
@@ -326,7 +328,7 @@
         look: key => { const x = R.find(y => y.key === key); return x ? x.look : D.parse((all.find(d => d.key === key) || {}).look) || D.base(0); },
         size: key => { const x = R.find(y => y.key === key); return x ? tall(x) : 1; },
         set: (key, str) => { if (opt.setLook) opt.setLook(key, str); sync(); }, pick: mine,
-        badges: opt.badges, fresh: opt.fresh, seen: opt.seen, close: shut
+        badges: opt.badges, fresh: opt.fresh, seen: opt.seen, close: shutSay
       });
     }
 
@@ -712,7 +714,7 @@
         const id = Math.abs(o.prop * 2 + (sd > 0 ? 1 : 0)), kind = id % 5, a = at(o.s, sd * (half + 1.5 + (id * 7 % 5) * .25)); const al = fogA(a.z); if (al < .05 || a.X < -a.sc * 4 || a.X > W + a.sc * 4) continue; g.globalAlpha = al;
         if (kind === 0) {   // 조명탑
           const h = 7.5; g.fillStyle = 'rgb(96,100,116)'; g.fillRect(a.X - a.sc * .07, a.Y - h * a.sc, a.sc * .14, h * a.sc);
-          const ly = a.Y - h * a.sc; g.fillStyle = 'rgba(255,250,220,.16)'; g.beginPath(); g.arc(a.X, ly, a.sc * 1.5, 0, 7); g.fill(); g.fillStyle = 'rgb(255,252,232)'; rr(g, a.X - a.sc * .6, ly - a.sc * .28, a.sc * 1.2, a.sc * .5, a.sc * .08); g.fill();
+          const ly = a.Y - h * a.sc; { const gl = g.createRadialGradient(a.X, ly, 0, a.X, ly, a.sc * 1.6); gl.addColorStop(0, 'rgba(255,250,220,.42)'); gl.addColorStop(1, 'rgba(255,250,220,0)'); g.fillStyle = gl; } g.beginPath(); g.arc(a.X, ly, a.sc * 1.6, 0, 7); g.fill(); g.fillStyle = 'rgb(255,252,232)'; rr(g, a.X - a.sc * .6, ly - a.sc * .28, a.sc * 1.2, a.sc * .5, a.sc * .08); g.fill();
         } else if (kind === 2 || kind === 3) {   // 관중
           for (let j = 0; j < 4; j++) { const x = a.X + sd * (j * .62 + .2) * a.sc, hop = mode === 'race' ? Math.abs(Math.sin(t * 7 + j * 1.9 + id)) * .14 : 0, y = a.Y - hop * a.sc, c = CROWD[(id * 3 + j * 5) % 4]; g.fillStyle = rgb(mixC(c, [30, 30, 60], .45)); rr(g, x - a.sc * .2, y - a.sc * 1.05, a.sc * .4, a.sc * 1.05, a.sc * .14); g.fill(); g.fillStyle = rgb(mixC(SKIN, [30, 30, 60], .25)); g.beginPath(); g.arc(x, y - a.sc * 1.2, a.sc * .16, 0, 7); g.fill(); }
         } else {   // 깃발
@@ -735,6 +737,14 @@
       g.globalAlpha = 1;
     }
     const racing = () => mode === 'race' || mode === 'done';
+    /** 흐려지며 사라지는 선수: 따로 한 장에 다 그린 다음에 그 한 장을 흐리게 해요. 그냥 흐리게 그리면 팔다리가 겹친 자리가 비쳐 보여요 */
+    const GH = document.createElement('canvas');
+    function ghost(body, sc, a) {
+      const k = Math.min(sc * dpr, 400), w = Math.ceil(k * 2.4), h = Math.ceil(k * 3), c = GH.getContext('2d'); if (!c) return;
+      if (GH.width < w || GH.height < h) { GH.width = Math.max(GH.width, w); GH.height = Math.max(GH.height, h); }
+      c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, GH.width, GH.height); c.setTransform(k, 0, 0, k, k * 1.2, k * 2.5); c.globalAlpha = 1; drawRider(c, body);
+      g.globalAlpha = a; g.drawImage(GH, 0, 0, w, h, -1.2, -2.5, w / k, h / k);
+    }
     function rider(r, vs, at, lat) {
       // 선수는 길보다 조금 덜 작아져요: 앞서가도 뒷줄에서 알아보게
       const p = at(vs + .5 * r.pu, lat), sc = P * Math.pow(p.sc / P, .75); r.X = p.X; r.Yb = p.Y; r.Yh = p.Y - r.up * p.sc - sc * 1.72 * Math.max(.85, tall(r));
@@ -755,8 +765,8 @@
       if (fast) for (let i = 0; i < 5; i++) { const u = (t * 3.4 + i / 5) % 1, y = p.Y - up * sc; g.fillStyle = u < .4 ? `rgba(255,226,90,${.85 * (1 - u)})` : `rgba(255,82,13,${.8 * (1 - u)})`; g.beginPath(); g.arc(p.X + Math.sin(i * 2.4 + t * 9) * sc * .1, y - sc * (.02 + u * .34), sc * .11 * (1 - u * .7), 0, 7); g.fill(); }
       if (r.look.fx && racing() && r.v > 3) D.trail(g, { fx: r.look.fx, t: t + r.ph * .02, x: p.X, y: p.Y - up * sc, sc, k: clamp(r.v / 10, .35, 1) });
       g.save(); g.translate(p.X, p.Y - up * sc); g.scale(sc, sc); g.rotate(tl + whip); if (r.landed && t - r.landed < .22) g.scale(1.04, .94);
-      g.globalAlpha = r.fade * (r.live ? 1 : .55);
-      drawRider(g, { look: r.look, ph: r.ph, cad: r.fin ? 0 : r.cad, roll: r.roll, air: r.jump && up > .12, h: tall(r), man: r.mn, sq: r.sq, push: r.pu });
+      const body = { look: r.look, ph: r.ph, cad: r.fin ? 0 : r.cad, roll: r.roll, air: r.jump && up > .12, h: tall(r), man: r.mn, sq: r.sq, push: r.pu };
+      if (r.fade > .99) { g.globalAlpha = 1; drawRider(g, body); } else ghost(body, sc, r.fade);
       g.restore(); g.globalAlpha = 1;
     }
     let mapA = 1; const hides = (x0, x1, y1) => R.some(r => !r.away && r.X > x0 - P * .3 && r.X < x1 + P * .3 && r.Yh < y1);   // 높이 뛴 선수가 지도 뒤에 숨지 않게
@@ -783,7 +793,7 @@
         // 큰 글자: 추정 속도 (회전 수 × 기어비 × 바퀴). 1등이 들어오면 아직 달리는 아이는 남은 거리, 들어온 뒤에는 기록
         const kmh = (go && !r.fin ? r.pv : r.sp) * 3.6; r.kmh = Math.abs(kmh - (r.kmh || 0)) < 4 ? mix(r.kmh || 0, kmh, .5) : kmh;
         const big = r.fin ? r.fin.toFixed(1) + '<small>초</small>' : mode === 'race' && firstAt ? Math.max(0, Math.ceil(C.goal - r.s)) + '<small>m</small>' : Math.round(r.kmh) + '<small>km/h</small>'; if (b.dataset.k !== big) { b.dataset.k = big; b.innerHTML = big; b.classList.toggle('lg', R.length > 3 && (r.fin >= 99.95 || (!r.fin && /^\d{3}/.test(big)))); }   // 세 자리면 칸 끝에 잘려서 조금 줄여요
-        const tx = go ? (opt.solo ? (r.fin ? '도착' : !r.live ? '센서 끊김' : `${rpm} rpm`) : r.fin ? `<i>${r.rank}위</i>` : !r.live ? '센서 끊김' : `<i>${r.rank}위</i> ${rpm}`) : !r.live ? '신호 없음' : `${rpm} rpm`;
+        const tx = go ? (opt.solo ? (r.fin ? '도착' : !r.live ? (r.none ? '센서 없음' : '센서 끊김') : `${rpm} rpm`) : r.fin ? `<i>${r.rank}위</i>` : !r.live ? '센서 끊김' : `<i>${r.rank}위</i> ${rpm}`) : !r.live ? '신호 없음' : `${rpm} rpm`;
         if (s.dataset.k !== tx) { s.dataset.k = tx; s.innerHTML = tx; } r.el.classList.toggle('off', !r.live && !r.fin); r.el.classList.toggle('cut', mode === 'race' && !r.live && !r.fin); r.el.classList.toggle('up', mode === 'race' && t - (r.sayAt || -9) < 1.3); b.previousSibling.hidden = !!r.fin;
       }
       if (mode === 'idle') {
@@ -791,8 +801,8 @@
         if (GE.dataset.k !== tx) { GE.dataset.k = tx; GE.innerHTML = `<span>기어 안 넣음: ${esc(tx)} (44/16으로 계산)</span>${opt.setGear ? '<button type="button">기어 넣기</button>' : ''}`; const b = GE.querySelector('button'); if (b) b.onclick = gearBox; }
         GE.hidden = !ng.length;
         // 잠든 센서: 누구 것인지 알려 주고, 크롬이 잊은 센서가 있으면 다시 찾기 단추도 보여요
-        const nap = R.filter(r => !r.live).map(r => r.key).join(', '), fd = !!(opt.lost && opt.find && opt.lost()), nk = nap + fd;
-        if (NP.dataset.k !== nk) { NP.dataset.k = nk; NP.innerHTML = `<span>${nap ? `센서 기다리는 중: ${esc(nap)}. 페달을 돌리면 다시 붙어요` : '안 붙은 센서가 있어요'}</span>${fd ? '<button type="button">센서 다시 찾기</button>' : ''}`; const b = NP.querySelector('button'); if (b) b.onclick = () => opt.find(); }
+        const nap = R.filter(r => !r.live).map(r => r.key).join(', '), fd = !!(opt.lost && opt.find && opt.lost()), nk = nap + fd + R.some(r => !r.live && !r.none);
+        if (NP.dataset.k !== nk) { NP.dataset.k = nk; NP.innerHTML = `<span>${nap ? R.every(r => r.live || r.none) ? `아직 센서가 없어요: ${esc(nap)}` : `센서 기다리는 중: ${esc(nap)}. 페달을 돌리면 다시 붙어요` : '안 붙은 센서가 있어요'}</span>${fd ? '<button type="button">센서 다시 찾기</button>' : ''}`; const b = NP.querySelector('button'); if (b) b.onclick = () => opt.find(); }
         NP.hidden = !nap && !fd;
       }
       if (whoDraw) whoDraw(true);
