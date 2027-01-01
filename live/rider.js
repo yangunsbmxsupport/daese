@@ -155,7 +155,7 @@
 
   // ---------- 캐릭터 꾸미기 ----------
   const CSS = `
-.rdE.rdE{width:min(820px,100%);max-height:100%;overflow:hidden;display:flex;flex-direction:column;gap:10px;background:rgb(18,18,22);color:rgb(244,244,244);border-radius:18px;padding:14px;font:15px/1.35 "Noto Sans KR",system-ui,sans-serif;text-align:left}
+.rdE.rdE{color-scheme:dark;width:min(820px,100%);max-height:100%;overflow:hidden;display:flex;flex-direction:column;gap:10px;background:rgb(18,18,22);color:rgb(244,244,244);border-radius:18px;padding:14px;font:15px/1.35 "Noto Sans KR",system-ui,sans-serif;text-align:left}
 .rdE *{box-sizing:border-box}.rdE button{font:700 15px/1.1 "Noto Sans KR",sans-serif;cursor:pointer;color:rgb(244,244,244);background:rgb(40,40,46);border:1px solid rgb(80,80,80);border-radius:12px;min-height:44px;padding:0 12px;margin:0;width:auto}
 .rdE [hidden]{display:none!important}
 .rdH{flex:none;display:flex;align-items:center;gap:8px}.rdH h2{flex:1;margin:0;font:400 24px/1.1 "Black Han Sans","Noto Sans KR",sans-serif;color:inherit}

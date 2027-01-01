@@ -186,6 +186,7 @@
 .rcBox p{margin:0 0 10px;color:rgb(166,166,166);font-size:14px}
 @container (max-width:640px){.rcL{grid-auto-flow:row;grid-template-rows:none}.rcL div{font-size:19px;padding:3px 8px;grid-template-columns:2em 3.6em 1fr auto;gap:6px}.rcL div.w .t{font-size:25px}}
 @media (max-width:640px){.rcGo button{min-height:52px;font-size:24px;padding:0 40px}}
+@media (min-height:600px){@container (min-width:1000px){.rcBox>.rcRs{--f:min(3cqw,5.2vh);width:min(96%,calc(var(--f)*32));padding:calc(var(--f)*.6)}.rcRs h2{font-size:var(--f)}.rcRs .rcL{gap:calc(var(--f)*.18)}.rcRs .rcL div{font-size:var(--f);padding:calc(var(--f)*.12) calc(var(--f)*.4);gap:calc(var(--f)*.35);grid-template-columns:1.9em 3.4em 1fr auto}.rcRs .rcL div.w .t{font-size:calc(var(--f)*1.15)}.rcRs .rcL small{font-size:calc(var(--f)*.42)}.rcRs .rcF button{min-height:calc(var(--f)*1.5);font-size:calc(var(--f)*.62);padding:0 calc(var(--f)*.7)}}}
 @media (max-height:480px){.rcGo{top:6px;gap:6px}.rcGo button{min-height:46px;font-size:22px}.rcGo p{font-size:13px}.rcL div{font-size:18px;padding:2px 8px}.rcL div.w .t{font-size:22px}.rcBox>div{padding:10px}.rcBox h2{font-size:20px;margin-bottom:6px}.rcF{margin-top:8px}.rcF button{min-height:38px}}`;
 
   const KEY = 'daese_race_kits';
@@ -361,7 +362,7 @@
     function finish() {
       if (mode !== 'race') return; mode = 'done'; sig.crowd(0); POP.innerHTML = ''; TW.innerHTML = ''; q('.rcEnd').hidden = true; q('.rcGo').hidden = true;
       const o = order(), two = o.length > 6;
-      box.innerHTML = `<div><h2>경주 결과</h2><div class="rcL" style="--r:${two ? Math.ceil(o.length / 2) : o.length}">${o.map((r, i) => { return `<div class="${i === 0 && r.fin ? 'w' : ''}"><em>${r.fin || r.s > 1 ? i + 1 + '위' : '–'}</em><i style="${r.chip}">${esc(r.key)}</i><em class="t">${r.fin ? r.fin.toFixed(1) + '초' : Math.floor(r.s) + 'm'}</em><small>최고 ${Math.round(r.top)}rpm<br>점프 ${r.jumps}번</small></div>`; }).join('')}</div><div class="rcF"><button type="button"${!opt.solo && nextG() ? '' : ' class="go"'} data-a="again">다시 달리기</button>${!opt.solo && nextG() ? `<button type="button" class="go" data-a="next">다음은 ${nextG()}조 ${count(nextG())}명</button>` : ''}</div></div>`;
+      box.innerHTML = `<div class="rcRs"><h2>경주 결과</h2><div class="rcL" style="--r:${two ? Math.ceil(o.length / 2) : o.length}">${o.map((r, i) => { return `<div class="${i === 0 && r.fin ? 'w' : ''}"><em>${r.fin || r.s > 1 ? i + 1 + '위' : '–'}</em><i style="${r.chip}">${esc(r.key)}</i><em class="t">${r.fin ? r.fin.toFixed(1) + '초' : Math.floor(r.s) + 'm'}</em><small>최고 ${Math.round(r.top)}rpm<br>점프 ${r.jumps}번</small></div>`; }).join('')}</div><div class="rcF"><button type="button"${!opt.solo && nextG() ? '' : ' class="go"'} data-a="again">다시 달리기</button>${!opt.solo && nextG() ? `<button type="button" class="go" data-a="next">다음은 ${nextG()}조 ${count(nextG())}명</button>` : ''}</div></div>`;
       box.hidden = false; box.onclick = e => { if (e.target.closest('[data-a="again"]')) toIdle(); else if (e.target.closest('[data-a="next"]')) { G.cur = nextG(); keepG(); toIdle(); whoBox(); } };
       if (opt.onEnd) opt.onEnd(o.map((r, i) => ({ key: r.key, rank: i + 1, sec: r.fin || null, m: Math.min(C.goal, r.s), top: r.top, jumps: r.jumps })));
     }
@@ -421,8 +422,9 @@
       order().forEach((r, i) => { r.rank = i + 1; });
       if (mode === 'race') {
         // 신나는 순간: 앞지르기와, 이번 경주에서 자기 최고 속도를 넘을 때. 1등이 아니어도 누구나 나와요
+        for (const r of R) r.rw = r.rs;
         for (const r of R) {
-          if (r.rs == null || raceT < 3) { r.rs = r.rank; r.rt = t; } else if (r.rank === r.rs) r.rt = t; else if (t - r.rt > .5) { if (r.rank < r.rs && !r.fin && r.v > 2) { r.say = '추월!'; r.sayAt = t; } r.rs = r.rank; r.rt = t; }
+          if (r.rs == null || raceT < 3) { r.rs = r.rank; r.rt = t; } else if (r.rank === r.rs) r.rt = t; else if (t - r.rt > .5) { if (r.rank < r.rs && !r.fin && r.v > 2 && R.some(x => x.live && x.rank > r.rank && x.rw < r.rs)) { r.say = '추월!'; r.sayAt = t; } r.rs = r.rank; r.rt = t; }
           if (raceT > 7 && !r.fin && r.v > (r.vb || 0) + .15 && t - (r.vbT || -9) > 6) { if (t - (r.sayAt || -9) > 1.5) { r.say = '최고 속도!'; r.sayAt = t; } r.vbT = t; }
           r.vb = Math.max(r.vb || 0, r.v);
         }
