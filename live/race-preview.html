@@ -247,9 +247,9 @@ const s=ctx.createBufferSource();s.buffer=buf;s.connect(dest);s.start(ctx.curren
 .rcLt{display:flex;gap:12px}.rcLt i{width:34px;height:34px;border-radius:50%;background:rgb(40,40,48);border:3px solid rgb(0,0,0)}
 .rcLt i.r{background:rgb(255,40,40);box-shadow:0 0 18px rgb(255,40,40)}.rcLt i.y{background:rgb(255,200,20);box-shadow:0 0 18px rgb(255,200,20)}.rcLt i.g{background:rgb(0,224,110);box-shadow:0 0 22px rgb(0,224,110)}
 .rcEnd{position:absolute;right:10px;bottom:0;z-index:3;min-height:40px;padding:0 14px;border-radius:12px;border:1px solid rgb(90,90,90);background:rgba(0,0,0,.6);color:rgb(244,244,244)}
-.rcPick{pointer-events:auto;min-height:44px;padding:0 18px;border-radius:12px;border:1px solid rgb(110,110,120);background:rgba(0,0,0,.66);color:rgb(244,244,244)}
+.rcGo .rcPick{pointer-events:auto;min-height:44px;padding:0 18px;border-radius:12px;border:1px solid rgb(110,110,120);background:rgba(0,0,0,.66);color:rgb(244,244,244);font:700 17px/1 "Noto Sans KR",sans-serif;box-shadow:none}
 .rcGear{pointer-events:auto;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;padding:6px 8px 6px 14px;border-radius:14px;background:rgba(0,0,0,.72);font-weight:700}
-.rcGear button{min-height:38px;padding:0 14px;border-radius:10px;border:0;background:rgb(64,217,255);color:rgb(0,0,0)}
+.rcGo .rcGear button{min-height:38px;padding:0 14px;border-radius:10px;border:0;background:rgb(64,217,255);color:rgb(0,0,0);font:700 15px/1 "Noto Sans KR",sans-serif;box-shadow:none}
 .rcT{position:absolute;z-index:2;left:var(--l);top:var(--y);display:flex;flex-direction:column;gap:3px;pointer-events:none;font:800 var(--f)/1.15 "Barlow Condensed","Noto Sans KR",sans-serif;font-variant-numeric:tabular-nums}
 .rcT div{display:flex;align-items:center;gap:.35em;background:rgba(0,0,0,.74);border-radius:.3em;padding:.08em .45em .08em .1em;animation:rcIn .45s cubic-bezier(.2,1.3,.4,1) both}
 .rcT b{min-width:1.35em;text-align:center}.rcT i{font-style:normal;border-radius:.25em;padding:0 .35em;min-width:2.5em;text-align:center}.rcT div:first-child em{color:rgb(255,61,154)}.rcT em{font-style:normal}
@@ -268,7 +268,7 @@ const s=ctx.createBufferSource();s.buffer=buf;s.connect(dest);s.start(ctx.curren
 .rcBox h2{margin:0 0 10px;font:400 26px/1.1 "Black Han Sans","Noto Sans KR",sans-serif}
 .rcL{display:grid;gap:6px;grid-auto-flow:column;grid-template-rows:repeat(var(--r),auto);grid-auto-columns:minmax(0,1fr)}
 .rcL div{display:grid;grid-template-columns:2.2em 4.6em 1fr auto;align-items:center;gap:8px;padding:5px 10px;border-radius:12px;background:rgb(34,34,40);font:800 24px/1.1 "Barlow Condensed","Noto Sans KR",sans-serif;font-variant-numeric:tabular-nums}
-.rcL div em{font-style:normal}.rcL div.w .t{color:rgb(255,61,154);font-size:32px}.rcL i{font-style:normal;text-align:center;border-radius:8px;padding:2px 0}
+.rcL div em{font-style:normal}.rcL div.w .t{color:rgb(255,61,154);font-size:32px}.rcL i{font-style:normal;text-align:center;border-radius:8px;padding:2px 0;box-shadow:0 0 0 1px rgb(110,110,120)}
 .rcL small{font:700 13px "Noto Sans KR",sans-serif;color:rgb(166,166,166);white-space:nowrap}
 .rcF{display:flex;gap:8px;justify-content:flex-end;margin-top:12px;flex-wrap:wrap}.rcF button{min-height:46px;padding:0 18px;border-radius:12px;border:1px solid rgb(80,80,80);background:rgb(40,40,46);color:rgb(244,244,244)}
 .rcF .go{background:rgb(255,61,154);border-color:rgb(255,61,154);color:rgb(0,0,0)}
@@ -313,13 +313,15 @@ const s=ctx.createBufferSource();s.buffer=buf;s.connect(dest);s.start(ctx.curren
       const b = el.getBoundingClientRect(); W = Math.max(1, b.width); HH = Math.max(1, b.height);
       dpr = Math.min(2, window.devicePixelRatio || 1) * quality; cv.width = Math.round(W * dpr); cv.height = Math.round(HH * dpr);
       const n = Math.max(1, R.length); cellW = Math.min(W / n, HH * (opt.solo ? .2 : .27), 240); cellH = clamp(Math.min(HH * .17, cellW * .95), 46, 150);
-      const a = Math.min(cellW * .46, cellH * .56);
-      cells.style.setProperty('--a', a + 'px'); cells.style.setProperty('--b', Math.min(cellW * .25, cellH * .28) + 'px');
+      // 글자는 칸 안에 꼭 들어가게: 글꼴이 늦게 오거나 못 와도 안 잘리도록 그때그때 재요
+      const room = (opt.solo ? Math.min(W, 260) : cellW) - 10, wide = (w, tx) => { g.font = `${w} 100px "Barlow Condensed","Noto Sans KR",sans-serif`; return Math.max(1, ...tx.map(x => g.measureText(x).width)) / 100; };
+      cells.style.setProperty('--a', Math.min(room / (wide(800, R.map(r => r.key)) + .06), cellH * .56) + 'px'); cells.style.setProperty('--b', Math.min(room / wide(700, ['10위 48.8초', '10위 · 188']), cellH * .28) + 'px');
       const u = hudU(), ty = u * 3.1, rows = opt.solo ? 1 : Math.max(6, R.length); q('.rcT').style.cssText = `--l:${u * .5}px;--y:${ty}px;--f:${clamp((HH - cellH - ty - 8) / rows / 1.15 / 1.16 - 3, 10, u * .95)}px`;
       cells.style.height = cellH + 'px'; R.forEach(r => { if (r.el) r.el.style.width = (opt.solo ? Math.min(W, 260) : cellW) + 'px'; });
       q('.rcEnd').style.bottom = cellH + 10 + 'px';
     }
     const ro = window.ResizeObserver ? new ResizeObserver(size) : null; if (ro) ro.observe(el); else window.addEventListener('resize', size);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(size);
 
     // ---------- 옷 색·자리 바꾸기 ----------
     function pickKit(r) {
@@ -546,7 +548,7 @@ const s=ctx.createBufferSource();s.buffer=buf;s.connect(dest);s.start(ctx.curren
       if (o.board) {
         const a = at(o.s, half + 1.3); g.globalAlpha = fogA(a.z); if (g.globalAlpha < .05) { g.globalAlpha = 1; return; }
         const w = a.sc * 1.9, h = a.sc * .95; g.fillStyle = 'rgb(60,60,70)'; g.fillRect(a.X - a.sc * .05, a.Y - a.sc * 2, a.sc * .1, a.sc * 2); g.fillStyle = 'rgb(12,12,18)'; rr(g, a.X - w / 2, a.Y - a.sc * 2.6, w, h, h * .15); g.fill();
-        g.fillStyle = 'rgb(255,255,255)'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `800 ${h * .8}px "Barlow Condensed",sans-serif`; g.fillText(o.board + 'm', a.X, a.Y - a.sc * 2.6 + h * .54); g.globalAlpha = 1; return;
+        g.fillStyle = 'rgb(255,255,255)'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `800 ${h * .8}px "Barlow Condensed",sans-serif`; g.fillText(o.board + 'm', a.X, a.Y - a.sc * 2.6 + h * .54, w * .9); g.globalAlpha = 1; return;
       }
       // 길옆: 깃발, 조명탑, 관중
       for (const sd of [-1, 1]) {
