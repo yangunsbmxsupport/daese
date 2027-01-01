@@ -178,6 +178,7 @@
 .rcCells{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:center;pointer-events:none}
 .rcC{pointer-events:auto;flex:none;border:0;border-left:2px solid rgb(8,10,20);border-right:2px solid rgb(8,10,20);padding:6px 0 4px;background:rgb(22,24,33);color:rgb(255,255,255);display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;line-height:1;border-radius:10px 10px 0 0}
 .rcC>div{display:flex;align-items:center;gap:calc(var(--a)*.06)}.rcC canvas{position:static;inset:auto;width:calc(var(--a)*.62);height:calc(var(--a)*.86);border-radius:calc(var(--a)*.14);background:rgb(74,80,98);flex:none}.rcC canvas[hidden]{display:none}.rcC small{font-size:.3em;font-weight:700;margin-left:.1em}.rcC b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.rcLow .rcC{flex-direction:row;gap:10px}.rcLow .rcC small{font-size:.34em}
 .rcC b{font:800 var(--a)/1 "Barlow Condensed","Noto Sans KR",sans-serif;letter-spacing:.02em}
 .rcC span{font:700 var(--b)/1.15 "Barlow Condensed","Noto Sans KR",sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums}
 .rcC em{font:normal 800 var(--n)/1.1 "Barlow Condensed","Noto Sans KR",sans-serif;letter-spacing:.06em;color:rgb(120,200,255)}.rcC span i{font-style:normal;font-weight:800;font-size:1.25em;margin-right:.15em}.rcC.off{opacity:.45}.rcC.cut{opacity:1;outline:5px solid rgb(255,40,40);outline-offset:-5px;animation:rcCut 1s steps(2) infinite}@keyframes rcCut{50%{opacity:.5}}.rcC.up{animation:rcUp .5s ease-out 2}@keyframes rcUp{40%{filter:brightness(1.7)}}
@@ -196,7 +197,7 @@
 .rcT div{display:flex;align-items:center;gap:.35em;background:rgba(0,0,0,.74);border-radius:.3em;padding:.08em .45em .08em .1em;animation:rcIn .45s cubic-bezier(.2,1.3,.4,1) both}
 .rcT b{min-width:1.35em;text-align:center}.rcT i{font-style:normal;border-radius:.25em;padding:0 .35em;min-width:2.5em;text-align:center}.rcT div:first-child em{color:rgb(255,61,154)}.rcT em{font-style:normal}
 @keyframes rcIn{from{transform:translateX(-120%)}to{transform:none}}
-.rcPop{position:absolute;z-index:4;left:50%;top:15%;transform:translateX(-50%);pointer-events:none;display:flex;align-items:stretch;border-radius:14px;overflow:hidden;box-shadow:0 8px 30px rgba(0,0,0,.6);font:800 clamp(30px,min(7vw,12vh),150px)/1.15 "Barlow Condensed","Noto Sans KR",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap;will-change:transform,opacity;animation:rcPop .4s cubic-bezier(.2,1.5,.4,1) both}
+.rcPop{position:absolute;z-index:4;left:50%;top:15%;transform:translateX(-50%);pointer-events:none;display:flex;align-items:stretch;border-radius:14px;overflow:hidden;box-shadow:0 8px 30px rgba(0,0,0,.6);font:800 clamp(30px,min(5.8vw,10vh),130px)/1.15 "Barlow Condensed","Noto Sans KR",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap;will-change:transform,opacity;animation:rcPop .4s cubic-bezier(.2,1.5,.4,1) both}
 .rcWow{top:10px;font-size:clamp(28px,min(4.4vw,7.5vh),92px);box-shadow:0 0 0 4px rgb(255,61,154),0 8px 30px rgba(0,0,0,.6)}.rcWow b{color:rgb(255,61,154)}.rcPop>*{padding:.08em .4em;font-style:normal}.rcPop b{background:rgb(20,20,26)}.rcPop em{background:rgba(0,0,0,.88)}
 @keyframes rcPop{from{transform:translateX(-50%) scale(.3);opacity:0}to{transform:translateX(-50%);opacity:1}}
 @media (prefers-reduced-motion:reduce){.rcT div,.rcPop{animation:none}}
@@ -212,13 +213,15 @@
 .rcL{display:grid;gap:6px;grid-auto-flow:column;grid-template-rows:repeat(var(--r),auto);grid-auto-columns:minmax(0,1fr)}
 .rcL div{display:grid;grid-template-columns:2.2em 4.6em 1fr auto;align-items:center;gap:8px;padding:5px 10px;border-radius:12px;background:rgb(34,34,40);font:800 24px/1.1 "Barlow Condensed","Noto Sans KR",sans-serif;font-variant-numeric:tabular-nums}
 .rcL div em{font-style:normal;white-space:nowrap}.rcL div.w .rcTm{color:rgb(255,61,154);font-size:32px}.rcL i{font-style:normal;text-align:center;border-radius:8px;padding:2px 0;box-shadow:0 0 0 1px rgb(110,110,120)}
-.rcL small{min-width:11.5em;font:700 13px "Noto Sans KR",sans-serif;color:rgb(166,166,166);white-space:nowrap}
+.rcL s{display:none;text-decoration:none}.rcL small{min-width:11.5em;font:700 13px "Noto Sans KR",sans-serif;color:rgb(166,166,166);white-space:nowrap}
 .rcSel{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}.rcSel button{min-height:60px;border-radius:14px;border:2px solid rgb(70,70,78);background:rgb(32,32,38);color:rgb(150,150,158);font:800 27px/1 "Barlow Condensed","Noto Sans KR",sans-serif}.rcSel button[aria-pressed="true"]{background:rgb(244,244,244);border-color:rgb(244,244,244);color:rgb(0,0,0)}.rcSel button small{display:block;margin-top:5px;font:700 12px/1 "Noto Sans KR",sans-serif;opacity:.72}.rcNum{grid-template-columns:repeat(auto-fill,minmax(76px,1fr))}.rcSel.rcNum button{min-height:72px;font-size:40px;color:rgb(244,244,244)}.rcSel button:disabled{opacity:.4}.rcF i{flex:1}.rcBox h2 em{font-style:normal;color:rgb(255,61,154)}.rcF button:disabled{opacity:.4}
 .rcF{display:flex;gap:8px;justify-content:flex-end;margin-top:12px;flex-wrap:wrap}.rcF button{min-height:46px;padding:0 18px;border-radius:12px;border:1px solid rgb(80,80,80);background:rgb(40,40,46);color:rgb(244,244,244)}
 .rcF .go{background:rgb(255,61,154);border-color:rgb(255,61,154);color:rgb(0,0,0)}.rcRs .rcF .go{background:rgb(255,255,255);border-color:rgb(255,255,255)}
 .rcBox p{margin:0 0 10px;color:rgb(166,166,166);font-size:14px}
 @container (max-width:640px){.rcWow{top:24%}.rcL{grid-auto-flow:row;grid-template-rows:none}.rcL div{font-size:19px;padding:3px 8px;grid-template-columns:2.15em 3.6em 1fr auto;gap:6px}.rcL div.w .rcTm{font-size:25px}}
-@media (max-width:640px){.rcGo button{min-height:52px;font-size:24px;padding:0 40px}}
+@container (min-width:641px) and (max-width:999px){.rcL.two div{grid-template-columns:2.15em 3.6em 1fr;row-gap:2px}.rcL.two small{grid-column:1/-1;min-width:0}.rcL.two s{display:inline}.rcL.two br{display:none}}
+@container (max-width:460px){.rcL div{grid-template-columns:2.15em 3.6em 1fr;padding:6px 8px}.rcL small{grid-column:1/-1;min-width:0}.rcL s{display:inline}.rcL br{display:none}}
+@media (max-width:640px){.rcGo button{min-height:52px;font-size:24px;padding:0 40px}.rcLt{gap:9px}.rcLt i{width:25px;height:25px}}
 @media (min-height:600px){@container (min-width:1000px){.rcBox>.rcRs{--f:min(3cqw,5.2vh);width:min(96%,calc(var(--f)*32));padding:calc(var(--f)*.6)}.rcRs h2{font-size:var(--f)}.rcBox .rcRs .rcK{--k:calc(var(--f)*.85)}.rcRs .rcL{gap:calc(var(--f)*.18)}.rcRs .rcL div{font-size:var(--f);padding:calc(var(--f)*.12) calc(var(--f)*.4);gap:calc(var(--f)*.35);grid-template-columns:2.15em 3.4em 1fr auto}.rcRs .rcL div.w .rcTm{font-size:calc(var(--f)*1.15)}.rcRs .rcL small{font-size:calc(var(--f)*.42)}.rcRs .rcF button{min-height:calc(var(--f)*1.5);font-size:calc(var(--f)*.62);padding:0 calc(var(--f)*.7)}}}
 @media (max-height:480px){.rcGo{top:6px;gap:6px}.rcGo button{min-height:46px;font-size:22px}.rcGo p{font-size:13px}.rcL div{font-size:18px;padding:2px 8px}.rcL div.w .rcTm{font-size:22px}.rcBox>div{padding:10px}.rcBox h2{font-size:20px;margin-bottom:6px}.rcH{margin-bottom:6px}.rcBox .rcK{--k:18px}.rcF{margin-top:8px}.rcF button{min-height:38px}}`;
 
@@ -297,6 +300,9 @@
       // 글자는 칸 안에 꼭 들어가게: 글꼴이 늦게 오거나 못 와도 안 잘리도록 그때그때 재요. 큰 글자는 속도, 작은 글자는 순위와 회전 수
       const cw = opt.solo ? Math.min(W, 260) : cellW, room = cw - 10, wide = (w, tx) => { g.font = `${w} 100px "Barlow Condensed","Noto Sans KR",sans-serif`; return Math.max(1, ...tx.map(x => g.measureText(x).width)) / 100; };
       cells.style.setProperty('--a', Math.min(room / (wide(800, ['38']) + wide(700, ['km/h']) * .3 + .8), cellH * .43) + 'px'); cells.style.setProperty('--b', Math.min(room / (wide(700, ['10위 · 188', '센서 끊김']) + .04), cellH * .25) + 'px'); cells.style.setProperty('--n', Math.min(room / (wide(800, ['WWWW']) + .3), cellH * .2) + 'px');
+      // 가로로 눕힌 폰은 칸이 낮아서, 속도·회전 수·이니셜을 한 줄에 크게 놓아요
+      const low = !!opt.solo && HH < 420; el.classList.toggle('rcLow', low);
+      if (low) { cells.style.setProperty('--a', Math.min(room * .48 / (wide(800, ['38']) + wide(700, ['km/h']) * .34 + .8), cellH * .62) + 'px'); cells.style.setProperty('--b', Math.min(room * .26 / (wide(700, ['188 rpm', '센서 끊김']) + .04), cellH * .38) + 'px'); cells.style.setProperty('--n', Math.min(room * .18 / (wide(800, ['WWW']) + .2), cellH * .38) + 'px'); }
       const u = hudU(), ty = u * 3.1, rows = opt.solo ? 1 : Math.max(6, R.length); q('.rcT').style.cssText = `--l:${u * .5}px;--y:${ty}px;--f:${clamp(((HH - cellH - ty - 8) / rows - 3) / 1.47, 10, u * 1.15)}px`;
       cells.style.height = cellH + 'px'; R.forEach(r => { if (r.el) r.el.style.width = cw + 'px'; });
       q('.rcEnd').style.bottom = cellH + 10 + 'px'; if (fresh && shown) paint();
@@ -415,7 +421,7 @@
     function finish() {
       if (mode !== 'race') return; mode = 'done'; const king = startKing(), none = !king && !opt.solo && R.length > 1 && !R.some(past); learn(); sig.crowd(0); POP.innerHTML = ''; TW.innerHTML = ''; q('.rcEnd').hidden = true; q('.rcGo').hidden = true;
       const o = order(), two = o.length > 6;
-      box.innerHTML = `<div class="rcRs"><div class="rcH"><h2>경기 결과 <small>${C.def.name}</small></h2>${king ? `<p class="rcK"><b>스타트왕</b><i style="${king.chip}">${esc(king.key)}</i><span>5초 안에 자기 최고 속도에 가장 가까이 갔어요</span></p>` : none ? '<p class="rcK"><span>스타트왕은 다음 경기부터 뽑아요</span></p>' : ''}</div><div class="rcL" style="--r:${two ? Math.ceil(o.length / 2) : o.length}">${o.map((r, i) => { return `<div class="${i === 0 && r.fin ? 'w' : ''}"><em>${r.fin || r.s > 1 ? i + 1 + '위' : '–'}</em><i style="${r.chip}">${esc(r.key)}</i><em class="rcTm">${r.fin ? r.fin.toFixed(1) + '초' : Math.floor(r.s) + 'm'}</em><small>${r.gapped ? '첫 점프 성공 · ' : '최고 '}${Math.round(r.top)}rpm<br>점프 ${r.jumps} · 매뉴얼 ${r.mans}</small></div>`; }).join('')}</div><div class="rcF">${opt.solo ? '' : '<button type="button" data-a="who">선수 바꾸기</button>'}<button type="button" class="go" data-a="again">다시 달리기</button></div></div>`;
+      box.innerHTML = `<div class="rcRs"><div class="rcH"><h2>경기 결과 <small>${C.def.name}</small></h2>${king ? `<p class="rcK"><b>스타트왕</b><i style="${king.chip}">${esc(king.key)}</i><span>5초 안에 자기 최고 속도에 가장 가까이 갔어요</span></p>` : none ? '<p class="rcK"><span>스타트왕은 다음 경기부터 뽑아요</span></p>' : ''}</div><div class="rcL${two ? ' two' : ''}" style="--r:${two ? Math.ceil(o.length / 2) : o.length}">${o.map((r, i) => { return `<div class="${i === 0 && r.fin ? 'w' : ''}"><em>${r.fin || r.s > 1 ? i + 1 + '위' : '–'}</em><i style="${r.chip}">${esc(r.key)}</i><em class="rcTm">${r.fin ? r.fin.toFixed(1) + '초' : Math.floor(r.s) + 'm'}</em><small>${r.gapped ? '첫 점프 성공 · ' : '최고 '}${Math.round(r.top)}rpm<s> · </s><br>점프 ${r.jumps} · 매뉴얼 ${r.mans}</small></div>`; }).join('')}</div><div class="rcF">${opt.solo ? '' : '<button type="button" data-a="who">선수 바꾸기</button>'}<button type="button" class="go" data-a="again">다시 달리기</button></div></div>`;
       box.hidden = false; box.onclick = e => { const b = e.target.closest('[data-a]'); if (!b) return; toIdle(); if (b.dataset.a === 'who') whoBox(); };
       G.ran = R.map(r => r.key); keepG();
       if (opt.onEnd) opt.onEnd(o.map((r, i) => ({ key: r.key, rank: i + 1, sec: r.fin || null, m: Math.min(C.goal, r.s), top: r.top, jumps: r.jumps, mans: r.mans, gap: r.gapped, start: r === king, track: C.def.id, hill: C.def.hill })));
@@ -431,6 +437,8 @@
         const r = came.shift(), n = TW.children.length + 1, st = r.chip, row = document.createElement('div');
         row.innerHTML = `<b>${n}</b><i style="${st}">${esc(r.key)}</i><em>${r.fin.toFixed(1)}초</em>`; TW.appendChild(row);
         POP.innerHTML = `<div class="rcPop"><b>${opt.solo ? '도착' : n + '위'}</b><i style="${st}">${esc(r.key)}</i><em>${r.fin.toFixed(1)}초</em></div>`; popAt = t; sig.bell(n > 1 ? 1 : 0);
+        // 세워 둔 아이패드처럼 좁으면 왼쪽 순위를 가리지 않게 오른쪽으로 비켜요
+        const pop = POP.firstChild, half = pop.offsetWidth / 2, free = TW.offsetLeft + TW.offsetWidth + 12 + half; if (free > W / 2) pop.style.left = Math.min(free, W - half - 8) + 'px';
       }
     }
     /** 긴 첫 점프를 넘었는지. 센서가 1초쯤 늦게 알려 줘서, 뜰 때가 아니라 공중에서 (끝의 반을 지날 때) 정해요 */
@@ -603,7 +611,7 @@
       const things = [];
       R.forEach((r, i) => things.push({ s: Math.max(r.vis || 0, base), r, i }));
       const a0 = base + near + 1, a1 = base + Math.min(far, 190);
-      for (let s = Math.ceil(a0 / 9) * 9; s < a1; s += 9) things.push({ s, prop: (s / 9) | 0 });
+      for (let s = Math.ceil(a0 / 9) * 9; s < a1; s += 9) if (s < 50 || Math.abs(s - Math.round(s / 100) * 100) > 5) things.push({ s, prop: (s / 9) | 0 });   // 100m 표지판 바로 옆은 비워서 깃대가 글자를 안 가려요
       for (let s = Math.ceil(a0 / 4) * 4; s < a1; s += 4) { const T = C.turnAt(s); if (Math.abs(T) > .55) things.push({ s, chev: T }); }   // 코너 바깥 화살표
       if (C.goal > a0 && C.goal < a1) things.push({ s: C.goal, arch: 1 });
       if (base < 12 && (1.35 - base) * k > -ZC * .55) things.push({ s: 1.35, gate: 1 });
@@ -737,9 +745,10 @@
     function hud() {
       if (mode === 'idle' || mode === 'signal') return;
       const u = hudU(), pad = u * .5;
-      g.fillStyle = 'rgba(0,0,0,.5)'; rr(g, pad * .4, pad * .4, u * 5.7, u * 2.75, u * .3); g.fill(); g.shadowColor = 'rgb(0,0,0)'; g.shadowBlur = 6 * dpr; g.textBaseline = 'top'; g.textAlign = 'left'; g.fillStyle = 'rgb(255,255,255)'; g.font = `800 ${u * 1.5}px "Barlow Condensed",sans-serif`; g.fillText(raceT.toFixed(1), pad, pad * .8);
+      g.fillStyle = 'rgba(8,9,16,.8)'; rr(g, pad * .4, pad * .4, u * 5.9, u * 2.75, u * .3); g.fill(); g.shadowColor = 'rgb(0,0,0)'; g.shadowBlur = 6 * dpr; g.textBaseline = 'top'; g.textAlign = 'left'; g.fillStyle = 'rgb(255,255,255)'; g.font = `800 ${u * 1.5}px "Barlow Condensed",sans-serif`; g.fillText(raceT.toFixed(1), pad, pad * .8);
       const lead = Math.max(0, ...R.filter(r => !r.fin).map(r => r.s)); const left = R.some(r => !r.fin) ? Math.max(0, Math.ceil(C.goal - lead)) : 0;
-      g.font = `700 ${u * .62}px "Noto Sans KR",sans-serif`; g.fillStyle = 'rgb(190,194,210)'; g.fillText(`피니시까지 ${left}m`, pad, pad * .8 + u * 1.5); g.shadowBlur = 0;
+      g.font = `700 ${Math.max(u * .62, 12)}px "Noto Sans KR",sans-serif`; g.fillStyle = 'rgb(190,194,210)'; g.fillText(`피니시까지 ${left}m`, pad, pad * .8 + u * 1.5); g.shadowBlur = 0;
+      if (W < 600 && !q('.rcGo').hidden) return;   // 폰에서는 출발 불이 꺼진 뒤에 지도를 보여요
       // 작은 지도
       const m = Math.min(clamp(W * .2, 100, 250) / C.map.w, HH * .2 / C.map.h), mw = C.map.w * m, x0 = W - mw - pad * 1.6, y0 = pad * 1.3;
       mapA = mix(mapA, hides(x0 - u * .3, W, y0 + C.map.h * m + u * .2) ? .25 : 1, .12); g.globalAlpha = mapA;
@@ -753,7 +762,7 @@
         // 큰 글자: 추정 속도 (회전 수 × 기어비 × 바퀴). 들어온 뒤에는 기록
         const kmh = (go && !r.fin ? r.pv : r.sp) * 3.6; r.kmh = Math.abs(kmh - (r.kmh || 0)) < 4 ? mix(r.kmh || 0, kmh, .5) : kmh;
         const big = r.fin ? r.fin.toFixed(1) + '<small>초</small>' : Math.round(r.kmh) + '<small>km/h</small>'; if (b.dataset.k !== big) { b.dataset.k = big; b.innerHTML = big; }
-        const tx = go ? (opt.solo ? (r.fin ? '도착' : `${rpm} rpm`) : r.fin ? `<i>${r.rank}위</i>` : !r.live ? '센서 끊김' : `<i>${r.rank}위</i> ${rpm}`) : !r.live ? '신호 없음' : `${rpm} rpm`;
+        const tx = go ? (opt.solo ? (r.fin ? '도착' : !r.live ? '센서 끊김' : `${rpm} rpm`) : r.fin ? `<i>${r.rank}위</i>` : !r.live ? '센서 끊김' : `<i>${r.rank}위</i> ${rpm}`) : !r.live ? '신호 없음' : `${rpm} rpm`;
         if (s.dataset.k !== tx) { s.dataset.k = tx; s.innerHTML = tx; } r.el.classList.toggle('off', !r.live && !r.fin); r.el.classList.toggle('cut', mode === 'race' && !r.live && !r.fin); r.el.classList.toggle('up', mode === 'race' && t - (r.sayAt || -9) < 1.3); b.previousSibling.hidden = !!r.fin;
       }
       if (mode === 'idle') {

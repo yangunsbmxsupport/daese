@@ -160,7 +160,7 @@ body.race.clean #bar #unclean{display:none}
 <script src="../daese.js?v=82"></script>
 <script src="../live.js?v=3"></script>
 <script src="../power.js?v=1"></script>
-<script src="sensors.js?v=14"></script>
+<script src="sensors.js?v=15"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -307,7 +307,7 @@ function drawRun() {
   const b = $('runBtn'); b.textContent = run ? '종료' : '시작'; b.className = run ? '' : 'go';
   const i = $('runInfo'), far = sen.far && sen.far.length; i.className = sen.slow.length || far ? 'warn' : '';
   $('findBtn').hidden = !far; document.body.classList.toggle('far', !!far);
-  i.textContent = sen.slow.length ? `센서 신호 늦음: ${sen.slow.join(', ')}` : far ? `크롬이 잊은 센서: ${sen.far.join(', ')} · 페달 돌리며 다시 찾기 한 번` : run ? '기록 중' : sen.sleep && sen.sleep.length ? `센서 잠듦: ${sen.sleep.join(', ')} · 페달을 돌리면 다시 붙어요` : sen.lanes ? `이 기기 센서 ${sen.on}개 연결됨` : '';
+  i.textContent = sen.slow.length ? `센서 신호 늦음: ${sen.slow.join(', ')}` : far ? `크롬이 잊은 센서: ${sen.far.join(', ')} · 페달 돌리며 다시 찾기 한 번` : run ? '기록 중' : sen.sleep && sen.sleep.length ? `센서 잠듦: ${sen.sleep.join(', ')} · 페달을 돌리면 다시 붙어요` : sen.lanes ? (innerWidth < 480 ? `센서 ${sen.on}개` : `이 기기 센서 ${sen.on}개 연결됨`) : '';
 }
 $('findBtn').onclick = () => { if (window.DaeseSensors && DaeseSensors.find) DaeseSensors.find(); };
 $('runBtn').onclick = async () => {
@@ -450,7 +450,7 @@ async function raceShow(on, dress) {
   if (!on) { if (race) race.hide(); lastN = -1; layout(); draw(); return; }
   if (!race) {
     $('race').innerHTML = '<p class="wait">경기장 여는 중…</p>';
-    try { await (raceLoad = raceLoad || D.look.load().then(() => Promise.all([D.loadJs('live/race.js?v=2'), D.loadJs('voice/voice.js?v=1').catch(() => {})]))); }
+    try { await (raceLoad = raceLoad || D.look.load().then(() => Promise.all([D.loadJs('live/race.js?v=3'), D.loadJs('voice/voice.js?v=1').catch(() => {})]))); }
     catch (e) { raceLoad = null; $('race').innerHTML = ''; raceShow(false); D.toast('경기 화면을 받지 못했어요. 인터넷을 확인하고 다시 눌러 주세요', 'bad'); return; }
     $('race').innerHTML = ''; if (!demo) raceRecs(); raceMake();
   } else race.show();
@@ -488,8 +488,8 @@ function demoRace() {
   return demoR.list();
 }
 function runDemo() {
-  const kids = [['HGD', 34, 92], ['KCS', 41, 118], ['LYH', 29, 76], ['PMS', 38, 160], ['JSH', 45, 205]];
-  goals = { HGD: 230, KCS: 380, PMS: 600 };
+  const kids = [['HGD', 34, 92], ['KCS', 41, 118], ['LYH', 29, 76], ['GMS', 38, 160], ['JSH', 45, 205]];
+  goals = { HGD: 230, KCS: 380, GMS: 600 };
   const st = kids.map(() => ({ t: 0, ap: 0, mp: 0, n: 0 }));
   setInterval(() => {
     const tt = Date.now() / 1000;
