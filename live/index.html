@@ -84,7 +84,7 @@ main{flex:1;display:grid;gap:8px;padding:8px}
 .row .left{margin-right:auto}
 .row button{font:700 16px "Noto Sans KR",sans-serif;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid #444;background:#262626;color:#f4f4f4;cursor:pointer}
 .row .go{background:var(--acc);color:#000;border-color:var(--acc)}
-@media (max-width:560px){h1,.tic{display:none}.home span{display:none}#net{font-size:12px;flex:1 1 calc(100% - 100px)}header{gap:6px;flex-wrap:wrap}header button{flex:1 1 0;padding:0 4px;font-size:13px}}
+@media (max-width:560px){.tic{display:none}h1{font-size:18px}.home span{display:none}#net{font-size:12px;flex:1 1 calc(100% - 190px)}header{gap:6px;flex-wrap:wrap}header button{flex:1 1 0;padding:0 4px;font-size:13px}}
 /* 폰 세로: 버튼 넷은 둘째 줄에 고르게, 연결 상태 글자는 첫 줄에 잘리지 않게 */
 /* 전체 화면: 머리줄·아래 줄을 숨기고 아이 칸만 크게. 폰·패드는 가로로 돌리면 저절로, 노트북은 전체 화면 버튼으로 */
 body.clean header{display:none!important}
@@ -115,11 +115,12 @@ header{position:sticky;top:0;z-index:4;padding-top:calc(6px + env(safe-area-inse
 /* 경기 화면 (race.js): 단체 화면의 숫자 칸 자리에 그대로 들어와요. 센서는 이 화면이 계속 붙잡고 있어요 */
 #race{flex:1;min-height:0;display:flex;flex-direction:column}#race[hidden]{display:none}
 #bar #raceBtn{border-color:#40d9ff;color:#40d9ff}
-@media (max-width:430px){#emb{display:none}#bar #raceBtn{padding:0 11px;font-size:15px}#bar #runBtn{min-width:76px}body.clean #bar #raceBtn{display:none}}
+@media (max-width:430px){#bar #raceBtn{padding:0 11px;font-size:15px}#bar #runBtn{min-width:76px}body.clean #bar #raceBtn{display:none}}
 body.race #grid,body.race #itemBtn,body.race #raceBtn{display:none!important}
 body.race:not(.run) #bar{display:none}
 body.race.clean #bar #unclean{display:none}
 @media (max-width:560px){body.race header{flex-wrap:nowrap}body.race #net{flex:1 1 0;min-width:0;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}body.race header button{flex:none;padding:0 14px}}
+@media (max-width:430px){body.race #fsBtn,body.race #codeBtn{display:none}}   /* 폰 경기 화면: 제목과 센서 단추만 한 줄에 */
 #race .wait{margin:auto;color:var(--dim)}
 </style>
 </head>
