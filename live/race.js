@@ -762,7 +762,7 @@
         // 큰 글자: 추정 속도 (회전 수 × 기어비 × 바퀴). 들어온 뒤에는 기록
         const kmh = (go && !r.fin ? r.pv : r.sp) * 3.6; r.kmh = Math.abs(kmh - (r.kmh || 0)) < 4 ? mix(r.kmh || 0, kmh, .5) : kmh;
         const big = r.fin ? r.fin.toFixed(1) + '<small>초</small>' : Math.round(r.kmh) + '<small>km/h</small>'; if (b.dataset.k !== big) { b.dataset.k = big; b.innerHTML = big; }
-        const tx = go ? (opt.solo ? (r.fin ? '도착' : `${rpm} rpm`) : r.fin ? `<i>${r.rank}위</i>` : !r.live ? '센서 끊김' : `<i>${r.rank}위</i> ${rpm}`) : !r.live ? '신호 없음' : `${rpm} rpm`;
+        const tx = go ? (opt.solo ? (r.fin ? '도착' : !r.live ? '센서 끊김' : `${rpm} rpm`) : r.fin ? `<i>${r.rank}위</i>` : !r.live ? '센서 끊김' : `<i>${r.rank}위</i> ${rpm}`) : !r.live ? '신호 없음' : `${rpm} rpm`;
         if (s.dataset.k !== tx) { s.dataset.k = tx; s.innerHTML = tx; } r.el.classList.toggle('off', !r.live && !r.fin); r.el.classList.toggle('cut', mode === 'race' && !r.live && !r.fin); r.el.classList.toggle('up', mode === 'race' && t - (r.sayAt || -9) < 1.3); b.previousSibling.hidden = !!r.fin;
       }
       if (mode === 'idle') {

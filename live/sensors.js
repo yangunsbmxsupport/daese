@@ -467,6 +467,7 @@
 .snR .need{border-color:#ff3d9a!important;color:#ff3d9a!important}
 .snL button{min-height:36px!important;padding:0 10px!important;font-size:14px!important;white-space:nowrap}.snS button{flex:none}
 .snL .snK{min-height:44px!important}.snL .snK:not(.none){font-size:22px!important}
+@media (max-width:560px){.snK~.snS{order:2;flex:1 1 100%}.snK~.snS span{flex:1}.snK~.snS~button{margin-left:auto}}
 .snL .lk{background:none!important;border:0!important;color:#a6a6a6!important;text-decoration:underline;font-size:12px!important;padding:0 4px!important}
 .snPick{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .snPick button{font:800 22px "Barlow Condensed","Noto Sans KR",sans-serif!important;min-width:72px}
