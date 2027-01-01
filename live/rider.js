@@ -75,7 +75,7 @@
     // 팔: 어깨에서 팔꿈치를 조금 벌려 핸들까지
     const SB = L.slp === 1 ? [[.5, .06]] : L.slp === 2 ? [[.3, .035], [.62, .035]] : L.slp === 3 ? [[-.1, .032], [.2, .032], [.5, .032], [.8, .032], [1.08, .032]] : L.slp === 4 ? '|' : null, SC = c('slc');
     for (const sd of [-1, 1]) {
-      const sx = sd * .215 * HW + sway, sy = -HIP - .375 * H - lift * .5, hx = sd * .315 - tilt * 1.06, hy = -1.075 + sd * tilt * .32, ex = sd * (.335 + Math.max(0, 1 - H) * .18) + sway * .6, ey = mix(-1.075, sy, .42);
+      const sx = sd * .215 * HW + sway, sy = -HIP - .375 * H - lift * .5, hx = sd * .315 - tilt * 1.06, hy = -1.075 + sd * tilt * .32, ex = sd * .335 + sway * .6, ey = Math.max(mix(-1.075, sy, .42), sy + .13);
       part(ex, ey, hx, hy, .06 * HW, .046 * HW, slv, L.slp === 3 || L.slp === 4 ? SB : null, SC, .14);
       part(mix(ex, hx, .72), mix(ey, hy, .72), hx, hy + .012, .054, .056, GL);
       part(sx, sy, ex, ey, .083 * HW, .066 * HW, slv, SB, SC);

@@ -95,7 +95,7 @@ const s=ctx.createBufferSource();s.buffer=buf;s.connect(dest);s.start(ctx.curren
     // 팔: 어깨에서 팔꿈치를 조금 벌려 핸들까지
     const SB = L.slp === 1 ? [[.5, .06]] : L.slp === 2 ? [[.3, .035], [.62, .035]] : L.slp === 3 ? [[-.1, .032], [.2, .032], [.5, .032], [.8, .032], [1.08, .032]] : L.slp === 4 ? '|' : null, SC = c('slc');
     for (const sd of [-1, 1]) {
-      const sx = sd * .215 * HW + sway, sy = -HIP - .375 * H - lift * .5, hx = sd * .315 - tilt * 1.06, hy = -1.075 + sd * tilt * .32, ex = sd * (.335 + Math.max(0, 1 - H) * .18) + sway * .6, ey = mix(-1.075, sy, .42);
+      const sx = sd * .215 * HW + sway, sy = -HIP - .375 * H - lift * .5, hx = sd * .315 - tilt * 1.06, hy = -1.075 + sd * tilt * .32, ex = sd * .335 + sway * .6, ey = Math.max(mix(-1.075, sy, .42), sy + .13);
       part(ex, ey, hx, hy, .06 * HW, .046 * HW, slv, L.slp === 3 || L.slp === 4 ? SB : null, SC, .14);
       part(mix(ex, hx, .72), mix(ey, hy, .72), hx, hy + .012, .054, .056, GL);
       part(sx, sy, ex, ey, .083 * HW, .066 * HW, slv, SB, SC);
@@ -435,7 +435,7 @@ const s=ctx.createBufferSource();s.buffer=buf;s.connect(dest);s.start(ctx.curren
 .rcC>div{display:flex;align-items:center;gap:calc(var(--a)*.06)}.rcC canvas{position:static;inset:auto;width:calc(var(--a)*.62);height:calc(var(--a)*.86);border-radius:calc(var(--a)*.14);background:rgb(70,76,98);flex:none}.rcC canvas[hidden]{display:none}.rcC small{font-size:.3em;font-weight:700;margin-left:.1em}.rcC b{white-space:nowrap;font-variant-numeric:tabular-nums}
 .rcC b{font:800 var(--a)/1 "Barlow Condensed","Noto Sans KR",sans-serif;letter-spacing:.02em}
 .rcC span{font:700 var(--b)/1.15 "Barlow Condensed","Noto Sans KR",sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums}
-.rcC.off{opacity:.45}
+.rcC span i{font-style:normal;font-weight:800;font-size:1.25em;margin-right:.15em}.rcC.off{opacity:.45}
 .rcGo{position:absolute;left:50%;transform:translateX(-50%);top:max(12px,7%);z-index:3;display:flex;flex-direction:column;align-items:center;gap:10px;width:min(92%,560px);text-align:center;pointer-events:none}
 .rcGo button{pointer-events:auto;min-height:64px;padding:0 54px;border-radius:18px;border:0;background:rgb(255,61,154);color:rgb(0,0,0);font:400 30px/1 "Black Han Sans","Noto Sans KR",sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.5)}
 .rcGo p{margin:0;padding:5px 14px;border-radius:99px;background:rgba(0,0,0,.62);font-weight:700}
@@ -791,8 +791,8 @@ const s=ctx.createBufferSource();s.buffer=buf;s.connect(dest);s.start(ctx.curren
       hud();
       if (fade > 0) { g.fillStyle = `rgba(0,0,0,${fade})`; g.fillRect(0, 0, W, HH); }
     }
-    /** 넣은 키만큼 몸이 커지고 작아져요 (자전거는 모두 같은 크기, 멀리서도 보이게 차이를 1.6배로). 키를 안 넣은 아이는 나머지의 평균. 빠르기·순위와는 상관없어요 */
-    function tall(r) { const hs = R.filter(x => x.h).map(x => x.h), h = r.h || (hs.length ? hs.reduce((a, b) => a + b, 0) / hs.length : 145); return clamp(1 + (h - 145) / 145 * 1.6, .7, 1.35); }
+    /** 넣은 키만큼 몸이 커지고 작아져요 (자전거는 모두 같은 크기, 멀리서도 보이게 차이를 1.4배로). 키를 안 넣은 아이는 나머지의 평균. 빠르기·순위와는 상관없어요 */
+    function tall(r) { const hs = R.filter(x => x.h).map(x => x.h), h = r.h || (hs.length ? hs.reduce((a, b) => a + b, 0) / hs.length : 145); return clamp(1 + (h - 145) / 145 * 1.4, .74, 1.32); }
     function thing(o, at, half, laneX, WL) {
       if (o.r) { rider(o.r, o.s, at, laneX(o.i)); return; }
       const fogA = z => clamp(1 - (z - 20) / 40, 0, 1);
@@ -873,8 +873,8 @@ const s=ctx.createBufferSource();s.buffer=buf;s.connect(dest);s.start(ctx.curren
         // 큰 글자: 추정 속도 (회전 수 × 기어비 × 바퀴). 들어온 뒤에는 기록
         const kmh = (go && !r.fin ? r.v : r.sp) * 3.6; r.kmh = Math.abs(kmh - (r.kmh || 0)) < 4 ? mix(r.kmh || 0, kmh, .5) : kmh;
         const big = r.fin ? r.fin.toFixed(1) + '<small>초</small>' : Math.round(r.kmh) + '<small>km/h</small>'; if (b.dataset.k !== big) { b.dataset.k = big; b.innerHTML = big; }
-        const tx = go ? (opt.solo ? (r.fin ? '도착' : `${rpm} rpm`) : r.fin ? r.rank + '위' : `${r.rank}위 · ${rpm}`) : !r.live ? '신호 없음' : `${rpm} rpm`;
-        if (s.textContent !== tx) s.textContent = tx; r.el.classList.toggle('off', !r.live && !r.fin); b.previousSibling.hidden = !!r.fin;
+        const tx = go ? (opt.solo ? (r.fin ? '도착' : `${rpm} rpm`) : r.fin ? `<i>${r.rank}위</i>` : `<i>${r.rank}위</i> ${rpm}`) : !r.live ? '신호 없음' : `${rpm} rpm`;
+        if (s.dataset.k !== tx) { s.dataset.k = tx; s.innerHTML = tx; } r.el.classList.toggle('off', !r.live && !r.fin); b.previousSibling.hidden = !!r.fin;
       }
       if (mode === 'idle') {
         const ng = R.filter(r => r.noGear), tx = ng.map(r => r.key).join(', ');
