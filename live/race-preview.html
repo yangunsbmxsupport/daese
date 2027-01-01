@@ -365,6 +365,7 @@ const s=ctx.createBufferSource();s.buffer=buf;s.connect(dest);s.start(ctx.curren
 .rcL div{display:grid;grid-template-columns:2.2em 4.6em 1fr auto;align-items:center;gap:8px;padding:5px 10px;border-radius:12px;background:rgb(34,34,40);font:800 24px/1.1 "Barlow Condensed","Noto Sans KR",sans-serif;font-variant-numeric:tabular-nums}
 .rcL div em{font-style:normal}.rcL div.w .t{color:rgb(255,61,154);font-size:32px}.rcL i{font-style:normal;text-align:center;border-radius:8px;padding:2px 0;box-shadow:0 0 0 1px rgb(110,110,120)}
 .rcL small{font:700 13px "Noto Sans KR",sans-serif;color:rgb(166,166,166);white-space:nowrap}
+.rcSel{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}.rcSel button{min-height:60px;border-radius:14px;border:2px solid rgb(70,70,78);background:rgb(32,32,38);color:rgb(150,150,158);font:800 27px/1 "Barlow Condensed","Noto Sans KR",sans-serif}.rcSel button[aria-pressed="true"]{background:rgb(244,244,244);border-color:rgb(244,244,244);color:rgb(0,0,0)}.rcBox h2 em{font-style:normal;color:rgb(255,61,154)}.rcF button:disabled{opacity:.4}
 .rcF{display:flex;gap:8px;justify-content:flex-end;margin-top:12px;flex-wrap:wrap}.rcF button{min-height:46px;padding:0 18px;border-radius:12px;border:1px solid rgb(80,80,80);background:rgb(40,40,46);color:rgb(244,244,244)}
 .rcF .go{background:rgb(255,61,154);border-color:rgb(255,61,154);color:rgb(0,0,0)}
 .rcBox p{margin:0 0 10px;color:rgb(166,166,166);font-size:14px}
@@ -378,29 +379,43 @@ const s=ctx.createBufferSource();s.buffer=buf;s.connect(dest);s.start(ctx.curren
     opt = opt || {};
     if (!document.getElementById('rcCss')) { const st = document.createElement('style'); st.id = 'rcCss'; st.textContent = CSS; document.head.appendChild(st); }
     const el = document.createElement('div'); el.className = 'rc';
-    el.innerHTML = `<canvas aria-hidden="true"></canvas><div class="rcGo"><div class="rcLt" hidden><i></i><i></i><i></i><i></i></div><button type="button" class="rcB">출발</button><div class="rcRow"><button type="button" class="rcPick"></button><button type="button" class="rcPick rcFit">캐릭터 꾸미기</button></div><p class="rcM" role="status"></p><div class="rcGear" hidden></div></div><div class="rcT"></div><div class="rcPops"></div><button type="button" class="rcEnd" hidden>그만하기</button><div class="rcCells"></div><div class="rcBox" hidden></div>`;
+    el.innerHTML = `<canvas aria-hidden="true"></canvas><div class="rcGo"><div class="rcLt" hidden><i></i><i></i><i></i><i></i></div><button type="button" class="rcB">출발</button><div class="rcRow"><button type="button" class="rcPick"></button>${opt.solo ? '' : '<button type="button" class="rcPick rcWhoB"></button>'}<button type="button" class="rcPick rcFit">캐릭터 꾸미기</button></div><p class="rcM" role="status"></p><div class="rcGear" hidden></div></div><div class="rcT"></div><div class="rcPops"></div><button type="button" class="rcEnd" hidden>그만하기</button><div class="rcCells"></div><div class="rcBox" hidden></div>`;
     root.appendChild(el);
     const q = s => el.querySelector(s), cv = q('canvas'), g = cv.getContext('2d', { alpha: false }), cells = q('.rcCells'), box = q('.rcBox');
     let saved = (() => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { return {}; } })();   // 이니셜 -> { k: 옷 번호, o: 자리 }
     const keep = () => { if (!opt.demo) try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) {} };
 
     const R = [];            // 선수들. 배열 순서 = 레인 순서
+    // 이번에 안 달리는 아이들 (조를 나눠 달릴 때). 센서는 그대로 붙어 있어요. 새로 들어온 아이는 저절로 달려요
+    const OKEY = 'daese_race_out', out = new Set((() => { try { return opt.demo ? [] : JSON.parse(localStorage.getItem(OKEY) || '[]') || []; } catch (e) { return []; } })());
+    const keepOut = () => { if (!opt.demo) try { localStorage.setItem(OKEY, JSON.stringify([...out])); } catch (e) {} };
+    const rest = () => all.filter(d => out.has(d.key));
+    /** 지금 고른 아이들은 쉬고, 안 고른 아이들이 달려요 */
+    function swap() { all.forEach(d => { if (!out.delete(d.key)) out.add(d.key); }); keepOut(); }
     const TKEY = 'daese_race_track', T0 = (() => { try { return localStorage.getItem(TKEY); } catch (e) { return null; } })();
     let all = [], solo = (() => { try { return localStorage.getItem('daese_race_solo') || ''; } catch (e) { return ''; } })();
     let C = course(TRACKS.find(x => x.id === (opt.track || T0)) || TRACKS[0]);
         let mode = 'idle', t = 0, raceT = 0, gate = 0, gateV = 0, firstAt = 0, base = 0, err = 0, lastTarget = 0, span = 0, fade = 0, cut = null, pan = 0, W = 0, HH = 0, dpr = 1, cellW = 100, cellH = 90, lights = 0, slowMs = 0, quality = 1;
     const mk = key => ({ key, kit: 0, cad: 0, sp: 0, noGear: false, h: 0, up: 0, live: false, seen: 0, v: 0, s: 0, ph: Math.random() * 6, roll: 0, fin: 0, jump: null, jumps: 0, top: 0, rank: 0, el: null, lastVis: 0, whip: 0 });
     // 꾸미기를 안 한 아이는 남들이 안 입은 색으로 골라 줘요. 꾸민 아이끼리는 옷 색이 겹쳐도 돼요
-    function takeKit(r) { const used = new Set(R.filter(x => x !== r).map(x => x.own ? x.look.top : x.kit)), w = saved[r.key] && saved[r.key].k; if (w != null && w < D.KITS && !used.has(w)) return w; for (let i = 0; i < D.KITS; i++) if (!used.has(i)) return i; return 0; }
+    function takeKit(r) {
+      const S = k => saved[k] && saved[k].k, used = new Set(R.filter(x => x !== r).map(x => x.own ? x.look.top : x.kit)); let n = S(r.key);
+      if (n == null || n >= D.KITS || used.has(n)) { const far = new Set(all.filter(d => d.key !== r.key).map(d => S(d.key))); n = 0; for (const u of [x => used.has(x) || far.has(x), x => used.has(x)]) { let i = 0; while (i < D.KITS && u(i)) i++; if (i < D.KITS) { n = i; break; } } }
+      saved[r.key] = Object.assign({}, saved[r.key], { k: n }); keep(); return n;
+    }
     function dress(r, str) { const own = D.parse(str); r.str = str || ''; r.own = !!own; r.look = own || D.base(r.kit); r.col = PAL[r.look.top][1]; r.hcol = PAL[r.look.hel][1]; r.chip = `background:${rgb(r.col)};color:${inkOn(r.col)}`; }
     function sync() {
       all = opt.riders ? opt.riders() : []; let ch = false;
-      const list = opt.solo ? [all.find(d => d.key === solo) || all.find(d => d.mine) || all[0]].filter(Boolean) : all.slice(0, MAX);
+      const list = opt.solo ? [all.find(d => d.key === solo) || all.find(d => d.mine) || all[0]].filter(Boolean) : all.filter(d => !out.has(d.key)).slice(0, MAX);
       list.forEach(d => { let r = R.find(x => x.key === d.key); if (!r) { if (mode !== 'idle' || R.length >= MAX) return; r = mk(d.key); dress(r, d.look); R.push(r); r.kit = takeKit(r); dress(r, d.look); ch = true; } else if ((d.look || '') !== r.str) { dress(r, d.look); if (mode === 'idle') ch = true; } r.cad = d.live === false ? 0 : Math.max(0, +d.cad || 0); r.sp = d.live === false ? 0 : d.sp != null ? Math.max(0, +d.sp || 0) : r.cad / 60 * (+d.rev || PER_REV); r.h = +d.h > 80 && +d.h < 230 ? +d.h : 0; r.noGear = !!d.noGear; r.live = d.live !== false; r.seen = t; });
       for (let i = R.length - 1; i >= 0; i--) { const r = R[i]; if (!list.some(d => d.key === r.key)) { r.cad = 0; r.sp = 0; r.live = false; if (mode === 'idle') { R.splice(i, 1); ch = true; } } }
       if (ch) { R.sort((a, b) => ((saved[a.key] || {}).o ?? 99) - ((saved[b.key] || {}).o ?? 99)); build(); }
     }
-    function remember() { R.forEach((r, i) => { saved[r.key] = { k: r.kit, o: i }; }); keep(); }
+    /** 자리 기억하기: 지금 안 나온 조의 자리는 그대로 두고, 나온 아이들끼리만 순서를 바꿔요 */
+    function remember() {
+      const on = new Set(R.map(r => r.key)), L = Object.keys(saved).filter(k => saved[k].o != null).sort((a, b) => saved[a].o - saved[b].o); R.forEach(r => { if (!L.includes(r.key)) L.push(r.key); });
+      let n = 0; L.forEach((k, i) => { const key = on.has(k) ? R[n++].key : k; saved[key] = Object.assign({}, saved[key], { o: i }); }); R.forEach(r => { saved[r.key].k = r.kit; }); keep();
+    }
     function build() {
       cells.innerHTML = ''; size();
       R.forEach(r => { const c = document.createElement('button'); c.type = 'button'; c.className = 'rcC'; c.style.cssText = r.chip; c.style.boxShadow = `inset 0 7px 0 ${rgb(r.hcol)}` + (lum(r.col) < .2 ? ',inset 0 0 0 2px rgb(150,150,160)' : ''); c.innerHTML = `<b>${esc(r.key)}</b><span></span>`; c.title = '캐릭터 꾸미기'; c.onclick = () => fit(r); cells.appendChild(c); r.el = c; });
@@ -434,6 +449,23 @@ const s=ctx.createBufferSource();s.buffer=buf;s.connect(dest);s.start(ctx.curren
         close: () => { box.hidden = true; }
       });
     }
+
+    // ---------- 달릴 선수 고르기 (조 나누기) ----------
+    const WB = q('.rcWhoB');
+    if (WB) WB.onclick = () => {
+      if (mode !== 'idle') return;
+      const draw = () => { const on = all.filter(d => !out.has(d.key)).length;
+        box.innerHTML = `<div style="max-width:640px"><h2>누가 달려요? <em>${on}명</em></h2>${on > MAX ? `<p>한 번에 ${MAX}명까지 달려요.</p>` : ''}<div class="rcSel">${all.map(d => `<button type="button" data-k="${esc(d.key)}" aria-pressed="${!out.has(d.key)}">${esc(d.key)}</button>`).join('')}</div><div class="rcF"><button type="button" data-a="all">모두</button><button type="button" data-a="none">모두 빼기</button><button type="button" data-a="swap">나머지로 바꾸기</button><button type="button" class="go" data-a="ok"${on ? '' : ' disabled'}>다 됐어요</button></div></div>`; };
+      draw(); box.hidden = false;
+      box.onclick = e => {
+        const b = e.target.closest('button'), ok = all.some(d => !out.has(d.key));
+        if (e.target === box || (b && b.dataset.a === 'ok')) { if (ok) box.hidden = true; return; }
+        if (!b) return;
+        if (b.dataset.k) { if (!out.delete(b.dataset.k)) out.add(b.dataset.k); }
+        else if (b.dataset.a === 'swap') swap(); else all.forEach(d => { if (b.dataset.a === 'all') out.delete(d.key); else out.add(d.key); });
+        keepOut(); sync(); drawCells(); draw();
+      };
+    };
 
     // ---------- 경기장 고르기 ----------
     const PK = q('.rcPick'), GE = q('.rcGear'), TW = q('.rcT'), POP = q('.rcPops');
@@ -484,8 +516,8 @@ const s=ctx.createBufferSource();s.buffer=buf;s.connect(dest);s.start(ctx.curren
     function finish() {
       if (mode !== 'race') return; mode = 'done'; POP.innerHTML = ''; TW.innerHTML = ''; q('.rcEnd').hidden = true; q('.rcGo').hidden = true;
       const o = order(), two = o.length > 6;
-      box.innerHTML = `<div><h2>경주 결과</h2><div class="rcL" style="--r:${two ? Math.ceil(o.length / 2) : o.length}">${o.map((r, i) => { return `<div class="${i === 0 && r.fin ? 'w' : ''}"><em>${r.fin || r.s > 1 ? i + 1 + '위' : '–'}</em><i style="${r.chip}">${esc(r.key)}</i><em class="t">${r.fin ? r.fin.toFixed(1) + '초' : Math.floor(r.s) + 'm'}</em><small>최고 ${Math.round(r.top)}rpm<br>점프 ${r.jumps}번</small></div>`; }).join('')}</div><div class="rcF"><button type="button" class="go" data-a="again">다시 달리기</button></div></div>`;
-      box.hidden = false; box.onclick = e => { if (e.target.closest('[data-a="again"]')) toIdle(); };
+      box.innerHTML = `<div><h2>경주 결과</h2><div class="rcL" style="--r:${two ? Math.ceil(o.length / 2) : o.length}">${o.map((r, i) => { return `<div class="${i === 0 && r.fin ? 'w' : ''}"><em>${r.fin || r.s > 1 ? i + 1 + '위' : '–'}</em><i style="${r.chip}">${esc(r.key)}</i><em class="t">${r.fin ? r.fin.toFixed(1) + '초' : Math.floor(r.s) + 'm'}</em><small>최고 ${Math.round(r.top)}rpm<br>점프 ${r.jumps}번</small></div>`; }).join('')}</div><div class="rcF">${!opt.solo && rest().length ? `<button type="button" data-a="next">다음 조 ${rest().length}명</button>` : ''}<button type="button" class="go" data-a="again">다시 달리기</button></div></div>`;
+      box.hidden = false; box.onclick = e => { if (e.target.closest('[data-a="again"]')) toIdle(); else if (e.target.closest('[data-a="next"]')) { swap(); toIdle(); } };
       if (opt.onEnd) opt.onEnd(o.map((r, i) => ({ key: r.key, rank: i + 1, sec: r.fin || null, m: Math.min(C.goal, r.s), top: r.top, jumps: r.jumps })));
     }
 
@@ -696,7 +728,8 @@ const s=ctx.createBufferSource();s.buffer=buf;s.connect(dest);s.start(ctx.curren
         if (GE.dataset.k !== tx) { GE.dataset.k = tx; GE.innerHTML = `<span>기어 안 넣음: ${esc(tx)} (44/16으로 계산)</span>${opt.setGear ? '<button type="button">기어 넣기</button>' : ''}`; const b = GE.querySelector('button'); if (b) b.onclick = gearBox; }
         GE.hidden = !ng.length;
       }
-      if (mode === 'idle') { const go = R.filter(r => r.cad > 20).length; M.textContent = !R.length ? '센서를 붙이거나 아이 폰에서 대세 페달을 켜면 게이트에 서요' : opt.solo ? '페달을 돌리며 기다려요' : `${R.length}명이 게이트에 섰어요 · ${go}명 페달 돌리는 중`; B.disabled = !R.length; B.style.opacity = R.length ? 1 : .4; }
+      if (WB && mode === 'idle') { const tx = out.size && rest().length ? `선수 ${R.length}/${all.length}명 ▾` : `선수 ${R.length}명 ▾`; if (WB.textContent !== tx) WB.textContent = tx; }
+      if (mode === 'idle') { const go = R.filter(r => r.cad > 20).length; M.textContent = !R.length && all.length ? '달릴 선수를 골라 주세요' : !R.length ? '센서를 붙이거나 아이 폰에서 대세 페달을 켜면 게이트에 서요' : opt.solo ? '페달을 돌리며 기다려요' : `${R.length}명이 게이트에 섰어요 · ${go}명 페달 돌리는 중`; B.disabled = !R.length; B.style.opacity = R.length ? 1 : .4; }
     }
 
     let raf = 0, last = 0, cellT = 0, shown = false;
