@@ -178,6 +178,7 @@
 .rcCells{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:center;pointer-events:none}
 .rcC{pointer-events:auto;flex:none;border:0;border-left:2px solid rgb(8,10,20);border-right:2px solid rgb(8,10,20);padding:6px 0 4px;background:rgb(22,24,33);color:rgb(255,255,255);display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;line-height:1;border-radius:10px 10px 0 0}
 .rcC>div{display:flex;align-items:center;gap:calc(var(--a)*.06)}.rcC canvas{position:static;inset:auto;width:calc(var(--a)*.62);height:calc(var(--a)*.86);border-radius:calc(var(--a)*.14);background:rgb(74,80,98);flex:none}.rcC canvas[hidden]{display:none}.rcC small{font-size:.3em;font-weight:700;margin-left:.1em}.rcC b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.rcLow .rcC{flex-direction:row;gap:10px}.rcLow .rcC small{font-size:.34em}
 .rcC b{font:800 var(--a)/1 "Barlow Condensed","Noto Sans KR",sans-serif;letter-spacing:.02em}
 .rcC span{font:700 var(--b)/1.15 "Barlow Condensed","Noto Sans KR",sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums}
 .rcC em{font:normal 800 var(--n)/1.1 "Barlow Condensed","Noto Sans KR",sans-serif;letter-spacing:.06em;color:rgb(120,200,255)}.rcC span i{font-style:normal;font-weight:800;font-size:1.25em;margin-right:.15em}.rcC.off{opacity:.45}.rcC.cut{opacity:1;outline:5px solid rgb(255,40,40);outline-offset:-5px;animation:rcCut 1s steps(2) infinite}@keyframes rcCut{50%{opacity:.5}}.rcC.up{animation:rcUp .5s ease-out 2}@keyframes rcUp{40%{filter:brightness(1.7)}}
@@ -219,7 +220,7 @@
 .rcBox p{margin:0 0 10px;color:rgb(166,166,166);font-size:14px}
 @container (max-width:640px){.rcWow{top:24%}.rcL{grid-auto-flow:row;grid-template-rows:none}.rcL div{font-size:19px;padding:3px 8px;grid-template-columns:2.15em 3.6em 1fr auto;gap:6px}.rcL div.w .rcTm{font-size:25px}}
 @container (max-width:460px){.rcL div{grid-template-columns:2.15em 3.6em 1fr;padding:6px 8px}.rcL small{grid-column:1/-1;min-width:0}.rcL s{display:inline}.rcL br{display:none}}
-@media (max-width:640px){.rcGo button{min-height:52px;font-size:24px;padding:0 40px}}
+@media (max-width:640px){.rcGo button{min-height:52px;font-size:24px;padding:0 40px}.rcLt{gap:9px}.rcLt i{width:25px;height:25px}}
 @media (min-height:600px){@container (min-width:1000px){.rcBox>.rcRs{--f:min(3cqw,5.2vh);width:min(96%,calc(var(--f)*32));padding:calc(var(--f)*.6)}.rcRs h2{font-size:var(--f)}.rcBox .rcRs .rcK{--k:calc(var(--f)*.85)}.rcRs .rcL{gap:calc(var(--f)*.18)}.rcRs .rcL div{font-size:var(--f);padding:calc(var(--f)*.12) calc(var(--f)*.4);gap:calc(var(--f)*.35);grid-template-columns:2.15em 3.4em 1fr auto}.rcRs .rcL div.w .rcTm{font-size:calc(var(--f)*1.15)}.rcRs .rcL small{font-size:calc(var(--f)*.42)}.rcRs .rcF button{min-height:calc(var(--f)*1.5);font-size:calc(var(--f)*.62);padding:0 calc(var(--f)*.7)}}}
 @media (max-height:480px){.rcGo{top:6px;gap:6px}.rcGo button{min-height:46px;font-size:22px}.rcGo p{font-size:13px}.rcL div{font-size:18px;padding:2px 8px}.rcL div.w .rcTm{font-size:22px}.rcBox>div{padding:10px}.rcBox h2{font-size:20px;margin-bottom:6px}.rcH{margin-bottom:6px}.rcBox .rcK{--k:18px}.rcF{margin-top:8px}.rcF button{min-height:38px}}`;
 
@@ -298,6 +299,9 @@
       // 글자는 칸 안에 꼭 들어가게: 글꼴이 늦게 오거나 못 와도 안 잘리도록 그때그때 재요. 큰 글자는 속도, 작은 글자는 순위와 회전 수
       const cw = opt.solo ? Math.min(W, 260) : cellW, room = cw - 10, wide = (w, tx) => { g.font = `${w} 100px "Barlow Condensed","Noto Sans KR",sans-serif`; return Math.max(1, ...tx.map(x => g.measureText(x).width)) / 100; };
       cells.style.setProperty('--a', Math.min(room / (wide(800, ['38']) + wide(700, ['km/h']) * .3 + .8), cellH * .43) + 'px'); cells.style.setProperty('--b', Math.min(room / (wide(700, ['10위 · 188', '센서 끊김']) + .04), cellH * .25) + 'px'); cells.style.setProperty('--n', Math.min(room / (wide(800, ['WWWW']) + .3), cellH * .2) + 'px');
+      // 가로로 눕힌 폰은 칸이 낮아서, 속도·회전 수·이니셜을 한 줄에 크게 놓아요
+      const low = !!opt.solo && HH < 420; el.classList.toggle('rcLow', low);
+      if (low) { cells.style.setProperty('--a', Math.min(room * .48 / (wide(800, ['38']) + wide(700, ['km/h']) * .34 + .8), cellH * .62) + 'px'); cells.style.setProperty('--b', Math.min(room * .26 / (wide(700, ['188 rpm', '센서 끊김']) + .04), cellH * .38) + 'px'); cells.style.setProperty('--n', Math.min(room * .18 / (wide(800, ['WWW']) + .2), cellH * .38) + 'px'); }
       const u = hudU(), ty = u * 3.1, rows = opt.solo ? 1 : Math.max(6, R.length); q('.rcT').style.cssText = `--l:${u * .5}px;--y:${ty}px;--f:${clamp(((HH - cellH - ty - 8) / rows - 3) / 1.47, 10, u * 1.15)}px`;
       cells.style.height = cellH + 'px'; R.forEach(r => { if (r.el) r.el.style.width = cw + 'px'; });
       q('.rcEnd').style.bottom = cellH + 10 + 'px'; if (fresh && shown) paint();
