@@ -615,21 +615,25 @@ function bikes_() {
     return o;
   } catch (e) { return undefined; }
 }
-/** 낼 값: 같은 칸에 더 낮은 등급을 이미 샀으면 그 값을 빼 줘요 (가장 높은 것 하나만). 쓰던 것은 그대로 남아요 */
-function bikeCost_(id, own) {
-  const slot = x => PART_RE.test(x) ? x.charAt(0) : '', s = slot(id), price = s ? PART_PRICE[s] : BIKE_PRICE, t = +id.slice(-1);
-  return price[t] - Object.keys(own).reduce((m, k) => slot(k) === s && +k.slice(-1) < t ? Math.max(m, price[+k.slice(-1)] || 0) : m, 0);
+const partSlot_ = id => PART_RE.test(id) ? id.charAt(0) : '';
+/** 낼 값. 같은 칸의 쓰던 것(back)을 반납하면 그 값만큼 덜 내요. 반납하는 것이 더 비싸도 땀방울을 돌려주지는 않아요 */
+function bikeCost_(id, back) {
+  const price = PART_PRICE[partSlot_(id)] || BIKE_PRICE;
+  return Math.max(0, price[+id.slice(-1)] - (back ? price[+back.slice(-1)] || 0 : 0));
 }
-/** 사기(buy)와 바꿔 타기(ride, 빈 글이면 기본 자전거). look_의 자물쇠 안에서만 불러서, 두 번 눌러도 폰 두 대로 눌러도 한 번만 사요. 안 되면 까닭을 돌려줘요 */
+/** 사기(buy, 반납하고 살 때는 back에 반납할 것)와 바꿔 타기(ride, 빈 글이면 기본 자전거). look_의 자물쇠 안에서만 불러서, 두 번 눌러도 폰 두 대로 눌러도 한 번만 사요. 안 되면 까닭을 돌려줘요 */
 function bikeSet_(rider, p) {
   const id = String(p.buy || p.ride), b = propJson_(BIKE_KEY + rider), own = b.own = b.own || {}, part = PART_RE.test(id);
   if (p.buy) {
     if (part && id.slice(-1) === '5' && !Object.keys(own).some(k => /-x5$/.test(k))) return { error: 'bike' };
     if (!part && !/^[a-z0-9]{2,12}-([ac][1-4]|x5)$/.test(id)) return { error: 'bike' };
     if (own[id] == null) {
-      const price = bikeCost_(id, own), left = bikeOut_(rider, null, b).left;
+      const back = String(p.back || '');   // 반납은 내 것이고 같은 칸일 때만. 처음 받은 기본 자전거는 산 것이 아니라 반납할 수 없어요
+      if (back && (!Object.prototype.hasOwnProperty.call(own, back) || partSlot_(back) !== partSlot_(id))) return { error: 'back' };
+      const price = bikeCost_(id, back), left = bikeOut_(rider, null, b).left;
       if (left < price) return { error: 'sweat', need: price - left };
-      own[id] = price;
+      own[id] = price + (back ? +own[back] || 0 : 0);   // 반납한 것에 냈던 땀방울은 새것으로 넘어가요. 그래서 남은 땀방울은 낸 값만큼만 줄어요
+      if (back) { delete own[back]; const s = partSlot_(back); if (s && b.fit && b.fit[s] === back) delete b.fit[s]; if (b.use === back) b.use = ''; }
     }
   } else if (id && own[id] == null) return { error: 'bike' };
   if (part) { b.fit = b.fit || {}; b.fit[id.charAt(0)] = id; } else b.use = id;

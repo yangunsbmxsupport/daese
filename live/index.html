@@ -453,7 +453,7 @@ function raceMake() {
     lock: demo ? null : { may: D.look.may, has: D.look.has, check: D.look.check }, setLook: demo ? (k, v) => demoR && demoR.look(k, v) : D.look.set, doneLook: demo ? null : D.look.done,
     onGo: () => { const l = window.DaeseSenLog; if (l) l.all('G'); },
     badges: demo ? null : D.look.badges, fresh: demo ? null : D.look.fresh, seen: demo ? null : D.look.seen,
-    bikes: !demo ? D.bikes : { pin: false, of: k => demoR.bike(k), ride: (k, id) => demoR.put(k, id), buy: (k, id) => { const b = demoR.bike(k), p = DaeseGear.cost(id, b.own).pay; if (!b.own.includes(id)) { if (b.left < p) return Promise.reject({ kind: 'sweat', need: p - b.left }); b.own.push(id); b.left -= p; } demoR.put(k, id); return Promise.resolve(); } }
+    bikes: !demo ? D.bikes : { pin: false, of: k => demoR.bike(k), ride: (k, id) => demoR.put(k, id), buy: (k, id, pin, first, back) => { const b = demoR.bike(k), p = DaeseGear.cost(id, back).pay; if (!b.own.includes(id)) { if (b.left < p) return Promise.reject({ kind: 'sweat', need: p - b.left }); b.own = b.own.filter(x => x !== back).concat(id); b.left -= p; } demoR.put(k, id); return Promise.resolve(); } }
   });
   race.show();
 }

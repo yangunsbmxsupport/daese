@@ -93,7 +93,7 @@
     codeRule: '팀 코드는 4~30자, 관리자 코드는 6~40자로, 띄어쓰기 없이 써 주세요.',
     action: '기록장 스크립트가 예전 버전이에요. 기록장을 새 버전으로 다시 배포해 주세요.',
     lookKey: '꾸미기 비밀번호를 다시 넣어 주세요.', look: '꾸미기를 저장하지 못했어요. 새로고침한 뒤 다시 해 주세요.', pin: '숫자 4자리를 넣어 주세요.',
-    sweat: '땀방울이 모자라요.', bike: '자전거를 바꾸지 못했어요. 새로고침한 뒤 다시 해 주세요.'
+    sweat: '땀방울이 모자라요.', bike: '자전거를 바꾸지 못했어요. 새로고침한 뒤 다시 해 주세요.', back: '가진 것이 그새 바뀌었어요. 닫고 다시 골라 주세요.'
   };
   const K_LEFT = 'daese_left';   // 팀을 나간 아이 (보드 대회 결과에서 빼요)
   // 이 기기에서 고른 아이들 (부모님 폰 하나로 아이 여럿 기록할 때 칩으로 바로 바꿔요)
@@ -504,8 +504,8 @@
     /** 그 아이의 { own 산 자전거들, use 타는 자전거('' 이면 기본), got 모은 땀방울, left 남은 땀방울, ready 상점이 열렸는지 } */
     of: r => { const b = bikeOk(objOf(K_BIKES)[r]), m = objOf(K_BWAIT), w = m[r]; if (w != null && (!w || b.own.includes(w))) b.use = w; for (const s of 'wchg') { const v = m[r + ':' + s]; if (v && b.own.includes(v)) b.fit = Object.assign({}, b.fit, { [s]: v }); } b.ready = !!get(K_BIKES); return b; },
     ride(r, id) { const w = objOf(K_BWAIT), s = /^[wchg]-/.test(id) ? ':' + id[0] : ''; w[r + s] = id; putObj(K_BWAIT, w); bikeAt[r] = Date.now(); bikeSay(); bikeFlush(); },   // 부품은 칸마다 따로 기다려요
-    /** 사기: 값과 남은 땀방울은 기록장이 따져요. 비밀번호를 꼭 넣고, 두 번 가도 한 번만 사져요 */
-    buy: (r, id, pin, first) => call({ action: 'bike', rider: r, pin, set: first ? 1 : '', buy: id }, true).then(j => {
+    /** 사기(back: 반납할 것): 값과 남은 땀방울은 기록장이 따져요. 비밀번호를 꼭 넣고, 두 번 가도 한 번만 사져요 */
+    buy: (r, id, pin, first, back) => call({ action: 'bike', rider: r, pin, set: first ? 1 : '', buy: id, back: back || '' }, true).then(j => {
       const w = objOf(K_BWAIT); delete w[r + (/^[wchg]-/.test(id) ? ':' + id[0] : '')]; putObj(K_BWAIT, w); if (j.key) { const m = objOf(K_LKEY); m[r] = j.key; putObj(K_LKEY, m); } bikePut(r, j.bike);
     }, e => { if (e.bike) bikePut(r, e.bike); else if (e.kind === 'net') profFetch(true); throw e; })
   };

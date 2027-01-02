@@ -36,11 +36,9 @@
   }
   /** 그 아이의 공격력 하나 (모글 왕국이 불러요). 처음 자전거와 기본 옷이면 100 */
   const atk = r => { const D = window.Daese; return D && D.bikes ? sum(D.bikes.of(r), D.look.badges(r)).all : BASE; };
-  /** 낼 값: 같은 칸에 더 낮은 등급을 이미 샀으면 그 값을 빼 줘요 (가장 높은 것 하나). 쓰던 것은 그대로 남아요 */
-  function cost(id, own) {
-    const s = slotOf(id), P = s ? PRICE[s] : window.DaeseBikes.PRICE, t = tier(id); let q = 0;
-    for (const o of own || []) if (slotOf(o) === s && o) { const u = tier(o); if (u < t) q = Math.max(q, P[u]); }
-    return { full: P[t], off: q, pay: P[t] - q };
+  /** 낼 값. back(같은 칸의 쓰던 것)을 반납하면 그 값만큼 덜 내요. 반납하는 것이 더 비싸도 0 아래로는 안 가고 돌려주지 않아요 */
+  function cost(id, back) {
+    const s = slotOf(id), P = s ? PRICE[s] : window.DaeseBikes.PRICE, full = P[tier(id)] || 0; return { full, pay: Math.max(0, full - (back && slotOf(back) === s ? P[tier(back)] || 0 : 0)) };
   }
 
   // ---------- 그림 ----------
