@@ -6,7 +6,7 @@
    - 탄 기록: 이 기기에 붙인 센서는 보스전이 끝날 때와 나갈 때 '미터'에 저장해요. 자기 폰으로 타는 아이는 그 폰이 저장해요
    아이마다의 숫자는 아무 데도 견주어 보여 주지 않아요 */
 (function () {
-  const D = window.Daese, FILES = ['live/kingdom-art.js?v=3', 'live/kingdom-world.js?v=5', 'live/kingdom-drill.js?v=7', 'live/kingdom-chase.js?v=2', 'live/kingdom-fire.js?v=1', 'live/kingdom-legs.js?v=2', 'live/kingdom-places.js?v=7', 'live/kingdom.js?v=21'];
+  const D = window.Daese, FILES = ['live/kingdom-art.js?v=3', 'live/kingdom-world.js?v=5', 'live/kingdom-drill.js?v=7', 'live/kingdom-chase.js?v=2', 'live/kingdom-fire.js?v=1', 'live/kingdom-legs.js?v=2', 'live/kingdom-places.js?v=7', 'live/kingdom.js?v=22'];
   const K_ST = 'daese_kg', K_REC = 'daese_kg_rec', TAB = '모글 왕국', LEN = [30, 60, 120], DAY = 86400000;
   const js = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || '') || d; } catch (e) { return d; } }, put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } };
   const mean = L => L.reduce((a, b) => a + b, 0) / (L.length || 1), named = k => /^[A-Z가-힣ㄱ-ㅎ]{1,6}$/.test(k);
@@ -14,7 +14,7 @@
 
   /** ctx: { el 넣을 곳, riders 단체 화면의 아이 Map, LOST, demo 예시면 아이 목록 함수, sensors, attach() 센서 창 열기, busy() 단체 훈련을 재는 중인지 } */
   async function open(ctx) {
-    await load(); const DR = window.DaeseKingdomDrill, KG = window.DaeseKingdom, demo = ctx.demo, SN = demo ? null : ctx.sensors, SL = window.DaeseSenLog;
+    await load(); if (ctx.demo) await D.loadJs('live/kingdom-quick.js?v=1'); const DR = window.DaeseKingdomDrill, KG = window.DaeseKingdom, demo = ctx.demo, SN = demo ? null : ctx.sensors, SL = window.DaeseSenLog, QK = demo ? window.DaeseKingdomQuick.make(KG, window.DaeseKingdomChase) : null;   // 빨리 보기는 예시 화면에서만
     const S = Object.assign({ places: {}, seen: {}, bag: [], log: {}, levels: {}, base: {} }, demo ? { seen: { pro: 1 } } : js(K_ST, {})); let R = js(K_REC, { t: 0, m: {} }), api = null;
     const keep = () => { if (api) for (const k of ['bag', 'cur', 'day']) S[k] = api._.all[k]; if (!demo) put(K_ST, { places: S.places, seen: S.seen, bag: S.bag, log: S.log, cur: S.cur, day: S.day, levels: S.levels, base: S.base }); };
     const P = id => S.places[id] || (S.places[id] = { done: 0, won: false, tries: 0, best: 0, stars: [] });
@@ -66,14 +66,14 @@
       if (Date.now() - memo.t > 3000) { memo.t = Date.now(); memo.m = {}; } const o = memo.m[k]; if (o) return o; const r = R.m[k] || {};
       return memo.m[k] = { key: k, look: D.look.of(k), bike: D.bikes.of(k).use, wear: D.bikes.wear(k), h: D.prof(k).h || 0, atk: window.DaeseGear ? window.DaeseGear.atk(k) : 100, adult: !named(k) || D.isAdult(k), rec: r.rec || {}, base: baseOf(k), now: r.now || null };
     }
-    let lag = {}, demoT = performance.now();
-    /** 예시: 지어낸 아이들이 알맞게 페달을 돌려요 */
-    function pretend() {
-      const t = performance.now(), dt = Math.min(.2, (t - demoT) / 1000); demoT = t;
-      return demo().map((d, i) => { const b = d.best * 1.04, w = api ? api.want(d.key) : 70, v = lag[d.key] = (lag[d.key] || 60) + (w * (.97 + (i * 7 % 5) * .012) - (lag[d.key] || 60)) * (1 - Math.exp(-dt * 2.4)); return { key: d.key, look: d.look, bike: d.bike, wear: d.wear, h: d.h, live: true, cad: Math.max(0, v * (1 + .025 * Math.sin(t / 700 + i * 2))), atk: api ? api._.place.atk : 100, rec: { 5: b, 10: b * .96, 30: b * .84, 60: b * .66 }, base: { 30: b * .76, 60: b * .62, 120: b * .58 } }; });
+    let lag = {}, demoT = 0;
+    /** 예시: 지어낸 아이들이 알맞게 페달을 돌려요. 시간은 게임 시간(dt)으로 세요. 그래야 빨리 봐도 1배와 똑같이 돌려요 */
+    function pretend(dt) {
+      dt = dt || 0; demoT += dt; const up = api ? QK.grown() : 0;
+      return demo().slice(0, QK.n()).map((d, i) => { const b = d.best * 1.04, w = api ? api.want(d.key) : 70, v = lag[d.key] = (lag[d.key] || 60) + (w * QK.pace(i) * (.985 + (i * 7 % 5) * .012) - (lag[d.key] || 60)) * (1 - Math.exp(-dt * 2.4)), s = { 30: b * .76, 60: b * .62, 120: b * .58 }; return { key: d.key, look: d.look, bike: d.bike, wear: d.wear, h: d.h, live: true, cad: Math.max(0, v * (1 + .025 * Math.sin(demoT / .7 + i * 2))), atk: api ? api._.place.atk : 100, rec: { 5: b, 10: b * .96, 30: b * .84, 60: b * .66 }, base: s, now: up ? { 30: s[30] * up, 60: s[60] * up, 120: s[120] * up } : null }; });
     }
-    function riders() {
-      if (demo) return pretend(); const t = Date.now();
+    function riders(dt) {
+      if (demo) return pretend(dt); const t = Date.now();
       return [...ctx.riders].sort((a, b) => a[1].order - b[1].order).map(([k, x]) => { const d = x.d, lost = t - x.at > ctx.LOST; return Object.assign({}, who(k), { cad: lost || !d.live ? 0 : +d.c || 0, live: !lost && !(d.q >= 2) }); });
     }
 
@@ -105,10 +105,11 @@
     const fail = e => { D.toast(e.message || '저장하지 못했어요', 'bad'); return false; };
     if (!demo) await Promise.race([Promise.all([pull(), records().catch(() => { })]), new Promise(f => setTimeout(f, R.t ? 1500 : 5000))]);   // 기록장이 늦으면 지난번 것으로 먼저 열어요
     ctx.el.replaceChildren(); api = KG.mount(ctx.el, {
-      riders, progress: S, save, openAll: !!demo, mute: () => false, exit: ctx.exit, attach: ctx.attach, admin: () => !demo && !!D.admin(), login: demo ? null : () => D.adminLogin(), levels: () => S.levels,
+      riders, progress: S, save, openAll: !!demo, mute: () => !!QK && QK.mute(), quick: QK, exit: ctx.exit, attach: ctx.attach, admin: () => !demo && !!D.admin(), login: demo ? null : () => D.adminLogin(), levels: () => S.levels,
       saveLevel: (key, v) => { if (v) S.levels[key] = v; else delete S.levels[key]; keep(); D.kingdom.level(key, v).then(l => { S.levels = l || {}; keep(); }, fail); },
       reset: id => D.kingdom.reset(id).then(k => { apply(k); return true; }, fail), oops: e => console.error(e)
     });
+    if (QK) QK.bind(api);
     return {
       api, tick, playing: () => api.mode() === 'stage' || api.mode() === 'boss', show: () => { api.show(); seen = 0; }, hide: () => { if (api.mode() === 'boss') { const b = api.el.querySelector('.kgX'); b.click(); b.click(); } rides(true); api.hide(); keep(); },
       /** 센서 창을 열기 전에: 쉬는 중이면 지금까지 탄 기록을 저장하고 재기를 멈춰서 센서를 자유롭게 바꿀 수 있어요 */
