@@ -561,7 +561,7 @@ function lookMove_(from, to) {
   if (!old) return;
   if (to) {   // 두 이니셜을 합치면 산 자전거도 합쳐요. 둘 다 산 자전거는 한 번 값만 남아서 나머지 땀방울이 돌아와요
     const a = propJson_(BIKE_KEY + from), b = propJson_(BIKE_KEY + to);
-    setProp_(BIKE_KEY + to, { own: Object.assign({}, a.own, b.own), use: b.use || a.use || '' });
+    setProp_(BIKE_KEY + to, { own: Object.assign({}, a.own, b.own), use: b.use || a.use || '', fit: Object.assign({}, a.fit, b.fit) });
   }
   B.deleteProperty(BIKE_KEY + from);
 }
@@ -571,6 +571,9 @@ function lookMove_(from, to) {
 // 산 자전거만 스크립트 속성 'bike_이니셜' {own: {자전거: 산 값}, use: 타는 자전거}에 남겨요. 기록이 지워져 모자라게 돼도 산 자전거는 안 뺏어요.
 // 자전거 이름은 '브랜드-재질등급'(예: meybo-c4)이고 값은 끝 숫자(등급)로 정해요. 그래서 새 자전거는 live/bikes.js만 고치면 되고 다시 배포하지 않아요.
 const BIKE_KEY = 'bike_', BIKE_PRICE = [0, 2500, 4500, 8500, 13000, 26000];   // 다섯째는 회사 자전거가 아닌 우리가 만든 빛나는 자전거 (오로라 aurora-x5)
+// 부품: 아이디는 '칸-이름-등급' (w 휠, c 크랭크, h 핸들바, g 장갑). 끼운 것은 fit {칸: 아이디}에 남겨요. 5등급은 오로라 전용이라 오로라를 산 아이만 사요. 값은 live/gear.js의 PRICE와 같아야 해요
+const PART_RE = /^([wch]-[a-z0-9]{2,12}-[1-35]|g-[a-z0-9]{2,12}-[1-3])$/;
+const PART_PRICE = { w: [0, 300, 600, 1200, 0, 2000], c: [0, 250, 500, 900, 0, 1500], h: [0, 200, 400, 700, 0, 1000], g: [0, 150, 300, 500] };
 const SWEAT_MIN = 10, SWEAT_RACE = 10, SWEAT_RACES = 10;   // 페달을 돌린 1분에 10방울(하루 한도 없음), 경기 완주 10방울(하루 10번까지)
 /** 기록에서 센 땀방울 {이니셜: 모두 모은 수} */
 function sweat_() {
@@ -600,7 +603,8 @@ function sweat_() {
 function sweatAll_() { return cached_('sweat', sweat_); }
 function bikeOut_(rider, sw, saved) {
   const b = saved || propJson_(BIKE_KEY + rider), own = b.own || {}, ids = Object.keys(own), got = (sw || sweatAll_())[rider] || 0;
-  return { own: ids, use: own[b.use] != null ? b.use : '', got: got, left: Math.max(0, got - ids.reduce((a, k) => a + (+own[k] || 0), 0)) };
+  const fit = {}; Object.keys(b.fit || {}).forEach(s => { if (own[b.fit[s]] != null) fit[s] = b.fit[s]; });
+  return { own: ids, use: own[b.use] != null ? b.use : '', fit: fit, parts: true, got: got, left: Math.max(0, got - ids.reduce((a, k) => a + (+own[k] || 0), 0)) };
 }
 /** 모두의 자전거와 땀방울. 여기서 잘못돼도 아이 정보는 그대로 나가게 해요 */
 function bikes_() {
@@ -611,18 +615,24 @@ function bikes_() {
     return o;
   } catch (e) { return undefined; }
 }
+/** 낼 값: 같은 칸에 더 낮은 등급을 이미 샀으면 그 값을 빼 줘요 (가장 높은 것 하나만). 쓰던 것은 그대로 남아요 */
+function bikeCost_(id, own) {
+  const slot = x => PART_RE.test(x) ? x.charAt(0) : '', s = slot(id), price = s ? PART_PRICE[s] : BIKE_PRICE, t = +id.slice(-1);
+  return price[t] - Object.keys(own).reduce((m, k) => slot(k) === s && +k.slice(-1) < t ? Math.max(m, price[+k.slice(-1)] || 0) : m, 0);
+}
 /** 사기(buy)와 바꿔 타기(ride, 빈 글이면 기본 자전거). look_의 자물쇠 안에서만 불러서, 두 번 눌러도 폰 두 대로 눌러도 한 번만 사요. 안 되면 까닭을 돌려줘요 */
 function bikeSet_(rider, p) {
-  const id = String(p.buy || p.ride), b = propJson_(BIKE_KEY + rider), own = b.own = b.own || {};
+  const id = String(p.buy || p.ride), b = propJson_(BIKE_KEY + rider), own = b.own = b.own || {}, part = PART_RE.test(id);
   if (p.buy) {
-    if (!/^[a-z0-9]{2,12}-([ac][1-4]|x5)$/.test(id)) return { error: 'bike' };
+    if (part && id.slice(-1) === '5' && !Object.keys(own).some(k => /-x5$/.test(k))) return { error: 'bike' };
+    if (!part && !/^[a-z0-9]{2,12}-([ac][1-4]|x5)$/.test(id)) return { error: 'bike' };
     if (own[id] == null) {
-      const price = BIKE_PRICE[+id.slice(-1)], left = bikeOut_(rider, null, b).left;
+      const price = bikeCost_(id, own), left = bikeOut_(rider, null, b).left;
       if (left < price) return { error: 'sweat', need: price - left };
       own[id] = price;
     }
   } else if (id && own[id] == null) return { error: 'bike' };
-  b.use = id;
+  if (part) { b.fit = b.fit || {}; b.fit[id.charAt(0)] = id; } else b.use = id;
   setProp_(BIKE_KEY + rider, b);
   return null;
 }

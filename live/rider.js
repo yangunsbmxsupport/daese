@@ -207,6 +207,7 @@
 .rdE svg{width:.72em;height:.96em;margin-right:.28em;vertical-align:-.1em;color:rgb(84,190,255)}.rdC p{margin:0 0 8px;font-size:13px;color:rgb(166,166,166)}.rdC .rdD{margin:0;font-size:16px;color:rgb(244,244,244)}.rdD b{font:800 28px/1.1 "Barlow Condensed","Noto Sans KR",sans-serif}
 .rdG{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:8px;margin-bottom:10px}.rdE .rdG button{display:flex;flex-direction:column;align-items:stretch;gap:2px;padding:6px 8px 8px;text-align:left;font-weight:400;border:2px solid rgb(60,60,68)}.rdE .rdG button.on{border-color:rgb(255,255,255)}.rdE .rdG canvas{position:static;inset:auto;display:block;width:100%;height:auto;aspect-ratio:300/176;border-radius:8px;background:rgb(84,90,110)}.rdG b{margin-top:5px;font:700 17px/1.2 "Noto Sans KR",sans-serif}.rdG span{font-size:13px;line-height:1.25;color:rgb(190,190,196)}.rdG dl,.rdX dl{display:grid;grid-template-columns:auto 1fr;gap:1px 8px;margin:4px 0;font-size:13px;line-height:1.35}.rdG dt,.rdX dt{color:rgb(190,190,196)}.rdG dd,.rdX dd{margin:0;letter-spacing:.04em;color:rgb(255,217,26);white-space:nowrap}.rdG s,.rdX s{text-decoration:none;color:rgb(84,84,94)}.rdE .rdG em{margin:auto 0 0;padding:0;background:none;color:rgb(244,244,244);font:700 15px/1.2 "Noto Sans KR",sans-serif}.rdE .rdG em.now,.rdE .rdX em.now{color:rgb(120,200,255)}
 .rdX{border:2px solid rgb(60,60,68);border-radius:12px;padding:10px 12px 4px;margin-bottom:10px}.rdX1{display:flex;align-items:center;justify-content:space-between;gap:10px}.rdX em{font:700 17px/1.2 "Noto Sans KR",sans-serif;white-space:nowrap}.rdX label{display:block;margin:0 0 6px;font:700 15px/1.2 "Noto Sans KR",sans-serif}.rdX input{-webkit-appearance:none;appearance:none;display:block;width:100%;height:40px;margin:2px 0 0;padding:0;border:0;background:none;touch-action:pan-y;cursor:pointer}.rdX input::-webkit-slider-runnable-track{height:16px;border-radius:8px;background:RAINBOW}.rdX input::-moz-range-track{height:16px;border-radius:8px;background:RAINBOW}.rdX input::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;margin-top:-7px;border-radius:50%;background:rgb(255,255,255);border:3px solid rgb(18,18,22);box-shadow:0 0 0 2px rgb(255,255,255)}.rdX input::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:rgb(255,255,255);border:3px solid rgb(18,18,22)}.rdX input:focus{outline:0}.rdX input:focus-visible{outline:2px solid rgb(255,255,255);border-radius:8px}
+.rdA{margin:0 0 10px;padding:8px 10px;border:2px solid rgb(60,60,68);border-radius:12px}.rdA1{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 8px;font:700 15px/1.2 "Noto Sans KR",sans-serif}.rdA1 b{font:800 30px/1.05 "Barlow Condensed","Noto Sans KR",sans-serif}.rdC .rdA p{margin:6px 0 0}.rdA ol{list-style:none;display:grid;grid-template-columns:repeat(6,1fr);gap:3px;margin:6px 0 0;padding:0}.rdA li{padding:5px 0 4px;border-radius:6px;background:rgb(34,34,40);color:rgb(166,166,166);text-align:center;font:700 12px/1.15 "Noto Sans KR",sans-serif;white-space:nowrap}.rdA li b{display:block;font:800 17px/1.1 "Barlow Condensed","Noto Sans KR",sans-serif}.rdA li.ok{background:rgb(70,72,84);color:rgb(255,255,255)}.rdA li.nx{background:rgb(20,52,78);color:rgb(150,212,255)}.rdG dd.n{color:rgb(244,244,244);font-weight:700;letter-spacing:0}.rdE del{margin-right:5px;color:rgb(140,140,148);font-weight:400}.rdE .rdK button del{display:none}.rdE .rdN em{background:none;color:inherit;padding:0;font-size:13px}
 @media (min-height:481px){@container (max-width:640px){.rdE.rdE{height:100%;padding:12px}.rdM{flex:1 1 0;grid-template-columns:none;grid-template-rows:minmax(150px,1fr) auto}.rdC{max-height:46vh}.rdE .rdF button{padding:0 11px}}}
 @media (max-height:480px){.rdB canvas{display:none}.rdE.rdE{height:100%;padding:8px;gap:6px}.rdM{flex:1 1 0}.rdH h2{font-size:19px}.rdE button{min-height:36px}.rdE .rdWho button{min-height:34px}.rdE .rdS button{max-height:36px}}`;
   // [탭, 색 칸, 무늬 칸, 둘째 색 칸, 무늬 이름들, 둘째 색 이름, 색 칸 이름]
@@ -230,33 +231,50 @@
     function meet() { fresh = new Set(o.fresh ? o.fresh(key) : []); if (fresh.size) { const i = PARTS.findIndex(partNew); if (i >= 0) part = i; if (o.seen) o.seen(key); } }
     // ---------- 자전거 상점 ----------
     const BS = window.DaeseBikes, bk = k => o.bikes ? o.bikes.of(k) : { own: [], use: '', got: 0, left: 0, ready: false }, N = n => Math.floor(n).toLocaleString('ko-KR');
+    const GR = window.DaeseGear, item = id => GR && GR.get(id) || BS.get(id, PAL[L.bik][1], L), pay = (k, b) => GR && k.id && b.parts ? GR.cost(k.id, b.own) : { full: k.price, off: 0, pay: k.price }, isP = k => !!(k && k.s), wearing = () => o.badges && o.badges(key) || [];
+    /** 지금 자전거(또는 고른 자전거)에 끼운 부품까지 얹어서 */
+    const dress = (k, b, p) => GR ? Object.assign({}, k, { fit: Object.assign(GR.fits(Object.assign({}, b, { use: k.id })), p ? { [p.s]: p } : null) }) : k;
     const kindOf = id => { const k = BS.get(id); return k.x ? 'x' : k.carbon ? 'c' : 'a'; }, ride = k => BS && BS.get(bk(k).use, PAL[L.bik][1], L), isBike = () => PARTS[part][1] === 'bike', DROP = '<svg viewBox="0 0 12 16" aria-hidden="true"><path d="M6 0C6 0 0 7 0 10.5A5.5 5.5 0 0 0 6 16A5.5 5.5 0 0 0 12 10.5C12 7 6 0 6 0Z" fill="currentColor"/></svg>';
     const stars = k => `<dl>${BS.STAT.map((t, i) => `<dt>${t}</dt><dd aria-label="별 ${k.stars[i]}개">${'★'.repeat(k.stars[i])}<s>${'★'.repeat(5 - k.stars[i])}</s></dd>`).join('')}</dl>`;
-    const word = (k, b) => b.use === k.id ? '타는 중' : !k.id || b.own.includes(k.id) ? '내 자전거' : DROP + N(k.price);
+    const on1 = (k, b) => isP(k) ? (GR.fits(b)[k.s] || {}).id === k.id : b.use === k.id;
+    const word = (k, b) => { if (on1(k, b)) return isP(k) ? '쓰는 중' : '타는 중'; if (!k.id || b.own.includes(k.id)) return isP(k) ? '내 부품' : '내 자전거'; const c = pay(k, b); return DROP + (c.off ? `<del>${N(c.full)}</del>` : '') + N(c.pay); };
+    /** 공격력과 나라 사다리: 지금 어디까지 알맞은지, 다음 나라에는 무엇이면 되는지 */
+    function power(b) {
+      if (!GR) return ''; const s = GR.sum(b, wearing()), nx = GR.NEED.findIndex(x => x[1] > s.all), x = GR.NEED[nx]; let tip = '모든 나라에 알맞은 공격력이에요';
+      if (x) { const t = [0, 1, 2, 3, 4, 5].find(t => t > GR.tier(b.use) && GR.BIKE[t] + s.all - s.bike >= x[1]); tip = nx === 5 ? (s.bike === GR.BIKE[5] ? '전용 부품 세 가지를 다 끼우면 파리예요' : '파리에는 오로라와 전용 부품이 필요해요') : t ? `땀방울 ${N(BS.PRICE[t])}짜리 자전거면 ${x[0]}에 닿아요` : `${x[0]}까지 ${x[1] - s.all} 남았어요`; }
+      return `<div class="rdA"><div class="rdA1">공격력 <b>${N(s.all)}</b></div><ol>${GR.NEED.map((n, i) => `<li class="${s.all >= n[1] ? 'ok' : i === nx ? 'nx' : ''}">${n[0]}<b>${N(n[1])}</b></li>`).join('')}</ol><p class="rdD" style="font-size:15px">${tip}</p>${kind === 'p' ? `<p>자전거 ${s.bike} + 부품 ${s.w + s.c + s.h} + 장갑 ${s.g} + 옷과 헬멧 ${s.wear}</p><p>모글 왕국에서만 써요. 모자라도 팀이 함께 때리니까 같이 갈 수 있어요.</p>` : ''}</div>`;
+    }
+    const atkRow = k => GR ? `<dt>공격력</dt><dd class="n">${isP(k) ? '+' + k.atk : GR.BIKE[GR.tier(k.id)]}</dd>` : '';
+    const pcard = (k, b) => `<button type="button" data-b="${k.id}" class="${see === k.id ? 'on' : ''}" aria-pressed="${see === k.id}"><canvas width="300" height="176" aria-hidden="true"${k.x ? ' style="background:rgb(22,24,44)"' : ''}></canvas><b>${esc(k.brand)}</b><span>${esc(k.model)}</span><dl>${atkRow(k)}</dl><em class="${on1(k, b) ? 'now' : ''}">${word(k, b)}</em></button>`;
+    const parts = b => GR.SLOTS.map(([s, n]) => `<h3>${n}</h3><div class="rdG">${GR.LIST.filter(k => k.s === s).map(k => pcard(k, b)).join('')}</div>`).join('') + '<p>오로라 전용 부품은 오로라를 탈 때만 힘을 내요.</p>';
     function shop() {
       if (!BS) return '<p>자전거를 받지 못했어요. 인터넷을 확인하고 다시 열어 주세요</p>';
       const b = bk(key), L1 = BS.LIST.filter(k => !k.x && k.carbon === (kind === 'c')).sort((x, y) => b.own.includes(y.id) - b.own.includes(x.id) || x.price - y.price), list = kind === 'a' ? [BS.get('', PAL[L.bik][1])].concat(L1) : L1;
-      return `${b.ready ? `<p class="rdD">${DROP}<b>${N(b.left)}</b> 땀방울</p>` : ''}<p>${b.ready ? '페달을 오래 돌릴수록 모여요. 1분에 10개쯤이에요.' : '땀방울 상점은 곧 열려요. 지금은 구경만 할 수 있어요.'}</p><div class="rdT rdAC"><button type="button" data-kind="a" class="${kind === 'a' ? 'on' : ''}">알루미늄</button><button type="button" data-kind="c" class="${kind === 'c' ? 'on' : ''}">카본</button>${BS.has(BS.AUR) ? `<button type="button" data-kind="x" class="${kind === 'x' ? 'on' : ''}">오로라</button>` : ''}</div>${kind === 'x' ? aurora(b) : `<div class="rdG">${list.map(k => `<button type="button" data-b="${k.id}" class="${see === k.id ? 'on' : ''}" aria-pressed="${see === k.id}"><canvas width="300" height="176" aria-hidden="true"></canvas><b>${esc(k.brand)}</b><span>${esc(k.model)}</span>${stars(k)}<em class="${b.use === k.id ? 'now' : ''}">${word(k, b)}</em></button>`).join('')}</div>`}<p>무게 별이 많으면 ${BS.ZONE[0]}. 단단함은 ${BS.ZONE[1]}. 안정감은 ${BS.ZONE[2]}. 별 하나 차이는 아주 작아요. 단단함과 안정감은 게임에서 정한 점수예요.</p>`;
+      return `${b.ready ? `<p class="rdD">${DROP}<b>${N(b.left)}</b> 땀방울</p>` : ''}<p>${b.ready ? '페달을 오래 돌릴수록 모여요. 1분에 10개쯤이에요.' : '땀방울 상점은 곧 열려요. 지금은 구경만 할 수 있어요.'}</p><div class="rdT rdAC"><button type="button" data-kind="a" class="${kind === 'a' ? 'on' : ''}">알루미늄</button><button type="button" data-kind="c" class="${kind === 'c' ? 'on' : ''}">카본</button>${BS.has(BS.AUR) ? `<button type="button" data-kind="x" class="${kind === 'x' ? 'on' : ''}">오로라</button>` : ''}${GR ? `<button type="button" data-kind="p" class="${kind === 'p' ? 'on' : ''}">부품</button>` : ''}</div>${power(b)}${kind === 'p' ? parts(b) : kind === 'x' ? aurora(b) : `<div class="rdG">${list.map(k => `<button type="button" data-b="${k.id}" class="${see === k.id ? 'on' : ''}" aria-pressed="${see === k.id}"><canvas width="300" height="176" aria-hidden="true"></canvas><b>${esc(k.brand)}</b><span>${esc(k.model)}</span>${stars(k).replace('</dl>', atkRow(k) + '</dl>')}<em class="${b.use === k.id ? 'now' : ''}">${word(k, b)}</em></button>`).join('')}</div>`}<p${kind === 'p' ? ' hidden' : ''}>${GR && b.parts ? '더 좋은 자전거로 올라갈 때는 가진 자전거 값을 빼 줘요. 타던 자전거도 그대로 남아요.<br>' : ''}무게 별이 많으면 ${BS.ZONE[0]}. 단단함은 ${BS.ZONE[1]}. 안정감은 ${BS.ZONE[2]}. 별 하나 차이는 아주 작아요. 단단함과 안정감은 게임에서 정한 점수예요.</p>`;
     }
     /** 오로라: 별과 빛 색 막대 둘 */
     function aurora(b) {
       const k = BS.get(BS.AUR, null, L), own = b.own.includes(k.id), bar = (c, n) => `<label>${n}<input type="range" min="0" max="${BS.HUES}" step="1" value="${L[c]}" data-g="${c}" aria-label="${n}"></label>`;
-      return `<div class="rdX">${bar('gf', '프레임 빛 색')}${bar('gw', '바퀴 빛 색')}<div class="rdX1">${stars(k)}<em class="${b.use === k.id ? 'now' : ''}">${word(k, b)}</em></div><p>${own ? '막대를 밀면 빛 색이 바뀌어요.' : '색은 사기 전에도 바꿔 볼 수 있어요.'} 어떤 색을 골라도 밝게 빛나요.</p></div>`;
+      return `<div class="rdX">${bar('gf', '프레임 빛 색')}${bar('gw', '바퀴 빛 색')}<div class="rdX1">${stars(k).replace('</dl>', atkRow(k) + '</dl>')}<em class="${b.use === k.id ? 'now' : ''}">${word(k, b)}</em></div><p>${own ? '막대를 밀면 빛 색이 바뀌어요.' : '색은 사기 전에도 바꿔 볼 수 있어요.'} 어떤 색을 골라도 밝게 빛나요.</p></div>`;
     }
     /** 고른 자전거 이름과 단추 (미리보기 위에) */
     function desk() {
       const d = q('.rdK'); d.hidden = !(isBike() && BS); if (d.hidden) { d.innerHTML = ''; return; }
-      const b = bk(key), k = BS.get(see, PAL[L.bik][1]), own = !k.id || b.own.includes(k.id), lack = k.price - b.left;
-      d.innerHTML = `<p><b>${esc(k.brand)}${k.x ? '' : ' ' + esc(k.model)}</b><span>${k.x ? esc(k.model) : k.carbon ? '카본' : '알루미늄'}${k.g ? `, 프레임 ${N(k.g)} g` : ''}</span></p><button type="button" data-a="${own ? 'ride' : 'buy'}"${b.use === k.id || (!own && (lack > 0 || !b.ready)) ? ' disabled' : ''}>${b.use === k.id ? '타는 중' : own ? '이 자전거 타기' : !b.ready ? '곧 열려요' : lack > 0 ? `${DROP}${N(lack)} 더 모으면 돼요` : `${DROP}${N(k.price)} 내고 사기`}</button>`;
+      const b = bk(key), k = item(see), own = !k.id || b.own.includes(k.id), c = pay(k, b), lack = c.pay - b.left;
+      if (isP(k)) {
+        const on = on1(k, b), no = k.x && b.use !== BS.AUR, need = k.x && !b.own.includes(BS.AUR);
+        d.innerHTML = `<p><b>${esc(k.brand)} ${esc(k.model)}</b><span>${esc(k.mat)}, 공격력 +${k.atk}</span></p><button type="button" data-a="${own ? 'ride' : 'buy'}"${on || no && own || need || (!own && (lack > 0 || !b.ready || !b.parts)) ? ' disabled' : ''}>${on ? '쓰는 중' : need ? '오로라를 먼저 사야 해요' : own ? (no ? '오로라를 탈 때 쓸 수 있어요' : k.s === 'g' ? '이 장갑 끼기' : '이 부품 끼우기') : !b.ready || !b.parts ? '곧 열려요' : lack > 0 ? `${DROP}${N(lack)} 더 모으면 돼요` : `${DROP}${N(c.pay)} 내고 사기`}</button>`; return;
+      }
+      d.innerHTML = `<p><b>${esc(k.brand)}${k.x ? '' : ' ' + esc(k.model)}</b><span>${k.x ? esc(k.model) : k.carbon ? '카본' : '알루미늄'}${k.g ? `, 프레임 ${N(k.g)} g` : ''}</span></p><button type="button" data-a="${own ? 'ride' : 'buy'}"${b.use === k.id || (!own && (lack > 0 || !b.ready)) ? ' disabled' : ''}>${b.use === k.id ? '타는 중' : own ? '이 자전거 타기' : !b.ready ? '곧 열려요' : lack > 0 ? `${DROP}${N(lack)} 더 모으면 돼요` : `${DROP}${N(c.pay)} 내고 사기`}</button>`;
     }
     function buy(id) {
-      const k = BS.get(id, null, L), b = bk(key), who1 = key;
-      lock(host, { key, has: true, free: !o.bikes.pin, head: `${k.brand} ${k.model}`, say: `땀방울 ${N(k.price)}개를 내고 사요.<br>사고 나면 ${N(b.left - k.price)}개가 남아요.<br>산 자전거는 되돌릴 수 없어요.`, go: '사기', pic: g2 => { if (k.x) { g2.fillStyle = 'rgb(22,24,44)'; g2.fillRect(0, 0, 600, 300); } BS.fit(g2, k, 16, 12, 568, 276); },
+      const k = item(id), b = bk(key), who1 = key, c = pay(k, b), pt = isP(k);
+      lock(host, { key, has: true, free: !o.bikes.pin, head: `${k.brand} ${k.model}`, say: `${c.off ? `가진 ${pt ? '부품' : '자전거'} 값 ${N(c.off)}개를 빼 줘요.<br>` : ''}땀방울 ${N(c.pay)}개를 내고 사요.<br>사고 나면 ${N(b.left - c.pay)}개가 남아요.<br>산 ${pt ? '것은' : '자전거는'} 되돌릴 수 없어요.`, go: '사기', pic: g2 => { if (k.x) { g2.fillStyle = 'rgb(22,24,44)'; g2.fillRect(0, 0, 600, 300); } if (pt) GR.pic(g2, k, 16, 12, 568, 276, L); else BS.fit(g2, k, 16, 12, 568, 276); },
         check: (pin, first) => o.bikes.buy(who1, id, pin, first), ok: () => { if (done) return; paint(); if (o.changed) o.changed(); } });
     }
     const at = (k, v) => `data-c="${k}" data-v="${v}" class="${L[k] === v ? 'on' : ''}" aria-pressed="${L[k] === v}"`;
     const sw = (k, h) => `<h3>${h}</h3><div class="rdS">${PAL.map((p, i) => !state(k, i) ? '' : `<button type="button" ${at(k, i)} aria-label="${p[0]}" title="${p[0]}" style="background:${i > 15 ? `linear-gradient(135deg,${rgb(mixC(p[1], WHITE, .65))},${rgb(p[1])} 45%,${rgb(mixC(p[1], BLACK, .35))})` : rgb(p[1])}">${tag(k, i)}</button>`).join('')}</div>`;
-    const nm = (k, h, N) => `<h3>${h}</h3><div class="rdN">${N.map((n, i) => !state(k, i) ? '' : `<button type="button" ${at(k, i)}>${n}${tag(k, i)}</button>`).join('')}</div>`;
+    const nm = (k, h, N) => `<h3>${h}</h3><div class="rdN">${N.map((n, i) => !state(k, i) ? '' : `<button type="button" ${at(k, i)}>${n}${GR && (GR.WEAR[k] || {})[i] ? `<em>공격력 +${GR.WEAR[k][i]}</em>` : ''}${tag(k, i)}</button>`).join('')}</div>`;
     const anyX = () => EXTRA.some(x => x[2].some((n, i) => i && state(x[0], i)));
     function paint() {
       const p = PARTS[part];
@@ -265,7 +283,7 @@
         + (p[1] === 'bike' ? shop() : p[1] === 'sp' ? EXTRA.map(x => nm(x[0], x[1], x[2])).join('') : sw(p[1], p[0] + ' 색')
         + (p[2] ? nm(p[2], '무늬', p[4]) + (L[p[2]] || p[2] === 'hp' ? sw(p[3], p[5]) : '') : p[3] ? sw(p[3], p[5]) : ''));
       q('[data-a="undo"]').disabled = !undo.length; desk();
-      if (BS) cc.querySelectorAll('.rdG canvas').forEach(c => { const g2 = c.getContext('2d'); if (g2) BS.fit(g2, BS.get(c.parentNode.dataset.b, PAL[L.bik][1]), 6, 4, 288, 168, true); });
+      if (BS) cc.querySelectorAll('.rdG canvas').forEach(c => { const g2 = c.getContext('2d'); if (!g2) return; const k = item(c.parentNode.dataset.b); if (isP(k)) GR.pic(g2, k, 6, 5, 288, 166, L); else BS.fit(g2, k, 6, 4, 288, 168, true); });
 
     }
     function put(n, back) { if (!back) { undo.push(L); if (undo.length > 30) undo.shift(); } L = n; o.set(key, pack(L)); paint(); }
@@ -273,7 +291,7 @@
       const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
       if (d.k) { if (o.may && !o.may(d.k)) { close(); o.ask(d.k); return; } key = d.k; if (PARTS[part][1] === 'sp') part = 0; if (o.pick) o.pick(key); L = Object.assign({}, o.look(key)); undo = []; see = bk(key).use; meet(); const x = who.scrollLeft; paint(); who.scrollLeft = x; }
       else if (d.p) { part = +d.p; see = bk(key).use; if (isBike() && BS) kind = kindOf(see); cc.scrollTop = 0; paint(); }
-      else if (d.kind) { if (d.kind === 'x') see = BS.AUR; else if (kind === 'x') see = kindOf(bk(key).use) === d.kind ? bk(key).use : d.kind === 'a' ? '' : BS.LIST.find(k => k.carbon && !k.x).id; kind = d.kind; paint(); }
+      else if (d.kind) { if (d.kind === 'x') see = BS.AUR; else if (d.kind === 'p') see = (GR.fits(bk(key)).w || GR.LIST[0]).id; else if (kind === 'x' || kind === 'p') see = kindOf(bk(key).use) === d.kind ? bk(key).use : d.kind === 'a' ? '' : BS.LIST.find(k => k.carbon && !k.x).id; kind = d.kind; paint(); }
       else if (d.b != null) { see = d.b; const y = cc.scrollTop; paint(); cc.scrollTop = y; }
       else if (d.a === 'ride') { o.bikes && o.bikes.ride(key, see); const y = cc.scrollTop; paint(); cc.scrollTop = y; if (o.changed) o.changed(); }
       else if (d.a === 'buy') buy(see);
@@ -301,8 +319,8 @@
       const r = cv.parentNode.getBoundingClientRect(), dp = Math.min(2, window.devicePixelRatio || 1), w = Math.round(r.width * dp), h = Math.round(r.height * dp); if (!w || !h) return;
       if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
       if (isBike() && BS) {   // 자전거 탭에서는 옆에서 본 자전거를 크게. 이름과 단추 자리는 비워 둬요
-        const nt = see === BS.AUR, top = 8 * dp, bot = (q('.rdK').offsetHeight + 6) * dp, sky = g.createLinearGradient(0, 0, 0, h); sky.addColorStop(0, nt ? 'rgb(18,20,40)' : 'rgb(104,112,136)'); sky.addColorStop(1, nt ? 'rgb(34,36,58)' : 'rgb(62,68,86)'); g.fillStyle = sky; g.fillRect(0, 0, w, h); ofs += dt * 2.2;
-        BS.fit(g, BS.get(see, PAL[L.bik][1], L), 10 * dp, top, w - 20 * dp, Math.max(20, h - top - bot), false, ofs); return;
+        const sk = item(see), b0 = bk(key), sb = isP(sk) ? BS.get(sk.x ? BS.AUR : b0.use, PAL[L.bik][1], L) : sk, nt = sb.id === BS.AUR, top = 8 * dp, bot = (q('.rdK').offsetHeight + 6) * dp, sky = g.createLinearGradient(0, 0, 0, h); sky.addColorStop(0, nt ? 'rgb(18,20,40)' : 'rgb(104,112,136)'); sky.addColorStop(1, nt ? 'rgb(34,36,58)' : 'rgb(62,68,86)'); g.fillStyle = sky; g.fillRect(0, 0, w, h); ofs += dt * 2.2;
+        if (isP(sk) && sk.s === 'g') GR.pic(g, sk, 14 * dp, top + 6 * dp, w - 28 * dp, Math.max(20, h - top - bot - 12 * dp), L); else BS.fit(g, dress(sb, b0, isP(sk) ? sk : null), 10 * dp, top, w - 20 * dp, Math.max(20, h - top - bot), false, ofs); return;
       }
       const H = h * .62, sz = mix(1.08, clamp(o.size ? o.size(key) : 1, .74, 1.3), .4), foot = h - 14 * dp, sc = Math.min((foot - 10 * dp) / (L.hat ? 2.25 : 2.05), w / 1.15), sky = g.createLinearGradient(0, 0, 0, H);
       sky.addColorStop(0, 'rgb(20,22,52)'); sky.addColorStop(1, 'rgb(70,62,128)'); g.fillStyle = sky; g.fillRect(0, 0, w, H); g.fillStyle = 'rgb(150,112,78)'; g.fillRect(0, H, w, h - H);

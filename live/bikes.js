@@ -69,6 +69,8 @@
     g.lineWidth = w; g.strokeStyle = rgb(mixC(c, [255, 255, 255], .5)); g.stroke();
   }
   // 옆모습 자리 (cm, 뒷바퀴 축이 x 0, 바닥이 y 0)
+  /** 끼운 부품(k.fit: live/gear.js의 부품들)의 색. 없으면 원래 색 */
+  const part = (k, s) => k.fit && k.fit[s] || null, pc = (k, s, def) => { const p = part(k, s); return p ? rgb(p.a) : def; }, pb = (k, s, def) => { const p = part(k, s); return p && p.b ? rgb(p.b) : def; };
   const AX = [0, -25], BB = [37, -29], ST = [27, -55], HT = [73, -67], HB = [77, -54], FX = [95, -25];
   /** 오로라 옆모습: 물결 하나로 이어진 검은 몸에 빛줄기가 흘러요 */
   function wave(g, k, roll) {
@@ -76,9 +78,9 @@
     for (const x of [AX[0], FX[0]]) {   // 바퀴: 빛나는 테와 물결 날개 셋
       g.save(); g.translate(x, -25); g.fillStyle = 'rgba(14,15,22,.72)'; g.beginPath(); g.arc(0, 0, 21, 0, 7); g.fill(); g.lineWidth = 4.6; g.strokeStyle = 'rgb(46,49,62)'; g.beginPath(); g.arc(0, 0, 22.7, 0, 7); g.stroke();
       g.save(); g.rotate(roll || 0); for (let i = 0; i < 3; i++) { g.rotate(Math.PI * 2 / 3); g.beginPath(); g.moveTo(1, -2); g.bezierCurveTo(7, -9, 13, -2, 18.6, -7); g.lineTo(18.9, 2); g.bezierCurveTo(13, 5, 8, -2, 1, 3); g.closePath(); g.fillStyle = 'rgb(42,45,60)'; g.fill(); g.beginPath(); g.moveTo(2, 0); g.bezierCurveTo(8, -6, 12, 2, 18, -3); glow(g, k.gb, .7, true); } g.restore();
-      g.beginPath(); g.arc(0, 0, 19.4, 0, 7); glow(g, k.gb, 1.9); g.fillStyle = OUT; g.beginPath(); g.arc(0, 0, 3.6, 0, 7); g.fill(); g.beginPath(); g.arc(0, 0, 2, 0, 7); g.fillStyle = rgb(k.gb); g.fill(); g.restore();
+      g.beginPath(); g.arc(0, 0, 19.4, 0, 7); glow(g, k.gb, 1.9); if (part(k, 'w') && part(k, 'w').x) { g.beginPath(); g.arc(0, 0, 12.5, 0, 7); glow(g, k.gb, 1.1); g.beginPath(); g.arc(0, 0, 24.2, 0, 7); glow(g, k.gb, .6, true); } g.fillStyle = OUT; g.beginPath(); g.arc(0, 0, 3.6, 0, 7); g.fill(); g.beginPath(); g.arc(0, 0, 2, 0, 7); g.fillStyle = rgb(k.gb); g.fill(); g.restore();
     }
-    tube([HB[0], HB[1], HB[0] + 7, HB[1] + 8, FX[0], FX[1]], 4.4, rgb(k.b)); tube([HT[0] + 2, HT[1] - 4, HT[0] + 2, HT[1] - 20], 2.4, 'rgb(150,154,168)'); tube([HT[0] + 2, HT[1] - 20, HT[0] - 8, HT[1] - 22], 3, 'rgb(40,40,48)');
+    tube([HB[0], HB[1], HB[0] + 7, HB[1] + 8, FX[0], FX[1]], 4.4, rgb(k.b)); tube([HT[0] + 2, HT[1] - 4, HT[0] + 2, HT[1] - 20], 2.4, pc(k, 'h', 'rgb(150,154,168)')); if (part(k, 'h') && part(k, 'h').x) { g.beginPath(); g.moveTo(HT[0] + 2, HT[1] - 6); g.lineTo(HT[0] + 2, HT[1] - 19); glow(g, k.ga, 1.3); } tube([HT[0] + 2, HT[1] - 20, HT[0] - 8, HT[1] - 22], 3, 'rgb(40,40,48)');
     // 몸: 머리에서 뒷바퀴 축까지 물결 한 장, 가운데는 뚫려 있어요
     g.beginPath(); g.moveTo(69, -72); g.bezierCurveTo(56, -60, 42, -56, 25, -60); g.bezierCurveTo(21, -60, 21, -56, 23, -53); g.bezierCurveTo(20, -41, 10, -35, -3, -28); g.lineTo(-3, -22); g.bezierCurveTo(12, -23, 24, -22, 37, -22); g.bezierCurveTo(50, -24, 62, -42, 80, -51); g.lineTo(76, -72); g.closePath();
     g.moveTo(31, -52); g.bezierCurveTo(44, -51, 55, -53, 64, -58); g.bezierCurveTo(56, -50, 48, -40, 40, -36); g.bezierCurveTo(33, -38, 30, -45, 31, -52); g.closePath();
@@ -89,7 +91,7 @@
     g.beginPath(); g.moveTo(HB[0] + 1, HB[1] + 3); g.quadraticCurveTo(HB[0] + 8, HB[1] + 10, FX[0] - 1, FX[1] - 3); glow(g, k.ga, 1.1);
     tube([ST[0], ST[1] - 4, ST[0] - 1, ST[1] - 7], 2.2, M); tube([ST[0] - 11, ST[1] - 9.5, ST[0] + 9, ST[1] - 8], 3, 'rgb(34,34,40)');
     g.beginPath(); g.arc(BB[0], BB[1], 8.2, 0, 7); g.lineWidth = 2; g.strokeStyle = 'rgb(190,194,204)'; g.stroke(); g.lineWidth = .9; g.strokeStyle = 'rgb(90,94,104)'; g.beginPath(); g.moveTo(BB[0], BB[1] - 8.2); g.lineTo(0, -28); g.moveTo(BB[0], BB[1] + 8.2); g.lineTo(0, -22); g.stroke();
-    tube([BB[0], BB[1], BB[0] + 15, BB[1] + 5], 2.6, M); tube([BB[0] + 11, BB[1] + 5, BB[0] + 20, BB[1] + 5], 2.4, 'rgb(40,40,48)'); g.beginPath(); g.arc(BB[0], BB[1], 2.4, 0, 7); g.fillStyle = rgb(k.ga); g.fill();
+    tube([BB[0], BB[1], BB[0] + 15, BB[1] + 5], 2.6, pc(k, 'c', M)); if (part(k, 'c') && part(k, 'c').x) { g.beginPath(); g.arc(BB[0], BB[1], 7.2, 0, 7); glow(g, k.gb, 1.1); g.beginPath(); g.moveTo(BB[0] + 3, BB[1] + 1); g.lineTo(BB[0] + 13, BB[1] + 4.3); glow(g, k.gb, .9); } tube([BB[0] + 11, BB[1] + 5, BB[0] + 20, BB[1] + 5], 2.4, 'rgb(40,40,48)'); g.beginPath(); g.arc(BB[0], BB[1], 2.4, 0, 7); g.fillStyle = rgb(k.ga); g.fill();
   }
   /** 옆에서 본 자전거. frame: 프레임만 (상점 카드). 부르는 쪽에서 cm 크기로 맞춰 놓아요 */
   function side(g, k, frame, roll) {
@@ -97,14 +99,14 @@
     const A = rgb(k.a), BC = rgb(k.b), D = rgb(mixC(k.a, [0, 0, 0], .28)), f = k.carbon ? 1.18 : 1; g.lineCap = 'round'; g.lineJoin = 'round';
     const tube = (p, w, col) => { line(g, p, w + 1.8, OUT); line(g, p, w, col); };
     if (!frame) for (const x of [AX[0], FX[0]]) {   // 바퀴
-      g.save(); g.translate(x, -25); g.lineWidth = 4.6; g.strokeStyle = 'rgb(20,20,24)'; g.beginPath(); g.arc(0, 0, 22.7, 0, 7); g.stroke(); g.lineWidth = 2.2; g.strokeStyle = 'rgb(112,116,128)'; g.beginPath(); g.arc(0, 0, 19.4, 0, 7); g.stroke();
-      g.rotate(roll || 0); g.lineWidth = .45; g.strokeStyle = 'rgba(210,214,224,.6)'; g.beginPath(); for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8; g.moveTo(0, 0); g.lineTo(Math.cos(a) * 18.6, Math.sin(a) * 18.6); } g.stroke(); g.fillStyle = 'rgb(150,154,166)'; g.beginPath(); g.arc(0, 0, 2.8, 0, 7); g.fill(); g.restore();
+      g.save(); g.translate(x, -25); g.lineWidth = 4.6; g.strokeStyle = 'rgb(20,20,24)'; g.beginPath(); g.arc(0, 0, 22.7, 0, 7); g.stroke(); const wp = part(k, 'w'), cf = wp && wp.m === 'cf'; g.lineWidth = cf ? 4 : 2.2; g.strokeStyle = pc(k, 'w', 'rgb(112,116,128)'); g.beginPath(); g.arc(0, 0, cf ? 18.4 : 19.4, 0, 7); g.stroke(); if (cf) { g.lineWidth = 1.5; g.strokeStyle = rgb(wp.b); for (const q of [.4, 2.5, 4.6]) { g.beginPath(); g.arc(0, 0, 18.4, q + (roll || 0), q + .8 + (roll || 0)); g.stroke(); } }
+      g.rotate(roll || 0); g.lineWidth = .45; g.strokeStyle = 'rgba(210,214,224,.6)'; g.beginPath(); for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8; g.moveTo(0, 0); g.lineTo(Math.cos(a) * 18.6, Math.sin(a) * 18.6); } g.stroke(); g.fillStyle = pb(k, 'w', 'rgb(150,154,166)'); g.beginPath(); g.arc(0, 0, 2.8, 0, 7); g.fill(); g.restore();
     }
     // 뒤쪽 삼각형
     tube([AX[0], AX[1], BB[0], BB[1]], 3.2 * f, D);
     if (k.rear === 0) tube([AX[0], AX[1], ST[0] + 1, ST[1] + 5], 2.5 * f, D); else if (k.rear === 1) tube([AX[0], AX[1], 12, -45, ST[0] + 2, ST[1] + 9], 3 * f, D); else tube([AX[0], AX[1], 9, -32, 30, -41], 3 * f, D);
     // 앞쪽: 포크와 핸들
-    if (!frame) { tube([HB[0], HB[1], HB[0] + 5, HB[1] + 9, FX[0], FX[1]], 3.6, BC); tube([HT[0] - 1, HT[1] - 3, HT[0] + 3, HT[1] - 6], 3.4, 'rgb(60,62,72)'); tube([HT[0] + 3, HT[1] - 6, HT[0] + 2, HT[1] - 20], 2.2, 'rgb(196,200,210)'); tube([HT[0] + 2, HT[1] - 20, HT[0] - 8, HT[1] - 22], 3, 'rgb(40,40,48)'); }
+    if (!frame) { tube([HB[0], HB[1], HB[0] + 5, HB[1] + 9, FX[0], FX[1]], 3.6, BC); tube([HT[0] - 1, HT[1] - 3, HT[0] + 3, HT[1] - 6], 3.4, 'rgb(60,62,72)'); tube([HT[0] + 3, HT[1] - 6, HT[0] + 2, HT[1] - 20], part(k, 'h') && part(k, 'h').m === 'cf' ? 2.9 : 2.2, pc(k, 'h', 'rgb(196,200,210)')); if (part(k, 'h')) line(g, [HT[0] + 2.6, HT[1] - 11, HT[0] + 2.4, HT[1] - 15], 2, pb(k, 'h')); tube([HT[0] + 2, HT[1] - 20, HT[0] - 8, HT[1] - 22], 3, 'rgb(40,40,48)'); }
     // 윗 튜브: 브랜드마다 모양이 달라요
     const w = 4.2 * f, a = [ST[0] + 1, ST[1] + 3], b = [HT[0] + 1, HT[1] + 3];
     tube([BB[0], BB[1], ST[0], ST[1]], 4 * f, A);
@@ -126,7 +128,7 @@
     if (frame) return;
     tube([ST[0], ST[1], ST[0] - 1, ST[1] - 5], 2.2, 'rgb(60,62,72)'); tube([ST[0] - 11, ST[1] - 7.5, ST[0] + 9, ST[1] - 6], 3, 'rgb(34,34,40)');
     g.lineWidth = 2; g.strokeStyle = 'rgb(190,194,204)'; g.beginPath(); g.arc(BB[0], BB[1], 8.5, 0, 7); g.stroke(); g.lineWidth = .9; g.strokeStyle = 'rgb(90,94,104)'; g.beginPath(); g.moveTo(BB[0], BB[1] - 8.5); g.lineTo(0, -28); g.moveTo(BB[0], BB[1] + 8.5); g.lineTo(0, -22); g.stroke();
-    tube([BB[0], BB[1], BB[0] + 15, BB[1] + 5], 2.6, 'rgb(60,62,72)'); tube([BB[0] + 11, BB[1] + 5, BB[0] + 20, BB[1] + 5], 2.4, 'rgb(40,40,48)');
+    tube([BB[0], BB[1], BB[0] + 15, BB[1] + 5], 2.6, pc(k, 'c', 'rgb(60,62,72)')); if (part(k, 'c')) line(g, [BB[0] + 8, BB[1] + 2.7, BB[0] + 11.5, BB[1] + 3.8], 1, pb(k, 'c')); tube([BB[0] + 11, BB[1] + 5, BB[0] + 20, BB[1] + 5], 2.4, 'rgb(40,40,48)');
   }
   /** 캔버스 칸 (x, y, w, h) 안에 꼭 맞게 */
   function fit(g, k, x, y, w, h, frame, roll) {
