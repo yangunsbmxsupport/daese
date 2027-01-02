@@ -95,10 +95,12 @@
   /** 아이마다 잘한 것 하나 */
   const good = r => r.king ? '스타트왕!' : r.gapped ? '첫 점프 성공!' : r.jumps > 0 ? `점프 ${r.jumps}번!` : r.mans > 0 ? `매뉴얼 ${r.mans}번!` : r.fin ? '완주!' : `최고 ${Math.round(r.top)}rpm!`;
 
-  const T0 = 1.5, STEP = 2.7, BLOCK = { 1: .62, 2: .42, 3: .28 }, AT = { 2: -1.06, 1: 0, 3: 1.06 }, HOLD = 7;
+  const T0 = 1.5, STEP = 2.7, LOW = { 2: .42, 3: .28 }, AT = { 2: -1.06, 1: 0, 3: 1.06 }, HOLD = 6, LAST = 1.1, SIDE = .46;
   /** 시상식 하나. P: 달린 자리 차례의 아이들 [{ key, look, h, col, rank, fin, jumps, mans, gapped, king, top }], name 경기장 이름, on(무슨 일) 소리 낼 때 */
   function make(P, name, on) {
-    const won = [3, 2, 1].map(n => P.find(r => r.fin && r.rank === n)).filter(Boolean), rest = P.filter(r => !won.includes(r)), all = T0 + won.length * STEP, end = all + HOLD;
+    const won = [3, 2, 1].map(n => P.find(r => r.fin && r.rank === n)).filter(Boolean), rest = P.filter(r => !won.includes(r)), all = T0 + won.length * STEP + LAST, end = all + HOLD, champ = won.find(r => r.rank === 1);
+    // 1위 시상대는 키가 작은 아이가 서도 머리가 가장 높게 올려요
+    const BLOCK = { 1: Math.max(.68, ...won.filter(r => r !== champ && champ).map(r => LOW[r.rank] - headTop(r.h) + headTop(champ.h) + .16)), 2: LOW[2], 3: LOW[3] };
     let t = 0, hit = 0, party = false, bits = [], last = 0;
     const fling = (n, x, y, vx, vy) => { for (let i = 0; i < n && bits.length < 260; i++) bits.push({ x: x + (Math.random() - .5) * .5, y, vx: (Math.random() - .5) * vx, vy: -vy * (.5 + Math.random() * .6), c: PAL[[0, 3, 5, 2, 7, 10][i % 6]][1], a: Math.random() * 6, s: .05 + Math.random() * .04 }); };
     return {
@@ -114,8 +116,8 @@
       },
       draw(g, W, H) {
         // 넓은 화면은 양옆에, 세로로 긴 화면은 앞줄에 서요. 더 크게 보이는 쪽을 골라요
-        const nL = Math.ceil(rest.length / 2), side = Math.max(nL, 1), w1 = 3.3 + side * 2 * .5, sA = Math.min(H / 4.25, W / w1), sB = Math.min(H / 6.65, W / Math.max(3.4, rest.length * .5 + .2)), row = rest.length > 0 && sB > sA * 1.08, sc = row ? sB : sA;
-        const labH = .66, y0 = row ? (H - sc * 6.65) * .5 + sc * 3.48 : H - sc * (labH + .08) - (H - sc * 4.25) * .35, cx = W / 2, gap = row ? Math.min(.62, (W / sc - .2) / Math.max(1, rest.length)) : Math.min(.66, (W / sc / 2 - 1.62) / side), fs = (px, f, w) => { g.font = `${w || 400} ${px}px ${f}`; };
+        const nL = Math.ceil(rest.length / 2), side = Math.max(nL, 1), w1 = rest.length ? 2 * (1.62 + SIDE + .47 * (side - .5)) : 4, sA = Math.min(H / 4.25, W / w1), sB = Math.min(H / 6.65, W / Math.max(3.4, (rest.length - 1) * .5 + SIDE * 2)), row = rest.length > 0 && sB > sA * 1.08, sc = row ? sB : sA;
+        const labH = .66, y0 = row ? (H - sc * 6.65) * .5 + sc * 3.48 : H - sc * (labH + .08) - (H - sc * 4.25) * .35, cx = W / 2, gap = row ? Math.min(.62, (W / sc - SIDE * 2) / Math.max(1, rest.length - 1)) : Math.min(.66, (W / sc / 2 - 1.62 - SIDE) / (side - .5)), fs = (px, f, w) => { g.font = `${w || 400} ${px}px ${f}`; };
         const txt = (s, x, y, px, col, f, w, max) => { fs(px, f || HAN, w); const q = g.measureText(s).width; if (max && q > max) { px *= max / q; fs(px, f || HAN, w); } g.fillStyle = col; g.fillText(s, x, y); return Math.min(q, max || q); };
         g.textAlign = 'center'; g.textBaseline = 'alphabetic';
         // 밤하늘과 조명, 관중석
@@ -129,16 +131,16 @@
         { const gr = g.createRadialGradient(cx, y0, 0, cx, y0, sc * 3); gr.addColorStop(0, 'rgba(200,212,255,.22)'); gr.addColorStop(1, 'rgba(200,212,255,0)'); g.save(); g.translate(0, y0 * .8); g.scale(1, .2); g.fillStyle = gr; g.restore(); }
         // 지금 누구 차례인지
         const i = Math.floor((t - T0) / STEP), now = t >= T0 && i < won.length ? won[i] : null, u = now ? (t - T0) / STEP - i : 0, yT = y0 - sc * 2.92;
-        { const head = now ? `${now.rank}위 ${NAME[now.rank]}` : party ? '모두 잘 달렸어요!' : '시상식', col = now ? rgb(METAL[now.rank]) : 'rgb(255,255,255)'; txt(name, cx, yT - sc * .35, sc * .17, 'rgb(180,186,206)', '"Noto Sans KR",sans-serif', 700, W * .9); txt(head, cx, yT, sc * .34, col, HAN, 400, W * .94); }
+        { const who = now || (t >= T0 && !party ? won[won.length - 1] : null), head = who ? `${who.rank}위 ${NAME[who.rank]}` : party ? '모두 잘 달렸어요!' : '시상식', col = who ? rgb(METAL[who.rank]) : 'rgb(255,255,255)'; txt(name, cx, yT - sc * .35, sc * .17, 'rgb(180,186,206)', '"Noto Sans KR",sans-serif', 700, W * .9); txt(head, cx, yT, sc * .34, col, HAN, 400, W * .94); }
         const at = (x, y, k, f) => { g.save(); g.translate(cx + x * sc, y0 + y * sc); g.scale(sc * k, sc * k); f(); g.restore(); };
         const ok = r => t >= T0 + won.indexOf(r) * STEP + STEP * .62, lift = ease((t - all) / .5);
         // 메달 걸어 주는 어른: 오른쪽에서 걸어와 아이 뒤에 서서, 머리 위로 목에 걸어 줘요 (얼굴을 안 가려요)
         const spot = r => ({ x: AT[r.rank], y: -BLOCK[r.rank] - Math.max(0, headTop(1.06) - headTop(r.h) + .3) }), out = { x: W / sc / 2 + .6, y: 0 };
         const hand = (v, r) => { if (v.med) medal(g, cx + v.med.x * sc, y0 + v.med.y * sc, v.med.r * sc, r.rank, v.med.w); at(v.x, v.y, 1, () => giverArms(g, v)); };
         let gv = null;
-        if (won.length && t > .2 && t < all + 2.6) {
+        if (won.length && t > .2 && t < all + .3) {
           // 걷기: 들어오기, 옆 아이 뒤로 옮기기, 다 걸어 주고 나가기
-          const a = t < T0 || !now ? (t < T0 ? out : spot(won[won.length - 1])) : i ? spot(won[i - 1]) : out, b = t < T0 ? spot(won[0]) : now ? spot(now) : out, k = now && i ? ease(u / .32) : t < all ? ease((t - .2) / 2.1) : ease((t - all) / 2.5);
+          const a = t < T0 || !now ? (t < T0 ? out : spot(won[won.length - 1])) : i ? spot(won[i - 1]) : out, b = t < T0 ? spot(won[0]) : now ? spot(now) : out, k = now && i ? ease(u / .32) : t < T0 + STEP ? ease((t - .2) / 2.1) : ease((t - all + 1.35) / 1.5);
           gv = { x: mix(a.x, b.x, k), y: mix(a.y, b.y, k), side: -1, walk: t, go: k > 0 && k < 1 ? 1 : 0, reach: 0 };
           if (now) {   // u: 0.3 머리 위로 들기, 0.46~0.62 목에 걸기, 그 뒤로 손을 내려요
             const h = body(now.h), r = .55 + .45 * h.H, y1 = -BLOCK[now.rank] + headTop(now.h) - .1, y2 = -BLOCK[now.rank] + h.sh - .05 * h.H, up = ease((u - .3) / .14), dn = ease((u - .46) / .16), wd = mix(.125, .27, ease((u - .36) / .1)) - .145 * ease((u - .56) / .06), on1 = u < .62;
@@ -155,7 +157,7 @@
         }
         // 아이들: 바깥쪽부터
         const spots = rest.map((r, j) => row ? { r, x: (j - (rest.length - 1) / 2) * gap, y: 2.5, k: .88 } : { r, x: (j < nL ? -1 : 1) * (1.72 + gap * (.5 + (j < nL ? nL - 1 - j : j - nL)) - .1), y: 0, k: .88 });
-        const person = (r, x, y, k, j, medl) => at(x, y, k, () => stand(g, { look: r.look, h: r.h, up: medl == null ? lift : Math.max(lift, medl), clap: medl != null && !won.includes(r) ? t + j * .37 : t > T0 && medl == null ? t + j * .37 : won.includes(r) && now && now !== r && !ok(r) ? t + j * .37 : null, ph: t + j * 1.3, glad: party || (medl || 0) > .2 || (medl == null && t > T0), med: won.includes(r) && ok(r) ? r.rank : 0, bow: r === now ? ease((u - .3) / .14) - ease((u - .62) / .12) : 0, hop: party ? Math.max(0, Math.sin(t * 6 + j * 1.7)) * .09 * lift : 0 }));
+        const person = (r, x, y, k, j, medl) => at(x, y, k, () => stand(g, { look: r.look, h: r.h, up: medl == null ? lift : Math.max(lift, medl), clap: medl != null && !won.includes(r) ? t + j * .37 : t > T0 && medl == null ? t + j * .37 : won.includes(r) && now && now !== r && !ok(r) ? t + j * .37 : null, ph: t + j * 1.3, glad: party || (medl || 0) > .2 || (medl == null && t > T0), med: won.includes(r) && ok(r) ? r.rank : 0, bow: r === now ? ease((u - .3) / .14) - ease((u - .62) / .12) : 0, hop: party ? Math.max(0, Math.sin(t * 6 + (won.includes(r) ? 0 : j * 1.7))) * .09 * lift : 0 }));
         for (const r of won) { const tk = T0 + won.indexOf(r) * STEP + STEP * .74; person(r, AT[r.rank], -BLOCK[r.rank], 1, won.indexOf(r), ease((t - tk) / .25) * (1 - (t < all ? ease((t - tk - STEP * .3) / .3) : 0))); }
         spots.forEach((s, j) => person(s.r, s.x, s.y, s.k, j + 3, null));
         if (gv && gv.front) hand(gv, now);
