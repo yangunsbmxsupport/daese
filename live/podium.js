@@ -145,7 +145,7 @@
             const m = { x: gv.x, y: u > .46 ? mix(y1, y2, dn) : mix(gv.y - 1.08, y1, up), r, w: wd }; if (on1) gv.med = m; gv.reach = on1 ? 1 : 1 - ease((u - .62) / .12);
             const wide = on1 ? wd : mix(.125, .3, ease((u - .62) / .08)); gv.hands = [-1, 1].map(sd => [m.x - gv.x + sd * wide * r, (on1 ? m.y : y2) - gv.y]);
           }
-          gv.front = now && u >= .3; at(gv.x, gv.y, 1, () => giver(g, gv)); if (!gv.front) hand(gv, now);   // 걷는 동안은 팔도 아이들 뒤에
+          gv.front = now && u >= .3 && u < .75; at(gv.x, gv.y, 1, () => giver(g, gv)); if (!gv.front) hand(gv, now);   // 걷는 동안과 다 걸어 준 뒤에는 팔도 아이들 뒤에
         }
         // 시상대
         for (const n of [2, 3, 1]) {
@@ -156,7 +156,7 @@
         // 아이들: 바깥쪽부터
         const spots = rest.map((r, j) => row ? { r, x: (j - (rest.length - 1) / 2) * gap, y: 2.5, k: .88 } : { r, x: (j < nL ? -1 : 1) * (1.72 + gap * (.5 + (j < nL ? nL - 1 - j : j - nL)) - .1), y: 0, k: .88 });
         const person = (r, x, y, k, j, medl) => at(x, y, k, () => stand(g, { look: r.look, h: r.h, up: medl == null ? lift : Math.max(lift, medl), clap: medl != null && !won.includes(r) ? t + j * .37 : t > T0 && medl == null ? t + j * .37 : won.includes(r) && now && now !== r && !ok(r) ? t + j * .37 : null, ph: t + j * 1.3, glad: party || (medl || 0) > .2 || (medl == null && t > T0), med: won.includes(r) && ok(r) ? r.rank : 0, bow: r === now ? ease((u - .3) / .14) - ease((u - .62) / .12) : 0, hop: party ? Math.max(0, Math.sin(t * 6 + j * 1.7)) * .09 * lift : 0 }));
-        for (const r of won) { const tk = T0 + won.indexOf(r) * STEP + STEP * .66; person(r, AT[r.rank], -BLOCK[r.rank], 1, won.indexOf(r), ease((t - tk) / .25) * (1 - (t < all ? ease((t - tk - STEP * .34) / .3) : 0))); }
+        for (const r of won) { const tk = T0 + won.indexOf(r) * STEP + STEP * .74; person(r, AT[r.rank], -BLOCK[r.rank], 1, won.indexOf(r), ease((t - tk) / .25) * (1 - (t < all ? ease((t - tk - STEP * .3) / .3) : 0))); }
         spots.forEach((s, j) => person(s.r, s.x, s.y, s.k, j + 3, null));
         if (gv && gv.front) hand(gv, now);
         // 이름과 잘한 것
