@@ -501,7 +501,7 @@ async function kgShow(on, swap) {
   keepAwake(); if (kg) { kg.show(); return; }
   $('kg').innerHTML = '<p class="wait">모글 왕국을 여는 중…</p>';
   try {
-    kg = await (kgLoad = kgLoad || D.look.load().then(() => window.DaeseKingdomLive || D.loadJs('live/kingdom-live.js?v=3')).then(() => DaeseKingdomLive.open({ el: $('kg'), riders, LOST, demo: demo ? demoRace : null, sensors: SN, busy: () => !!run, exit: () => { if (!kgStay()) kgShow(false); } })));
+    kg = await (kgLoad = kgLoad || D.look.load().then(() => window.DaeseKingdomLive || D.loadJs('live/kingdom-live.js?v=4')).then(() => DaeseKingdomLive.open({ el: $('kg'), riders, LOST, demo: demo ? demoRace : null, sensors: SN, attach: SN ? () => $('senBtn').click() : null, busy: () => !!run, exit: () => { if (!kgStay()) kgShow(false); } })));
   } catch (e) { console.error(e); kgLoad = null; $('kg').innerHTML = ''; if (kgOn) kgShow(false); D.toast('모글 왕국을 받지 못했어요. 인터넷을 확인하고 다시 눌러 주세요', 'bad'); return; }
   if (kgOn && kg) kg.show();
 }

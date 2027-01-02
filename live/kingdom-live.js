@@ -6,13 +6,13 @@
    - 탄 기록: 이 기기에 붙인 센서는 보스전이 끝날 때와 나갈 때 '미터'에 저장해요. 자기 폰으로 타는 아이는 그 폰이 저장해요
    아이마다의 숫자는 아무 데도 견주어 보여 주지 않아요 */
 (function () {
-  const D = window.Daese, FILES = ['live/kingdom-art.js?v=2', 'live/kingdom-world.js?v=5', 'live/kingdom-drill.js?v=7', 'live/kingdom-chase.js?v=2', 'live/kingdom-fire.js?v=1', 'live/kingdom-legs.js?v=2', 'live/kingdom-places.js?v=7', 'live/kingdom.js?v=19'];
+  const D = window.Daese, FILES = ['live/kingdom-art.js?v=2', 'live/kingdom-world.js?v=5', 'live/kingdom-drill.js?v=7', 'live/kingdom-chase.js?v=2', 'live/kingdom-fire.js?v=1', 'live/kingdom-legs.js?v=2', 'live/kingdom-places.js?v=7', 'live/kingdom.js?v=20'];
   const K_ST = 'daese_kg', K_REC = 'daese_kg_rec', TAB = '모글 왕국', LEN = [30, 60, 120], DAY = 86400000;
   const js = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || '') || d; } catch (e) { return d; } }, put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } };
   const mean = L => L.reduce((a, b) => a + b, 0) / (L.length || 1), named = k => /^[A-Z가-힣ㄱ-ㅎ]{1,6}$/.test(k);
   let got = null; const load = () => got || (got = D.look.load().then(() => FILES.reduce((p, f) => p.then(() => D.loadJs(f)), Promise.resolve())).catch(e => { got = null; throw e; }));
 
-  /** ctx: { el 넣을 곳, riders 단체 화면의 아이 Map, LOST, demo 예시면 아이 목록 함수, sensors, busy() 단체 훈련을 재는 중인지 } */
+  /** ctx: { el 넣을 곳, riders 단체 화면의 아이 Map, LOST, demo 예시면 아이 목록 함수, sensors, attach() 센서 창 열기, busy() 단체 훈련을 재는 중인지 } */
   async function open(ctx) {
     await load(); const DR = window.DaeseKingdomDrill, KG = window.DaeseKingdom, demo = ctx.demo, SN = demo ? null : ctx.sensors, SL = window.DaeseSenLog;
     const S = Object.assign({ places: {}, seen: {}, bag: [], log: {}, levels: {}, base: {} }, demo ? { seen: { pro: 1 } } : js(K_ST, {})); let R = js(K_REC, { t: 0, m: {} }), api = null;
@@ -105,7 +105,7 @@
     const fail = e => { D.toast(e.message || '저장하지 못했어요', 'bad'); return false; };
     if (!demo) await Promise.race([Promise.all([pull(), records().catch(() => { })]), new Promise(f => setTimeout(f, R.t ? 1500 : 5000))]);   // 기록장이 늦으면 지난번 것으로 먼저 열어요
     ctx.el.replaceChildren(); api = KG.mount(ctx.el, {
-      riders, progress: S, save, openAll: !!demo, mute: () => false, exit: ctx.exit, admin: () => !demo && !!D.admin(), login: demo ? null : () => D.adminLogin(), levels: () => S.levels,
+      riders, progress: S, save, openAll: !!demo, mute: () => false, exit: ctx.exit, attach: ctx.attach, admin: () => !demo && !!D.admin(), login: demo ? null : () => D.adminLogin(), levels: () => S.levels,
       saveLevel: (key, v) => { if (v) S.levels[key] = v; else delete S.levels[key]; keep(); D.kingdom.level(key, v).then(l => { S.levels = l || {}; keep(); }, fail); },
       reset: id => D.kingdom.reset(id).then(k => { apply(k); return true; }, fail), oops: e => console.error(e)
     });
