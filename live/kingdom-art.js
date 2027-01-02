@@ -94,11 +94,14 @@
   }
 
   // ---------- 펌프트랙 땅 ----------
+  /** 지금 그리는 곳의 꾸밈. 비어 있으면 대전 갑천이에요. 다른 곳은 live/kingdom-world.js와 대륙별 파일(live/kingdom-kr.js 등)에 있어요 */
+  const now = { th: null };
   const bump = (s, c, w, h) => { const u = (s - c) / w; return u > -1 && u < 1 ? h * (.5 + .5 * Math.cos(u * Math.PI)) : 0; };
   const table = (s, c, flat, ramp, h) => { const d = Math.abs(s - c) - flat / 2; return d <= 0 ? h : d < ramp ? h * (.5 + .5 * Math.cos(d / ramp * Math.PI)) : 0; };
   /** 코스마다 모글 높이. 48m마다 되풀이돼요. jumps가 있으면 그 자리에는 점프대만 있어요 */
   function ground(s, amp, jumps) {
     if (jumps) for (const j of jumps) if (Math.abs(s - j.c) < 16) return table(s, j.c, 3.4, 2.8, 1.25);
+    if (now.th && now.th.prof) { const F = now.th.prof, q = ((s % F.len) + F.len) % F.len; let y = 0; for (const b of F.L) y += b[1] ? table(q, b[0], b[1], b[2], b[3]) : bump(q, b[0], b[2], b[3]); return amp * y; }
     const q = ((s % 48) + 48) % 48; return amp * (bump(q, 5, 2.6, .62) + bump(q, 10.2, 2.6, .7) + bump(q, 15.4, 2.6, .62) + table(q, 24, 2.4, 2.6, .95) + bump(q, 32.5, 2.2, .78) + bump(q, 37, 2.2, .78) + bump(q, 43.4, 3, .9));
   }
 
@@ -112,9 +115,15 @@
     boss: { a: [28, 10, 52], b: [146, 52, 116], m: [[86, 40, 102], [56, 28, 78], [36, 22, 56]], water: [96, 44, 110], con: [98, 82, 118], light: .68, stars: .5 },
     dawn: { a: [88, 148, 236], b: [255, 222, 176], m: [[168, 168, 208], [112, 150, 148], [76, 136, 104]], water: [176, 190, 222], con: [196, 190, 200], sun: [255, 250, 216], light: 1 }
   };
-  /** V: { W, H, S 1m 크기, G 땅 자리, cam 왼쪽 끝 거리, t, sky, amp, jumps, lamps } */
-  function scenery(g, V) {
-    const { W, H, S, G, cam, t } = V, K = SKY[V.sky] || SKY.day, hz = G - S * 1.5;
+  /** 그 곳의 하늘빛: 날씨(sky)마다 정한 색에 그 곳의 색을 섞어요 */
+  function skyOf(name) {
+    const K = SKY[name] || SKY.day, T = now.th; if (!T) return K; const C = T.kc || (T.kc = {}); if (C[name]) return C[name]; const o = Object.assign({}, K), night = name === 'night' || name === 'boss', u = T.sky || {}; if (u[name]) Object.assign(o, u[name]); else if (u.tint && !night) { o.a = mixC(K.a, u.tint[0], u.k || .4); o.b = mixC(K.b, u.tint[1], u.k || .4); }
+    if (T.m) o.m = T.m.map((c, i) => mixC(c, K.m[i], night ? .72 : name === 'day' ? .12 : .42)); if (T.water) o.water = mixC(T.water, K.water, night ? .68 : name === 'day' ? .1 : .45); if (T.lawn) o.lawn = T.lawn; return C[name] = o;
+  }
+  /** 풍경 조각 모음. V: { W, H, S 1m 크기, G 땅 자리, cam 왼쪽 끝 거리, t, sky, amp, jumps } */
+  function kit(g, V) {
+    const { W, H, S, G, cam, t } = V, K = skyOf(V.sky), hz = G - S * 1.5, n = { g, V, W, H, S, G, cam, t, K, hz, sky: V.sky };
+    n.air = () => {
     const sk = g.createLinearGradient(0, 0, 0, hz); sk.addColorStop(0, rgb(K.a)); sk.addColorStop(1, rgb(K.b)); g.fillStyle = sk; g.fillRect(0, 0, W, H);
     if (K.stars) { g.fillStyle = 'rgb(255,255,255)'; for (let i = 0; i < 60; i++) { g.globalAlpha = K.stars * (.25 + .6 * Math.abs(Math.sin(t * .8 + i * 2.1))) * rnd(i + 9); g.fillRect(rnd(i) * W, rnd(i + 99) * hz * .8, 1 + rnd(i + 5) * 2, 1 + rnd(i + 5) * 2); } g.globalAlpha = 1; }
     const sunX = W * .72, sunY = hz * (V.sky === 'dusk' || V.sky === 'dawn' ? .78 : .42);
@@ -122,20 +131,21 @@
     if (V.sky === 'night') { circ(g, W * .78, hz * .3, H * .045); g.fillStyle = 'rgb(255,246,214)'; g.fill(); circ(g, W * .78 - H * .018, hz * .29, H * .04); g.fillStyle = rgb(mixC(K.a, K.b, .3)); g.fill(); }
     // 구름: 한 덩어리로 이어 위는 밝고 아래는 그늘지게
     if (!K.stars) for (let i = 0; i < 6; i++) { const w = H * (.17 + .15 * rnd(i + 3)), dp = .5 + rnd(i), x = ((rnd(i) * W * 1.6 - cam * S * .03 * dp - t * (V.sky === 'wind' ? 60 : 5) * dp) % (W * 1.6) + W * 1.6) % (W * 1.6) - W * .3, y = hz * (.12 + .42 * rnd(i + 7)), dark = V.sky === 'rain'; g.beginPath(); for (let q = 0; q < 9; q++) { const u = q / 8, r = w * (.1 + .2 * Math.sin(u * Math.PI) * (.55 + .6 * rnd(i * 11 + q))), cx = x + (u - .5) * w * 2.1, cy = y - r * .5; g.moveTo(cx + r, cy); g.arc(cx, cy, r, 0, TAU); } const gr = g.createLinearGradient(0, y - w * .4, 0, y + w * .2); gr.addColorStop(0, dark ? 'rgba(128,140,162,.95)' : rgb(mixC(K.b, WHITE, .75), .96)); gr.addColorStop(1, dark ? 'rgba(72,82,104,.5)' : rgb(mixC(K.a, K.b, .62), .55)); g.fillStyle = gr; g.fill(); }
-    // 겹겹의 산: 멀수록 흐리고 능선에 빛이 걸려요
-    const o3 = (par, base, hh, c, seed, step, fog) => { const o = cam * S * par, n = 3, st = step / n, i0 = Math.floor(o / st), P = []; for (let i = i0 - 2; i <= i0 + Math.ceil(W / st) + 3; i++) { const b = Math.floor(i / n), f = ((i % n) + n) % n / n, h0 = rnd(b * 3 + seed), h1 = rnd((b + 1) * 3 + seed); P.push([i * st - o, base - hh * (.25 + .62 * mix(h0, h1, smooth(f)) + .2 * (rnd(i * 5 + seed) - .5))]); } g.beginPath(); g.moveTo(P[0][0], hz + S * 2); for (const q of P) g.lineTo(q[0], q[1]); g.lineTo(P[P.length - 1][0], hz + S * 2); g.closePath(); const gr = g.createLinearGradient(0, base - hh, 0, base + hh * .1); gr.addColorStop(0, rgb(mixC(c, BLACK, .08))); gr.addColorStop(1, rgb(mixC(c, K.b, fog))); g.fillStyle = gr; g.fill(); for (let i = 1; i < P.length - 1; i++) { const a = P[i - 1], b = P[i], d = P[i + 1]; if (b[1] < a[1] && b[1] < d[1]) { g.fillStyle = rgb(mixC(c, BLACK, .5), .26); poly(g, [b[0], b[1], d[0], d[1], d[0] + (d[0] - b[0]) * .3, d[1] + hh * .34, b[0] + (d[0] - b[0]) * .25, b[1] + hh * .3]); g.fill(); g.strokeStyle = rgb(mixC(K.b, WHITE, .5), .5); g.lineWidth = Math.max(1, S * .018); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); } } };
-    o3(.02, hz - S * .5, H * .3, mixC(K.m[0], K.b, .3), 1, H * .62, .7); o3(.04, hz - S * .1, H * .2, K.m[0], 23, H * .44, .55);
-    { const o = cam * S * .07, st = S * 1.02, i0 = Math.floor(o / st); for (let i = i0 - 1; i < i0 + W / st + 2; i++) { if (rnd(Math.floor(i / 4) * 7 + 2) < .38) continue; const x = i * st - o, h = S * (1.5 + 1.3 * rnd(Math.floor(i / 4) + 40) + .14 * (i % 2)), w = st * .74, sd = w * .24, cb = mixC(K.m[0], K.b, .3), gr = g.createLinearGradient(0, hz - h, 0, hz + S * .2); gr.addColorStop(0, rgb(mixC(cb, K.stars ? BLACK : WHITE, .16))); gr.addColorStop(1, rgb(mixC(cb, K.b, .5))); g.fillStyle = gr; g.fillRect(x, hz - h, w, h + S * .3); g.fillStyle = rgb(mixC(cb, BLACK, .34), .55); g.fillRect(x + w - sd, hz - h, sd, h + S * .3); g.fillStyle = rgb(mixC(cb, BLACK, .2)); g.fillRect(x + w * .3, hz - h - S * .09, w * .26, S * .09); const r = S * .05; for (let b = 0; b < h / (r * 2.5) - 1; b++) for (let a = 0; a < 4; a++) { const on = rnd(i * 31 + a * 7 + b * 3) > .58; if (K.stars && !on) continue; g.fillStyle = K.stars ? `rgba(255,${200 + 40 * rnd(a + b) | 0},130,.8)` : rgb(mixC(cb, BLACK, .3), on ? .5 : .28); g.fillRect(x + w * (.07 + a * .17), hz - h + r * (1.3 + b * 2.5), w * .11, r * 1.15); } } }
-    o3(.1, hz + S * .12, H * .1, K.m[1], 50, H * .3, .3);
+    };
+    // 겹겹의 산: 멀수록 흐리고 능선에 빛이 걸려요. cap은 봉우리에 쌓인 눈 색
+    const o3 = n.ridge = (par, base, hh, c, seed, step, fog, cap) => { const o = cam * S * par, n = 3, st = step / n, i0 = Math.floor(o / st), P = []; for (let i = i0 - 2; i <= i0 + Math.ceil(W / st) + 3; i++) { const b = Math.floor(i / n), f = ((i % n) + n) % n / n, h0 = rnd(b * 3 + seed), h1 = rnd((b + 1) * 3 + seed); P.push([i * st - o, base - hh * (.25 + .62 * mix(h0, h1, smooth(f)) + .2 * (rnd(i * 5 + seed) - .5))]); } g.beginPath(); g.moveTo(P[0][0], hz + S * 2); for (const q of P) g.lineTo(q[0], q[1]); g.lineTo(P[P.length - 1][0], hz + S * 2); g.closePath(); const gr = g.createLinearGradient(0, base - hh, 0, base + hh * .1); gr.addColorStop(0, rgb(mixC(c, BLACK, .08))); gr.addColorStop(1, rgb(mixC(c, K.b, fog))); g.fillStyle = gr; g.fill(); for (let i = 1; i < P.length - 1; i++) { const a = P[i - 1], b = P[i], d = P[i + 1]; if (b[1] < a[1] && b[1] < d[1]) { g.fillStyle = rgb(mixC(c, BLACK, .5), .26); poly(g, [b[0], b[1], d[0], d[1], d[0] + (d[0] - b[0]) * .3, d[1] + hh * .34, b[0] + (d[0] - b[0]) * .25, b[1] + hh * .3]); g.fill(); if (cap) { const z = .42, zz = .14 * (b[0] - a[0]); g.fillStyle = rgb(mixC(cap, K.b, fog * .35)); poly(g, [b[0], b[1], mix(b[0], d[0], z), mix(b[1], d[1], z), b[0] + zz * 1.4, mix(b[1], d[1], .3), b[0] + zz * .3, mix(b[1], Math.max(a[1], d[1]), .5), b[0] - zz, mix(b[1], a[1], .28), mix(b[0], a[0], z), mix(b[1], a[1], z)]); g.fill(); } g.strokeStyle = rgb(mixC(K.b, WHITE, .5), .5); g.lineWidth = Math.max(1, S * .018); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); } } };
+    n.peaks = () => { o3(.02, hz - S * .5, H * .3, mixC(K.m[0], K.b, .3), 1, H * .62, .7); o3(.04, hz - S * .1, H * .2, K.m[0], 23, H * .44, .55); };
+    n.flats = () => { const o = cam * S * .07, st = S * 1.02, i0 = Math.floor(o / st); for (let i = i0 - 1; i < i0 + W / st + 2; i++) { if (rnd(Math.floor(i / 4) * 7 + 2) < .38) continue; const x = i * st - o, h = S * (1.5 + 1.3 * rnd(Math.floor(i / 4) + 40) + .14 * (i % 2)), w = st * .74, sd = w * .24, cb = mixC(K.m[0], K.b, .3), gr = g.createLinearGradient(0, hz - h, 0, hz + S * .2); gr.addColorStop(0, rgb(mixC(cb, K.stars ? BLACK : WHITE, .16))); gr.addColorStop(1, rgb(mixC(cb, K.b, .5))); g.fillStyle = gr; g.fillRect(x, hz - h, w, h + S * .3); g.fillStyle = rgb(mixC(cb, BLACK, .34), .55); g.fillRect(x + w - sd, hz - h, sd, h + S * .3); g.fillStyle = rgb(mixC(cb, BLACK, .2)); g.fillRect(x + w * .3, hz - h - S * .09, w * .26, S * .09); const r = S * .05; for (let b = 0; b < h / (r * 2.5) - 1; b++) for (let a = 0; a < 4; a++) { const on = rnd(i * 31 + a * 7 + b * 3) > .58; if (K.stars && !on) continue; g.fillStyle = K.stars ? `rgba(255,${200 + 40 * rnd(a + b) | 0},130,.8)` : rgb(mixC(cb, BLACK, .3), on ? .5 : .28); g.fillRect(x + w * (.07 + a * .17), hz - h + r * (1.3 + b * 2.5), w * .11, r * 1.15); } } };
+    n.near = () => o3(.1, hz + S * .12, H * .1, K.m[1], 50, H * .3, .3);
     // 강
-    const wy = hz, wh = S * 1.05, wg = g.createLinearGradient(0, wy, 0, wy + wh); wg.addColorStop(0, rgb(mixC(K.water, K.b, .45))); wg.addColorStop(1, rgb(K.water)); g.fillStyle = wg; g.fillRect(0, wy, W, wh);
+    n.river = () => { const sunX = W * .72, wy = hz, wh = S * 1.05, wg = g.createLinearGradient(0, wy, 0, wy + wh); wg.addColorStop(0, rgb(mixC(K.water, K.b, .45))); wg.addColorStop(1, rgb(K.water)); g.fillStyle = wg; g.fillRect(0, wy, W, wh);
     g.strokeStyle = rgb(mixC(K.water, WHITE, .55), .75); g.lineWidth = Math.max(1, S * .022); g.beginPath(); for (let i = 0; i < 26; i++) { const x = ((rnd(i) * W * 1.3 - cam * S * .16 + Math.sin(t + i) * S * .1) % (W * 1.2) + W * 1.2) % (W * 1.2) - W * .1, y = wy + wh * (.12 + .8 * rnd(i + 60)); g.moveTo(x, y); g.lineTo(x + S * (.2 + .5 * rnd(i + 8)), y); } g.stroke();
-    if (K.sun) { const gr = g.createLinearGradient(sunX - S * 2, 0, sunX + S * 2, 0); gr.addColorStop(0, rgb(K.sun, 0)); gr.addColorStop(.5, rgb(K.sun, .5)); gr.addColorStop(1, rgb(K.sun, 0)); g.fillStyle = gr; for (let i = 0; i < 9; i++) { const w = S * (.5 + 2.4 * rnd(i + 3)) * (.8 + .2 * Math.sin(t * 2 + i)); g.fillRect(sunX - w, wy + wh * (.06 + i * .1), w * 2, S * .035); } }
-    o3(.24, hz + S * 1.2, S * .34, K.m[2], 90, S * 2.1, .05);
+    if (K.sun) { const gr = g.createLinearGradient(sunX - S * 2, 0, sunX + S * 2, 0); gr.addColorStop(0, rgb(K.sun, 0)); gr.addColorStop(.5, rgb(K.sun, .5)); gr.addColorStop(1, rgb(K.sun, 0)); g.fillStyle = gr; for (let i = 0; i < 9; i++) { const w = S * (.5 + 2.4 * rnd(i + 3)) * (.8 + .2 * Math.sin(t * 2 + i)); g.fillRect(sunX - w, wy + wh * (.06 + i * .1), w * 2, S * .035); } } };
+    n.bank = () => o3(.24, hz + S * 1.2, S * .34, K.m[2], 90, S * 2.1, .05);
     // 갈대
-    { const o = cam * S * .3, st = S * .34, i0 = Math.floor(o / st), sway = (V.sky === 'wind' ? .55 + .2 * Math.sin(t * 6) : .1 * Math.sin(t * 1.6)); g.lineWidth = Math.max(1, S * .025); for (let i = i0 - 2; i < i0 + W / st + 2; i++) { if (rnd(i + 200) < .34) continue; const x = i * st - o + rnd(i) * st, h = S * (.45 + .5 * rnd(i + 11)), y = hz + S * 1.35, tx = x + h * (sway + .1 * (rnd(i + 5) - .5)) * 1; g.strokeStyle = rgb(mixC(mixC([196, 178, 104], K.m[2], .35), BLACK, 1 - Math.max(.55, K.light))); g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x, y - h * .6, tx, y - h); g.stroke(); g.save(); g.translate(tx, y - h); g.rotate(sway * 1.2); g.fillStyle = rgb(mixC([232, 216, 170], BLACK, 1 - Math.max(.6, K.light))); g.beginPath(); g.ellipse(0, -S * .07, S * .028, S * .13, 0, 0, TAU); g.fill(); g.restore(); } }
+    n.reeds = () => { const o = cam * S * .3, st = S * .34, i0 = Math.floor(o / st), sway = (V.sky === 'wind' ? .55 + .2 * Math.sin(t * 6) : .1 * Math.sin(t * 1.6)); g.lineWidth = Math.max(1, S * .025); for (let i = i0 - 2; i < i0 + W / st + 2; i++) { if (rnd(i + 200) < .34) continue; const x = i * st - o + rnd(i) * st, h = S * (.45 + .5 * rnd(i + 11)), y = hz + S * 1.35, tx = x + h * (sway + .1 * (rnd(i + 5) - .5)) * 1; g.strokeStyle = rgb(mixC(mixC([196, 178, 104], K.m[2], .35), BLACK, 1 - Math.max(.55, K.light))); g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x, y - h * .6, tx, y - h); g.stroke(); g.save(); g.translate(tx, y - h); g.rotate(sway * 1.2); g.fillStyle = rgb(mixC([232, 216, 170], BLACK, 1 - Math.max(.6, K.light))); g.beginPath(); g.ellipse(0, -S * .07, S * .028, S * .13, 0, 0, TAU); g.fill(); g.restore(); } };
     // 머리 위 고속도로 다리
-    if (V.bridge !== 0) {
+    n.bridge = () => {
       const par = .55, o = cam * S * par, dy = Math.max(H * .035, hz - S * 6.1), dh = S * .62, con = K.con, sp = S * 15;
       for (let i = Math.floor(o / sp) - 1; i < (o + W) / sp + 1; i++) { const x = i * sp - o + S * 4.5, w = S * 1.1; const gr = g.createLinearGradient(x, 0, x + w, 0); gr.addColorStop(0, rgb(mixC(con, WHITE, .12))); gr.addColorStop(.35, rgb(con)); gr.addColorStop(1, rgb(mixC(con, BLACK, .38))); g.fillStyle = gr; g.fillRect(x, dy + dh, w, G + S - dy); poly(g, [x - S * .7, dy + dh, x + w + S * .7, dy + dh, x + w + S * .12, dy + dh + S * .6, x - S * .12, dy + dh + S * .6]); g.fill(); g.fillStyle = rgb(mixC(con, BLACK, .22), .5); for (let q = 1; q < 5; q++) g.fillRect(x, dy + dh + S * (.4 + q * 1.15), w, Math.max(1, S * .02)); }
       // 차
@@ -143,33 +153,35 @@
       const gr = g.createLinearGradient(0, dy, 0, dy + dh); gr.addColorStop(0, rgb(mixC(con, WHITE, .2))); gr.addColorStop(.3, rgb(con)); gr.addColorStop(1, rgb(mixC(con, BLACK, .42))); g.fillStyle = gr; g.fillRect(0, dy, W, dh); g.fillStyle = rgb(mixC(con, WHITE, .36)); g.fillRect(0, dy - S * .05, W, S * .09);
       g.fillStyle = rgb(mixC(con, WHITE, .1)); const ps = S * .8; for (let x = -((o) % ps); x < W; x += ps) g.fillRect(x, dy - S * .2, S * .05, S * .18); g.fillRect(0, dy - S * .22, W, S * .035);
       const sh = g.createLinearGradient(0, dy + dh, 0, dy + dh + S * 2); sh.addColorStop(0, 'rgba(10,12,30,.3)'); sh.addColorStop(1, 'rgba(10,12,30,0)'); g.fillStyle = sh; g.fillRect(0, dy + dh, W, S * 2);
-    }
+    };
     // 잔디 둔치
-    g.fillStyle = rgb(mixC([92, 164, 74], BLACK, 1 - Math.max(.42, K.light))); g.fillRect(0, hz + S * 1.3, W, H);
+    n.lawn = () => { g.fillStyle = rgb(mixC(K.lawn || [92, 164, 74], BLACK, 1 - Math.max(.42, K.light))); g.fillRect(0, hz + S * 1.3, W, H); };
+    return n;
   }
+  function scenery(g, V) { const n = kit(g, V); if (now.th) { now.th.scene(now.more ? now.more(n) : n); return; } n.air(); n.peaks(); n.flats(); n.near(); n.river(); n.bank(); n.reeds(); if (V.bridge !== 0) n.bridge(); n.lawn(); }
   /** 아스팔트 펌프트랙. 뒤 끝과 앞 끝 사이가 달리는 길이에요 */
   const BAND = 1.3;
   function track(g, V) {
-    const { W, H, S, G, cam } = V, K = SKY[V.sky] || SKY.day, N = Math.ceil(W / Math.max(4, S * .16)) + 1, dx = W / (N - 1), yb = [], L = Math.max(.5, K.light), asph = mixC([92, 96, 110], BLACK, 1 - L), wet = V.sky === 'rain';
+    const { W, H, S, G, cam } = V, K = skyOf(V.sky), TR = now.th && now.th.tr || {}, N = Math.ceil(W / Math.max(4, S * .16)) + 1, dx = W / (N - 1), yb = [], L = Math.max(.5, K.light), asph = mixC(TR.road || [92, 96, 110], BLACK, 1 - L), wet = V.sky === 'rain';
     for (let i = 0; i < N; i++) yb.push(G - ground(cam + i * dx / S, V.amp, V.jumps) * S);
     const sh = V.skew || 0, path = (o, rev) => { for (let i = 0; i < N; i++) { const j = rev ? N - 1 - i : i; g.lineTo(j * dx + 0 * sh, yb[j] + o); } };
     // 앞 벽
-    g.beginPath(); g.moveTo(0, H); path(BAND * S); g.lineTo(W, H); g.closePath(); const wg = g.createLinearGradient(0, G, 0, H); wg.addColorStop(0, rgb(mixC([128, 102, 78], BLACK, 1 - L))); wg.addColorStop(1, rgb(mixC([66, 50, 42], BLACK, 1 - L))); g.fillStyle = wg; g.fill();
-    g.save(); g.clip(); g.fillStyle = rgb(mixC([168, 138, 108], BLACK, 1 - L), .5); for (let i = 0; i < 46; i++) { const st = S * 24, x = ((rnd(i) * st - cam * S) % st + st) % st; for (let q = x; q < W; q += st) { circ(g, q, G + S * (BAND + .05 + 1.5 * rnd(i + 20)), S * (.03 + .07 * rnd(i + 2))); g.fill(); } } g.restore();
+    g.beginPath(); g.moveTo(0, H); path(BAND * S); g.lineTo(W, H); g.closePath(); const wg = g.createLinearGradient(0, G, 0, H); wg.addColorStop(0, rgb(mixC(TR.wall || [128, 102, 78], BLACK, 1 - L))); wg.addColorStop(1, rgb(mixC(TR.wall2 || [66, 50, 42], BLACK, 1 - L))); g.fillStyle = wg; g.fill();
+    g.save(); g.clip(); g.fillStyle = rgb(mixC(TR.stone || [168, 138, 108], BLACK, 1 - L), .5); for (let i = 0; i < 46; i++) { const st = S * 24, x = ((rnd(i) * st - cam * S) % st + st) % st; for (let q = x; q < W; q += st) { circ(g, q, G + S * (BAND + .05 + 1.5 * rnd(i + 20)), S * (.03 + .07 * rnd(i + 2))); g.fill(); } } g.restore();
     // 길
     g.beginPath(); path(0); path(BAND * S, 1); g.closePath(); { const ag = g.createLinearGradient(0, G - S, 0, G + BAND * S); ag.addColorStop(0, rgb(mixC(asph, K.b, .3))); ag.addColorStop(1, rgb(mixC(asph, BLACK, .34))); g.fillStyle = ag; } g.fill();
     for (let i = 0; i < N - 1; i++) { const sl = clamp((yb[i] - yb[i + 1]) / dx, -1, 1); if (Math.abs(sl) < .03) continue; g.fillStyle = sl > 0 ? `rgba(255,255,255,${sl * .22})` : `rgba(0,0,0,${-sl * .34})`; g.beginPath(); g.moveTo(i * dx, yb[i]); g.lineTo((i + 1) * dx + .6, yb[i + 1]); g.lineTo((i + 1) * dx + .6, yb[i + 1] + BAND * S); g.lineTo(i * dx, yb[i] + BAND * S); g.fill(); }
     g.save(); g.beginPath(); path(0); path(BAND * S, 1); g.closePath(); g.clip(); g.fillStyle = 'rgba(255,255,255,.13)'; for (let i = 0; i < 40; i++) { const st = S * 12, x0 = ((rnd(i + 70) * st - cam * S) % st + st) % st; for (let x = x0; x < W; x += st) { const j = clamp(Math.round(x / dx), 0, N - 1); g.fillRect(x, yb[j] + BAND * S * rnd(i + 30), Math.max(1, S * .03), Math.max(1, S * .02)); } }
     if (wet) { g.fillStyle = 'rgba(190,214,240,.2)'; for (let i = 0; i < 7; i++) { const st = S * 21, x = ((rnd(i + 130) * st - cam * S) % st + st) % st, j = clamp(Math.round(x / dx), 0, N - 1); g.beginPath(); g.ellipse(x, yb[j] + BAND * S * (.3 + .5 * rnd(i)), S * .7, S * .09, 0, 0, TAU); g.fill(); } } g.restore();
-    for (const [o, w, c] of [[0, .028, mixC([226, 230, 240], BLACK, (1 - L) * .7)], [BAND * S, .045, mixC([250, 250, 255], BLACK, (1 - L) * .6)]]) { g.strokeStyle = rgb(c); g.lineWidth = Math.max(1.2, S * w); g.lineJoin = 'round'; g.beginPath(); for (let i = 0; i < N; i++) g[i ? 'lineTo' : 'moveTo'](i * dx, yb[i] + o); g.stroke(); }
+    for (const [o, w, c] of [[0, .028, mixC(TR.edge || [226, 230, 240], BLACK, (1 - L) * .7)], [BAND * S, .045, mixC(TR.line || [250, 250, 255], BLACK, (1 - L) * .6)]]) { g.strokeStyle = rgb(c); g.lineWidth = Math.max(1.2, S * w); g.lineJoin = 'round'; g.beginPath(); for (let i = 0; i < N; i++) g[i ? 'lineTo' : 'moveTo'](i * dx, yb[i] + o); g.stroke(); }
     // 점프대 끝선
     if (V.jumps) for (const j of V.jumps) { const x = (j.c - 1.7 - cam) * S; if (x < -S || x > W + S) continue; const y = G - 1.25 * S; g.strokeStyle = j.ok === false ? 'rgb(150,150,160)' : 'rgb(255,61,154)'; g.lineWidth = S * .09; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + BAND * S); g.stroke(); }
     // 풀
-    g.strokeStyle = rgb(mixC([104, 190, 80], BLACK, 1 - L)); g.lineWidth = Math.max(1, S * .035); g.beginPath(); const st = S * .5; for (let i = Math.floor(cam * S / st) - 1; i < (cam * S + W) / st + 1; i++) { if (rnd(i + 700) < .5) continue; const x = i * st - cam * S, j = clamp(Math.round(x / dx), 0, N - 1), y = yb[j] + (BAND + .1) * S; for (const q of [-.5, 0, .5]) { g.moveTo(x + q * S * .1, y); g.lineTo(x + q * S * .22, y - S * (.13 + .1 * rnd(i))); } } g.stroke();
+    if (TR.grass === 0) return; g.strokeStyle = rgb(mixC(TR.grass || [104, 190, 80], BLACK, 1 - L)); g.lineWidth = Math.max(1, S * .035); g.beginPath(); const st = S * .5; for (let i = Math.floor(cam * S / st) - 1; i < (cam * S + W) / st + 1; i++) { if (rnd(i + 700) < .5) continue; const x = i * st - cam * S, j = clamp(Math.round(x / dx), 0, N - 1), y = yb[j] + (BAND + .1) * S; for (const q of [-.5, 0, .5]) { g.moveTo(x + q * S * .1, y); g.lineTo(x + q * S * .22, y - S * (.13 + .1 * rnd(i))); } } g.stroke();
   }
   /** 비, 바람, 불빛처럼 맨 앞에 겹치는 것 */
   function weather(g, V, gust) {
-    const { W, H, S, t } = V; g.lineCap = 'round';
+    const { W, H, S, t } = V; g.lineCap = 'round'; if (now.th && now.air) now.air(g, V, now.th.wx);
     if (V.sky === 'rain') { g.strokeStyle = 'rgba(206,226,255,.5)'; g.lineWidth = Math.max(1, S * .02); g.beginPath(); for (let i = 0; i < 90; i++) { const u = (t * (1.5 + rnd(i)) + rnd(i + 50)) % 1, x = rnd(i + 9) * W * 1.2 - u * S * .7, y = u * H * 1.1 - H * .05; g.moveTo(x, y); g.lineTo(x - S * .09, y + S * .38); } g.stroke(); }
     if (V.sky === 'wind' && gust > .02) { g.strokeStyle = `rgba(255,255,255,${.75 * gust})`; for (let i = 0; i < 20; i++) { const u = (t * (.9 + rnd(i)) + rnd(i + 50)) % 1, x = W * (1.15 - u * 1.4), y = H * (.12 + .7 * rnd(i + 9)), l = S * (1 + 2 * rnd(i)); g.lineWidth = Math.max(1, S * (.02 + .03 * rnd(i + 3))); g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + l * .5, y - S * .15, x + l, y); g.stroke(); } g.fillStyle = `rgba(150,180,70,${gust})`; for (let i = 0; i < 9; i++) { const u = (t * (.7 + .5 * rnd(i)) + rnd(i + 80)) % 1; g.save(); g.translate(W * (1.1 - u * 1.3), H * (.2 + .55 * rnd(i + 19)) + Math.sin(t * 5 + i) * S * .3); g.rotate(t * 6 + i); g.beginPath(); g.ellipse(0, 0, S * .1, S * .045, 0, 0, TAU); g.fill(); g.restore(); } }
   }
@@ -200,6 +212,9 @@
     g.save(); g.scale(r, r); const P1 = [-.16, -.15, .16, -.15, .16, .92, .0, 1.12, -.16, .92], dk = mixC(c, BLACK, .4); for (const y of [.42, .72]) chunk(g, [.1, y - .1, .5, y - .1, .56, y, .5, y + .12, .1, y + .12], c, { hi: .7, in: .6 }); chunk(g, P1, c, { hi: .7, in: .5 }); const ring = [], m = 8; for (let i = 0; i < m; i++) { const a = -Math.PI / 2 + (i + .5) * TAU / m; ring.push(Math.cos(a) * .58, -.62 + Math.sin(a) * .58); } chunk(g, ring, c, { hi: .75, in: .74 }); circ(g, -.02, -.65, .26); g.fillStyle = rgb(dk); g.fill(); g.lineWidth = .05; g.strokeStyle = 'rgb(9,8,18)'; g.stroke(); emblem(g, 'bolt', -.02, -.65, .17, rgb(mixC(c, WHITE, .7))); g.restore();
   }
   function rock(g, r, a) { g.save(); g.rotate(a || 0); chunk(g, boulder(0, 0, r, r * .95, 8, 31), [120, 116, 142], { seed: 7, rim: [190, 90, 255] }); g.restore(); lighter(g, () => halo(g, 0, 0, r * 1.9, [176, 80, 255], .3)); }
+
+  /** 방어막: 육각형 무늬. s 0~1 */
+  function shield(g, t, s) { if (!(s > .02)) return; const cx = -.1, cy = -2.7; g.save(); lighter(g, () => { const gr = g.createRadialGradient(cx, cy, 1.6, cx, cy, 3.1); gr.addColorStop(0, 'rgba(60,140,255,0)'); gr.addColorStop(.86, `rgba(70,170,255,${.3 * s})`); gr.addColorStop(1, 'rgba(70,170,255,0)'); g.fillStyle = gr; circ(g, cx, cy, 3.1); g.fill(); g.save(); circ(g, cx, cy, 2.9); g.clip(); g.lineWidth = .03; for (let r = -6; r <= 6; r++) for (let q = -5; q <= 5; q++) { const x = cx + (q + (r & 1) * .5) * .98, y = cy + r * .85, d = Math.hypot(x - cx, y - cy); if (d > 3.2) continue; g.strokeStyle = `rgba(150,214,255,${s * clamp((d - .6) / 2.6, 0, 1) * (.35 + .4 * Math.max(0, Math.sin(t * 3 - d * 2 + q)))})`; g.beginPath(); for (let i = 0; i <= 6; i++) { const a = i * TAU / 6 + Math.PI / 6; g[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * .55, y + Math.sin(a) * .55); } g.stroke(); } g.restore(); g.strokeStyle = `rgba(170,224,255,${.9 * s})`; g.lineWidth = .05; circ(g, cx, cy, 2.95); g.stroke(); }); g.restore(); }
 
   // ---------- 보스 1: 바위 군주 그라논 (1 = 1m, 발이 y 0, 왼쪽을 봐요. 키는 5.3m쯤) ----------
   /** o: t, hp 0~1, hit 0~1 맞은 순간, shield 0~1, stun, throwing 0~1, good(깨어남 0~1), roar 0~1, sleep 0~1 */
@@ -233,8 +248,7 @@
     g.restore();
     // 떠다니는 돌조각과 불티
     if (gd < .9 && !sl) for (let i = 0; i < 7; i++) { const a = t * .5 + i * .9, x = Math.cos(a) * (2.5 + .3 * (i % 3)), y = -2.6 + Math.sin(a * 1.3 + i) * 1.9; g.save(); g.translate(x, y); g.rotate(a * 2); chunk(g, boulder(0, 0, .11 + .05 * (i % 2), .1, 5, i + 3), dk, { rim }); g.restore(); }
-    // 방어막: 육각형 무늬
-    if (o.shield > .02) { const s = o.shield, cx = -.1, cy = -2.7; g.save(); lighter(g, () => { const gr = g.createRadialGradient(cx, cy, 1.6, cx, cy, 3.1); gr.addColorStop(0, 'rgba(60,140,255,0)'); gr.addColorStop(.86, `rgba(70,170,255,${.3 * s})`); gr.addColorStop(1, 'rgba(70,170,255,0)'); g.fillStyle = gr; circ(g, cx, cy, 3.1); g.fill(); g.save(); circ(g, cx, cy, 2.9); g.clip(); g.lineWidth = .03; for (let r = -6; r <= 6; r++) for (let q = -5; q <= 5; q++) { const x = cx + (q + (r & 1) * .5) * .98, y = cy + r * .85, d = Math.hypot(x - cx, y - cy); if (d > 3.2) continue; g.strokeStyle = `rgba(150,214,255,${s * clamp((d - .6) / 2.6, 0, 1) * (.35 + .4 * Math.max(0, Math.sin(t * 3 - d * 2 + q)))})`; g.beginPath(); for (let i = 0; i <= 6; i++) { const a = i * TAU / 6 + Math.PI / 6; g[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * .55, y + Math.sin(a) * .55); } g.stroke(); } g.restore(); g.strokeStyle = `rgba(170,224,255,${.9 * s})`; g.lineWidth = .05; circ(g, cx, cy, 2.95); g.stroke(); }); g.restore(); }
+    shield(g, t, o.shield);
     g.restore();
   }
 
@@ -257,5 +271,5 @@
     for (let i = 0; i <= n; i++) { const x = -w / 2 + .06 + (w - .12) * i / n; for (const [lw, c, d] of [[.11, 'rgb(8,8,16)', 0], [.07, part ? 'rgb(112,112,140)' : 'rgb(50,46,74)', 0], [.018, part ? 'rgb(206,206,230)' : 'rgb(80,74,112)', -.014]]) { g.strokeStyle = c; g.lineWidth = lw; g.beginPath(); g.moveTo(x + d, 0); g.lineTo(x + d, -h); g.stroke(); } }
     if (part) { for (const y of [.02, -h]) chunk(g, [-w / 2 - .14, y - .12, w / 2 + .14, y - .12, w / 2 + .1, y + .12, -w / 2 - .1, y + .12], [84, 82, 112], { in: .9 }); g.translate(0, -.34); lock(g, .24, [255, 80, 160]); } g.restore();
   }
-  window.DaeseKingdomArt = { chunk, boulder, seam, chain, halo, lighter, minion, cage, clamp, mix, smooth, rgb, mixC, rr, poly, circ, rnd, TAU, ROLES, emblem, hero, ground, scenery, track, weather, BAND, SKY, stoneGiant, rock, lock, key, lockKing };
+  window.DaeseKingdomArt = { now, kit, skyOf, shield, limb, chunk, boulder, seam, chain, halo, lighter, minion, cage, clamp, mix, smooth, rgb, mixC, rr, poly, circ, rnd, TAU, ROLES, emblem, hero, ground, scenery, track, weather, BAND, SKY, stoneGiant, rock, lock, key, lockKing };
 })();
