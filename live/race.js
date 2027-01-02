@@ -675,14 +675,15 @@
       const near = -11 / k, far = 62 / k, S0 = Math.floor(base + near), pts = [];
       // 휘는 정도는 늘 같은 눈금에서 사다리꼴로 더해요 (눈금이 바뀌면 멀리 있는 화살표가 떨려요)
       let hd = 0, xo = 0, ls = base; const cv = .06 + .03 / k, adv = to => { while (ls < to - 1e-9) { const e = Math.min(to, Math.floor(ls + 1e-9) + 1), dz = (e - ls) * k, h0 = hd; hd = clamp(hd + (C.turnAt(ls) + C.turnAt(e)) / 2 * cv * dz, -1.5, 1.5); xo += (h0 + hd) / 2 * dz; ls = e; } };
-      // 지나온 비탈은 맨 뒤 아이를 가리지 않게 낮춰 그려요. 지나온 모글은 그 자리에 가만히 두고, 많이 벌어져서 멀리 보일 때만 4m에 걸쳐 조금 낮춰요 (맨 뒤 아이의 높이를 따라가게 하면 모글이 오르내려 보여요)
-      const low = clamp(hc * .85 * 4.5 * k / ZC, .4, 1), dip = (s, z) => z < 0 ? Math.max(0, C.hill(s) - C.hill(base) + z / ZC * hc * .85) + C.bump(s) * (1 - low) * smooth((base - s) / 4) : 0;
-      const keys = C.marks.map(m => m[0]).concat(C.gap ? C.gap.grass : []).filter(x => x > S0 && x < base + 60 && Math.abs(x - Math.round(x)) > .05).sort((a, b) => a - b); let ki = 0;
+      // 맨 뒤 아이가 있는 자리(base)에서 땅을 한 번 더 나눠요. 그래야 지나온 땅이 1m씩 갑자기 바퀴를 덮지 않고 부드럽게 가려요
+      // 지나온 비탈은 맨 뒤 아이를 가리지 않게 낮춰 그려요. 지나온 모글은 진짜 땅처럼 높이도 모양도 그대로 두고, 가려진 아이를 그 위에 비쳐 보이게 그려요 (높이를 바꾸면 모글이 접히거나 오르내려 보여요)
+      const dip = (s, z) => z < 0 ? Math.max(0, C.hill(s) - C.hill(base) + z / ZC * hc * .85) : 0;
+      const keys = C.marks.map(m => m[0]).concat(C.gap ? C.gap.grass : [], base).filter(x => x > S0 && x < base + 60 && Math.abs(x - Math.round(x)) > (x === base ? .002 : .05)).sort((a, b) => a - b); let ki = 0;
       for (let s = S0, grid = S0; s < base + far;) {
         const z = (s - base) * k, T = C.turnAt(s);
         if (z > 0) adv(s);
         const over = dip(s, z);
-        pts.push({ s, z, sc: F / (z + ZC), x: xo, T, h: C.ground(s) - over, hill: Math.min(C.hill(s), C.ground(s) - over) });
+        pts.push({ s, z, cut: s === base, sc: F / (z + ZC), x: xo, T, h: C.ground(s) - over, hill: Math.min(C.hill(s), C.ground(s) - over) });
         if (s === grid) grid += s - base >= 100 && s % 4 === 0 ? 4 : s - base >= 40 && s % 2 === 0 ? 2 : 1; while (ki < keys.length && keys[ki] <= s) ki++; s = ki < keys.length && keys[ki] < grid ? keys[ki] : grid;
       }
       // 코너: 길은 많이 휘게 하되, 카메라가 코너 안쪽을 봐서 1등도 꼴찌도 화면 밖으로 안 나가요
@@ -693,7 +694,7 @@
       let q = 1, lim = range(1); if (lim[0] > lim[1]) { let a = 0, b = 1; for (let i = 0; i < 14; i++) { const m = (a + b) / 2, e = range(m); if (e[0] <= e[1]) a = m; else b = m; } q = a; lim = range(a); }
       const zl = Math.max(6, ...Q.map(o => o.z)), yaw = lim[0] > lim[1] ? 0 : clamp(raw(zl) * q / zl * .5, lim[0], lim[1]);
       const side = n === 1 ? laneX(0, base) * .75 : 0;   // 폰 화면은 내 선수를 옆으로도 따라가요
-      for (const p of pts) { if (p.z < 0) p.T *= clamp(1 + p.z / 14, .3, 1); p.x = p.x * q - yaw * p.z - side; p.X = px(p.x, p.sc); p.y = Hor + (camH - p.h) * p.sc; }
+      for (const p of pts) { p.x = p.x * q - yaw * p.z - side; p.X = px(p.x, p.sc); p.y = Hor + (camH - p.h) * p.sc; }
       const at = (s, lat) => {   // 길 위의 점 (보이는 거리 s, 가운데에서 옆으로 lat)
         let i = 0, j = pts.length - 1; while (j - i > 1) { const m = (i + j) >> 1; if (pts[m].s <= s) i = m; else j = m; }
         const a = pts[i], b = pts[j] || a, u = clamp((s - a.s) / Math.max(.001, b.s - a.s), 0, 1), z = (s - base) * k, sc = F / (z + ZC), x = mix(a.x, b.x, u) + lat, h = C.ground(s) - dip(s, z) + bow(mix(a.T, b.T, u), lat);
@@ -712,7 +713,7 @@
       for (let i = pts.length - 2; i >= 0; i--) {
         const a = pts[i], b = pts[i + 1];
         while (ti < things.length && things[ti].s >= b.s) { thing(things[ti++], at, half, laneX, WL); }
-        const fog = clamp((a.z * fz - 14) / 46, 0, .93), even = (a.s >> 2) & 1, slope = (b.h - a.h) / Math.max(.3, b.s - a.s), sh = clamp(1 + slope * .95, .62, 1.38);
+        const fog = clamp((a.z * fz - 14) / 46, 0, .93), even = (a.s >> 2) & 1, A0 = a.cut && i ? pts[i - 1] : a, B0 = b.cut && pts[i + 2] || b, slope = (B0.h - A0.h) / Math.max(.3, B0.s - A0.s), sh = clamp(1 + slope * .95, .62, 1.38);
         // 잔디
         const gyA = Hor + (camH - a.hill) * a.sc, gyB = Hor + (camH - b.hill) * b.sc;
         g.fillStyle = rgb(mixC(GRASS[even], FOG, fog)); g.fillRect(0, Math.min(gyA, gyB) - .5, W, Math.abs(gyA - gyB) + 1.5);
@@ -749,6 +750,8 @@
         if (a.s >= C.goal && a.s < C.goal + 2) { const w = .8; for (let x = -half, c = a.s & 1; x < half; x += w, c ^= 1) quad(x, Math.min(half, x + w), rgb(c ? [20, 20, 24] : [250, 250, 250])); }
       }
       while (ti < things.length) thing(things[ti++], at, half, laneX, WL);
+      let top0 = HH; for (const p of pts) if (p.z < NEAR && p.z > -ZC * .7) top0 = Math.min(top0, p.y, p.T ? p.y - bow(p.T, p.T > 0 ? -half : half) * p.sc : HH);
+      through(things, top0, k, pts);
       wind(); hud(); says();
     }
     /** 넣은 키만큼 몸이 커지고 작아져요 (자전거는 모두 같은 크기, 멀리서도 보이게 차이를 1.4배로). 키를 안 넣은 아이는 나머지의 평균. 빠르기·순위와는 상관없어요 */
@@ -811,12 +814,31 @@
     }
     const racing = () => mode === 'race' || mode === 'done';
     /** 흐려지며 사라지는 선수: 따로 한 장에 다 그린 다음에 그 한 장을 흐리게 해요. 그냥 흐리게 그리면 팔다리가 겹친 자리가 비쳐 보여요 */
-    const GH = document.createElement('canvas');
-    function ghost(body, sc, a) {
-      const k = Math.min(sc * dpr, 400), w = Math.ceil(k * 2.4), h = Math.ceil(k * 3), c = GH.getContext('2d'); if (!c) return;
+    const GH = document.createElement('canvas'), TH = document.createElement('canvas');
+    function snap(body, sc) {
+      const k = Math.min(sc * dpr, 400), w = Math.ceil(k * 2.4), h = Math.ceil(k * 3), c = GH.getContext('2d'); if (!c) return null;
       if (GH.width < w || GH.height < h) { GH.width = Math.max(GH.width, w); GH.height = Math.max(GH.height, h); }
       c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, GH.width, GH.height); c.setTransform(k, 0, 0, k, k * 1.2, k * 2.5); c.globalAlpha = 1; drawRider(c, body);
-      g.globalAlpha = a; g.drawImage(GH, 0, 0, w, h, -1.2, -2.5, w / k, h / k);
+      return [0, 0, w, h, -1.2, -2.5, w / k, h / k];
+    }
+    function ghost(body, sc, a) { const q = snap(body, sc); if (q) { g.globalAlpha = a; g.drawImage(GH, ...q); } }
+    /** 지나온 모글에 가려진 맨 뒤 아이들을 모글 위에 비쳐 보이게 해요. 안 가려진 곳은 같은 그림 위에 겹치니 그대로이고, 켜고 끄는 순간이 없어서 깜빡이지 않아요.
+        앞 아이가 뒤 아이 몸에 비치지 않게, 따로 한 장에 먼 아이부터 그리면서 가까운 아이 자리는 지우고 그린 다음에 그 한 장을 얹어요 */
+    const NEAR = 1.5;
+    function through(things, top, k, pts) {
+      // 앞쪽 모글 너머로 내려간 아이는 원래 가려지는 것이 맞으니 안 비쳐요. 그 모글이 맨 뒤 아이 밑을 지나 뒤로 가는 동안 서서히 비쳐요
+      const seen = o => { let m = 0; for (const p of pts) if (p.z > 0 && p.s < o.s - .4 && p.y < o.r.pic.y) m = Math.max(m, smooth((o.r.pic.y - p.y) / (o.r.pic.sc * .35)) * smooth(p.z / NEAR)); return 1 - m; };
+      const L = things.filter(o => o.r && !o.r.away && o.r.pic && o.r.pic.y > top + o.r.pic.sc * .02 && (o.s - base) * k < 5); if (!L.length) return;
+      const y0 = Math.floor(top * dpr), w = cv.width, h = Math.min(Math.ceil(HH * dpr), Math.ceil(Math.max(...L.map(o => o.r.pic.y + o.r.pic.sc * .1)) * dpr)) - y0, c = TH.getContext('2d'); if (!c || h < 1) return;
+      if (TH.width !== w) TH.width = w; if (TH.height < h) TH.height = h;
+      c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.clearRect(0, 0, w, h);
+      for (const o of L) {
+        const p = o.r.pic, q = snap(p.body, p.sc); if (!q) return;
+        c.setTransform(dpr, 0, 0, dpr, 0, -y0); c.translate(p.x, p.y); c.scale(p.sc, p.sc); c.rotate(p.rot); if (p.sq) c.scale(1.04, .94);
+        c.globalCompositeOperation = 'destination-out'; c.globalAlpha = 1; c.drawImage(GH, ...q);
+        c.globalCompositeOperation = 'source-over'; c.globalAlpha = .5 * o.r.fade * seen(o) * (1 - smooth((o.s - base) * k / 5)); c.drawImage(GH, ...q);
+      }
+      g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.drawImage(TH, 0, 0, w, h, 0, y0, w, h); g.restore();
     }
     function rider(r, vs, at, lat) {
       // 선수는 길보다 조금 덜 작아져요: 앞서가도 뒷줄에서 알아보게
@@ -840,6 +862,7 @@
       if (r.look.fx && racing() && r.v > 3) D.trail(g, { fx: r.look.fx, t: t + r.ph * .02, x: p.X, y: p.Y - up * sc, sc, k: clamp(r.v / 10, .35, 1) });
       g.save(); g.translate(p.X, p.Y - up * sc); g.scale(sc, sc); g.rotate(tl + whip); if (r.landed && t - r.landed < .22) g.scale(1.04, .94);
       const body = { look: r.look, bike: r.bike, ph: r.ph, cad: r.fin ? 0 : r.cad, roll: r.roll, air: r.jump && up > .12, h: tall(r), man: r.mn, sq: r.sq, push: r.pu };
+      r.pic = { body, sc, x: p.X, y: p.Y - up * sc, rot: tl + whip, sq: r.landed && t - r.landed < .22 };
       if (r.fade > .99) { g.globalAlpha = 1; drawRider(g, body); } else ghost(body, sc, r.fade);
       g.restore(); g.globalAlpha = 1;
     }
