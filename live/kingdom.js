@@ -218,7 +218,7 @@
     function size() {
       const b = PL.hidden ? root.getBoundingClientRect() : PL.getBoundingClientRect(); dpr = Math.min(window.devicePixelRatio || 1, 2); const big = b.width * b.height * dpr * dpr; if (big > 3.4e6) dpr *= Math.sqrt(3.4e6 / big); W = Math.max(2, Math.round(b.width)); H = Math.max(2, Math.round(b.height));
       for (const c of [cv, sc]) { if (c.width !== Math.round(W * dpr) || c.height !== Math.round(H * dpr)) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); } }
-      const wide = W > H; S = B ? Math.min(W / (wide ? 15.5 : 9.6), H / (wide ? 9.2 : 15)) : Math.min(W / (wide ? 13 : 7.2), H / (wide ? 7.4 : 12)); G = H * (wide ? .8 : .7);
+      const wide = W > H; S = B ? Math.min(W / (wide ? 15.5 : 9.6), H / (wide ? 9.2 : 15)) : Math.min(W / (wide ? 13 : 7.2), H / (wide ? 7.4 : 12)); G = H * (wide ? .8 : B ? .77 : .7);
     }
     const V = sky => ({ W, H, S, G, cam, t, sky, amp: B ? .5 : M ? M.m.amp || .6 : .6, jumps: M && M.jumps, bridge: 1 });
 
