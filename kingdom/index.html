@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<link rel="icon" href="../icons/dmark-64.png" type="image/png">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>/* 안드로이드 폰도 아이폰(폭 402)과 같은 줄·칸·글씨로 보이게 해요. 폰마다 화면 폭(360~412)과 '글자 크기' 설정이 달라 화면이 달라지던 것을 막아요. 패드·펼친 폴드·노트북·아이폰은 그대로 (2026-12-27) */(function(){if(!/Android/.test(navigator.userAgent)||window.top!==window)return;var d=document,e=d.documentElement,m=d.querySelector('meta[name="viewport"]'),D=m.content,B=402,K='',x=d.createElement('meta');e.classList.add('and');x.name='text-scale';x.content='scale';d.head.appendChild(x);function set(n,i){m.content='width='+n+(i?', initial-scale='+i:'')+', viewport-fit=cover';return e.clientWidth}function fit(){var s=Math.min(screen.width,screen.height),k=screen.width+'x'+screen.height+'/'+window.outerWidth,a,z,r,W,N;if(k===K)return;K=k;m.content=D;e.style.touchAction='';if(!(s>0&&s<600))return;a=window.innerWidth;z=B/set(B);r=a*z/s;if(Math.abs(r-1)<.04)r=1;W=Math.round(B*r);N=Math.round(W*z);if(Math.abs(set(N,Math.ceil(a*z/N*1e4)/1e4)-W)>3){m.content=D;return}e.style.touchAction='manipulation'}try{fit()}catch(g){m.content=D}addEventListener('resize',function(){try{fit()}catch(g){m.content=D}})})();</script>
+<title>모글 왕국 미리 보기</title>
+<meta name="theme-color" content="#000000">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<style>
+html{word-break:keep-all;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+*{box-sizing:border-box;min-width:0}html,body{height:100%;margin:0}
+body{height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden;background:rgb(0,0,0);color:rgb(244,244,244);font:15px/1.4 "Noto Sans KR",sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+#bar{flex:none;display:flex;gap:5px;align-items:center;padding:5px 8px;overflow-x:auto;scrollbar-width:none;background:rgb(0,0,0)}
+#bar b{flex:none;font:400 17px "Black Han Sans",sans-serif;white-space:nowrap;margin-right:4px}
+#bar button{flex:none;min-height:38px;padding:0 9px;border:0;border-radius:12px;background:rgb(36,36,44);color:rgb(200,200,212);font:700 14px "Noto Sans KR",sans-serif;cursor:pointer;white-space:nowrap}
+#bar button.on{background:rgb(255,255,255);color:rgb(0,0,0)}
+#kg{flex:1;min-height:0;display:flex;flex-direction:column}
+#ped{position:fixed;z-index:20;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));width:112px;height:112px;border-radius:50%;border:4px solid rgb(255,255,255);background:rgba(255,61,154,.94);color:rgb(0,0,0);font:400 20px/1.15 "Black Han Sans",sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#wait{position:fixed;z-index:30;left:16px;right:16px;top:40%;margin:0;text-align:center;font-size:16px;pointer-events:none}#wait.bad{top:auto;bottom:90px;padding:12px;border-radius:12px;background:rgb(120,20,40);font-size:13px;word-break:break-word}
+#ped:active{transform:scale(.94)}[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div id="bar"><b>미리</b><button data-n="5">5명</button><button data-n="8">8명</button><button data-n="11">11명</button><button id="auto">저절로</button><button id="pro">이야기</button><button id="adm">관리자</button></div>
+<div id="kg"></div>
+<p id="wait">모글 왕국을 여는 중이에요</p>
+<script>
+/* 파일이 안 오거나 오류가 나면 빈 화면 대신 까닭을 보여 줘요 */
+(function(){var w=document.getElementById("wait");window.kgOops=function(m){w.hidden=false;w.className="bad";w.textContent="화면을 여는 데 문제가 생겼어요. 이 글을 찍어서 보내 주세요. "+m+" · "+navigator.userAgent};addEventListener("error",function(e){var s=e.target&&e.target.src;window.kgOops(s?"파일을 못 받았어요: "+s.split("/").pop():(e.message||"오류")+" ("+String(e.filename||"").split("/").pop()+" "+(e.lineno||"")+":"+(e.colno||"")+")")},true)})();
+</script>
+<button id="ped" hidden>누르고<br>있으면<br>페달</button>
+<script src="../live/rider.js?v=1"></script>
+<script src="../live/kingdom-art.js?v=1"></script>
+<script src="../live/kingdom-places.js?v=1"></script>
+<script src="../live/kingdom.js?v=1"></script>
+<script>
+/* 센서 없이 눌러 보는 미리 보기예요. 아이들도 기록도 모두 지어낸 것이고 아무것도 저장하지 않아요 */
+(function () {
+  const P = new URLSearchParams(location.search), $ = id => document.getElementById(id), NAMES = ['HGD', 'KCS', 'LYH', 'CDW', 'JSB', 'OHJ', 'BGT', 'SMK', 'YNR', 'GTH', 'NEU'], B5 = [170, 158, 182, 149, 176, 163, 190, 154, 168, 180, 146];
+  let n = +P.get('n') || 8, auto = P.get('auto') !== '0', hold = false; const weak = +P.get('k') || 1;
+  const KIDS = NAMES.map((key, i) => { const b = B5[i]; return { key, role: i % 6, look: DaeseRider.base(i), h: 128 + (i * 7) % 34, cad: 0, atk: P.has('gear') ? [100, 140, 190, 100, 260, 120, 100, 160, 110, 130, 100][i] : 100, rec: { 5: b, 10: b * .96, 30: b * .82, 60: b * .63 } }; });
+  let adm = P.has('adm'); const LV = {}; const api = DaeseKingdom.mount($('kg'), { oops: e => window.kgOops(String(e && e.message || e)), admin: () => adm, levels: () => LV, saveLevel: (id, v) => { if (v) LV[id] = v; else delete LV[id]; }, riders: () => KIDS.slice(0, n), place: P.get('place'), progress: { tries: +P.get('tries') || 0, best: +P.get('best') || 0, done: P.has('done') ? +P.get('done') : 9, seen: { pro: P.has('go') } } }); window.kingdom = api;
+  let lag = {};
+  function pedal(dt) { KIDS.slice(0, n).forEach((d, i) => { let w = api.want(d.key); if (i === 0 && !auto) { const m = api._.M; w = hold ? d.rec[5] * 1.03 : 0; void m; d.cad += (w - d.cad) * (1 - Math.exp(-dt * (hold ? .9 : .55))); return; } const q = lag[d.key] = (lag[d.key] || 0) + (w * weak - (lag[d.key] || 0)) * (1 - Math.exp(-dt * 2.4)); d.cad = Math.max(0, q * (1 + .03 * Math.sin(performance.now() / 700 + i * 2)) + (Math.random() - .5) * 3); }); }
+  setInterval(() => pedal(.1), 100);
+  function ui() { document.querySelectorAll('#bar [data-n]').forEach(b => b.classList.toggle('on', +b.dataset.n === n)); $('auto').classList.toggle('on', auto); $('adm').classList.toggle('on', adm); $('ped').hidden = auto || !['stage', 'boss'].includes(api.mode()); }
+  document.querySelectorAll('#bar [data-n]').forEach(b => b.onclick = () => { n = +b.dataset.n; if (!['stage', 'boss'].includes(api.mode())) api.map(); ui(); });
+  $('adm').onclick = () => { adm = !adm; if (!['stage', 'boss'].includes(api.mode())) api.map(); ui(); }; $('auto').onclick = () => { auto = !auto; ui(); }; $('pro').onclick = () => { api.map(); api._.story(api._.PROLOGUE); };
+  const pd = $('ped'); pd.addEventListener('pointerdown', e => { hold = true; pd.setPointerCapture(e.pointerId); e.preventDefault(); }); for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) pd.addEventListener(k, () => { hold = false; }); pd.addEventListener('contextmenu', e => e.preventDefault());
+  addEventListener('keydown', e => { if (e.code === 'Space') { hold = true; e.preventDefault(); } }); addEventListener('keyup', e => { if (e.code === 'Space') hold = false; });
+  api.show(); ui(); if (!$('wait').className) $('wait').hidden = true; setInterval(ui, 300);
+  if (P.has('fps')) { let c = 0, a = performance.now(); (function f() { c++; const q = performance.now(); if (q - a > 2000) { document.title = `${Math.round(c * 1000 / (q - a))} fps`; c = 0; a = q; } requestAnimationFrame(f); })(); }
+  // 점검용: ?go=3&t=12 는 3번 스테이지를 12초 지난 모습, go=boss는 보스전, go=end는 보스를 깬 이야기
+  const go = P.get('go'), T = +P.get('t') || 0; if (go) { if (go === 'boss') api._.boss(); else if (go === 'end') api._.story(api._.ENDING.gc); else if (go === 'pro') api._.story(api._.PROLOGUE); else api._.stage(+go - 1); if (P.get('m')) { for (let s = 0; s < 4; s += .05) { pedal(.05); api._.step(.05); } api._.B.gauge = +P.get('g') || 2; api._.next(P.get('m')); } for (let s = 0; s < T; s += .05) { pedal(.05); api._.step(.05); } }
+})();
+</script>
+</body>
+</html>
