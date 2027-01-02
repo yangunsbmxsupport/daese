@@ -5,9 +5,9 @@
 (function () {
   'use strict';
   const D = window.Daese;
-  const APP = '미터', SECS = [5, 10, 30, 60], MIN_SAVE = 10;
+  const APP = '미터', SECS = [5, 10, 30, 60, 120], SHOW = SECS.slice(0, 4), MIN_SAVE = 10;
   const label = s => s < 60 ? s + '초' : '1분';
-  const COLS = { p: SECS.map(s => label(s) + ' 최대 파워(W)'), c: SECS.map(s => label(s) + ' 최대 케이던스(rpm)') };
+  const COLS = { p: SHOW.map(s => label(s) + ' 최대 파워(W)'), c: SECS.map(s => label(s) + ' 최대 케이던스(rpm)') };
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   // ---------- 회전수 (케이던스·속도 센서) ----------
@@ -231,7 +231,7 @@
   }
   function tiles(it) {
     const key = it.real ? 'p' : 'c';
-    return `<div class="rrT">${SECS.map((s, i) => {
+    return `<div class="rrT">${SHOW.map((s, i) => {
       const v = it[key][i], b = v ? past(it, COLS[key][i]) : undefined;
       const tag = !v ? [`${label(s)} 넘게 이어 타면 나와요`, ''] : b === undefined ? ['', ''] : b === null ? ['첫 기록', ''] : v > b ? [`내 최고 +${v - b}`, 'up'] : v === b ? ['내 최고와 같아요', 'up'] : [`내 최고 ${b}`, ''];
       return `<div><span>${label(s)}</span><b${v ? '' : ' class="no"'}>${v || '–'}</b><em class="${tag[1]}">${tag[0]}</em></div>`;
