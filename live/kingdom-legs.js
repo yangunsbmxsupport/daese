@@ -46,7 +46,7 @@
   /** 한 스테이지의 목표 셋. S 그곳 스테이지 9개(큰 미션), i 몇 번째, at 몇 번째 경기장, iv 인터벌 보스전인 곳인지, two 2분 구간이 나오는 곳인지 */
   function of(id, S, i, at, iv, two) {
     const m = S[i], f = aim(m); let [w, z] = PLAN[id] ? PLAN[id].split(' ')[i].split('-') : [];
-    if (!w) { if (iv && i > 5) z = i === 6 ? 'go30' : i === 7 ? (kind(m) === 'long' ? 'go30' : 'go60') : (two ? 'go90' : 'go30'); const L = POOL[f], W = Object.keys(WARM); for (let n = 0; !z || kind(LAST[z](S)) === kind(m) && !/\d/.test(z); n++) z = L[(at + i + n) % L.length]; for (let n = 0; !w || [kind(m), kind(LAST[z](S))].includes(kind(WARM[w]())); n++) w = W[(at * 2 + i + n) % W.length]; }
+    if (!w) { if (iv && i > 5 && kind(m) !== 'long') z = i === 6 ? 'go30' : i === 7 ? 'go60' : (two ? 'go90' : 'go30'); const L = POOL[f], W = Object.keys(WARM); for (let n = 0; !z || kind(LAST[z](S)) === kind(m) && !/\d/.test(z); n++) z = L[(at + i + n) % L.length]; for (let n = 0; !w || [kind(m), kind(LAST[z](S))].includes(kind(WARM[w]())); n++) w = W[(at * 2 + i + n) % W.length]; }
     const A = Object.assign({ name: '몸풀기', hard: 1, amp: .5 }, WARM[w]()), Z = Object.assign({ hard: 2, amp: m.amp }, LAST[z](S)), cut = o => { o = Object.assign({}, o, { c: m.c, sky: m.sky, n: m.n }); if (o.p) o.p = Math.min(TOP, o.p); if (o.list) o.list = o.list.map(x => Math.min(TOP, x)); return o; };
     return { f, aim: F[f], boss: i > 5, L: [A, m, Z].map(cut) };
   }
