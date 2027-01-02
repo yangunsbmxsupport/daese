@@ -14,6 +14,7 @@
   // ---------- 규칙 ----------
   const CAP = 1.1;            // 한 아이는 자기 기록의 110%까지만 셈해요 (한 명이 혼자 끌고 가지 않고, 힘든 친구는 조금 도와줄 수 있게)
   const AWAY = 5;             // 멈추거나 센서가 끊긴 지 5초가 지나면 평균에서 빠져요 (다시 돌리면 바로 들어와요)
+  const HOLD = 3;             // 센서 연결이 끊기면 3초 동안은 마지막 케이던스로 이어 주고, 더 길면 바로 평균에서 빼요 (팀도 그 아이도 손해 보지 않게)
   const GRACE = 1.5;          // 띠를 잠깐 벗어난 것은 1.5초까지 봐줘요 (센서가 늦거나 한 번 튀는 것)
   const RATIO = { 5: 1, 10: .96, 30: .82, 60: .63 };   // 기록이 모자란 아이: 5초 최고에서 어림 (팀 아이들 기록의 가운데 값)
   const SLOW = [.4, 60, 80];  // 살금살금 케이던스: 5초 최고의 40%, 평로라에서 안 넘어지게 60~80rpm 안에서
@@ -24,27 +25,16 @@
       보스 체력 = 그곳 기준 공격력(PLACES의 atk) × 기준 인원 men × HP.
       체력은 8명(men)이 기준이고, 아이 한 명이 늘거나 줄 때마다 3%(per)씩 커지거나 작아져요 (7명 97%, 11명 109%).
       장비가 아주 약한 아이도 그곳 기준의 30%(low)는 때려요. 체력이 늘어나는 몫(24%)보다 커서, 누가 와도 팀에 도움이 돼요.
-      나라마다 더 어렵거나 쉽게 하려면 PLACES에 hp 배수를 적어요.
+      곳마다 더 어렵거나 쉽게 하려면 live/kingdom-places.js의 hp 배수를 바꿔요.
+      못 이긴 도전도 헛되지 않아요. 끝까지 탄 도전마다 약점을 하나 찾아 다음 공격이 learn만큼 세져요 (최대 learnMax번).
+      그래서 꾸준히 도전하면 이겨요. 새 장비를 갖추거나 미션을 더 잘하면 더 빨리 이겨요.
       난이도는 atk와 HP만 바꾸면 돼요. HIT 미션 성공 한 번, MISS 실패해도 들어가는 비율, BLAST 필살기 한 번, LIMIT 제한 시간(초, 미션 설명이 나오는 동안은 멈춰요). 시간이 다 되면 보스가 달아나고, 다음에는 체력이 꽉 찬 채로 나와요 */
-  const FIGHT = { base: 100, men: 8, per: .03, low: .3, HP: 180, HIT: 5.5, MISS: .4, BLAST: 30, LIMIT: 360 };
+  const FIGHT = { base: 100, men: 8, per: .03, low: .3, learn: .05, learnMax: 10, HP: 180, HIT: 5.5, MISS: .4, BLAST: 30, LIMIT: 360 };
   const recOf = d => { const r = d.rec || {}, b = +r[5] || +r[10] / RATIO[10] || +r[30] / RATIO[30] || +d.best / 1.04 || 130, o = {}; for (const k of [5, 10, 30, 60]) o[k] = clamp(+r[k] || b * RATIO[k], 40, 260); return o; };
 
-  /** atk: 그곳 보스 체력을 정하는 기준 공격력 (처음 자전거와 기본 옷 = 100). 아이 8명이 이만큼 갖추고 잘 타면 깨지는 정도예요 */
   /** 받침에 맞는 조사 */
   const josa = (w, a, b) => { const c = w.charCodeAt(w.length - 1) - 0xAC00; return w + (c >= 0 && c < 11172 && c % 28 === 0 ? b : a); };
-  const PLACES = [
-    { id: 'gc', name: '갑천누리길 펌프트랙', land: '대전', boss: '그라논', who: '바위 군주', atk: 100 },
-    { id: 'sj', name: '세종 BMX 경기장', land: '세종', boss: '무영', who: '안개 군주', atk: 100 },
-    { id: 'gh', name: '강화 BMX 경기장', land: '인천 강화', boss: '머드론', who: '갯벌 군주', atk: 100 },
-    { id: 'yy', name: '양양 BMX 경기장', land: '강원 양양', boss: '해일', who: '파도 군주', atk: 100 },
-    { id: 'ng', name: '나고야 BMX 코스', land: '나고야', boss: '기어론', who: '강철 군주', atk: 200 },
-    { id: 'tk', name: '아리아케 어반 스포츠 파크', land: '도쿄', boss: '네온칸', who: '네온 군주', atk: 200 },
-    { id: 'th', name: '차이낫 BMX 경기장', land: '태국', boss: '라완', who: '폭풍새 군주', atk: 320 },
-    { id: 'ph', name: '타가이타이 BMX 파크', land: '필리핀', boss: '마그론', who: '화산 군주', atk: 320 },
-    { id: 'us', name: '록힐 BMX 경기장', land: '미국', boss: '우르칸', who: '천둥 군주', atk: 460 },
-    { id: 'ld', name: '리 밸리 벨로파크', land: '런던', boss: '레인크', who: '폭우 군주', atk: 620, hp: 1.06 },
-    { id: 'pr', name: '생캉탱앙이블린', land: '파리', boss: '락시온', who: '잠금의 왕', atk: 1200 }
-  ];
+  const { REGIONS, PLACES } = window.DaeseKingdomPlaces;   // 경기장 자료는 live/kingdom-places.js
   /** 스테이지: k 종류, D 견줄 기록(초), p 목표, hard 힘든 정도(1~3) */
   const STAGES = [
     { n: 1, name: '웨이브 런', c: '초급 코스', sky: 'day', amp: .55, k: 'avg', D: 30, p: .8, win: 30, hard: 1, say: '30초 동안 멈추지 않고 모글을 넘어요' },
@@ -52,11 +42,13 @@
     { n: 3, name: '빅 점프', c: '초급 코스', sky: 'day', amp: .5, k: 'pulse', as: 'jump', D: 5, p: .8, cnt: 6, ok: 5, gap: 9, dur: 3, hard: 2, say: '점프대 앞에서 전력! 6번 중 5번 성공해요' },
     { n: 4, name: '그림자 라이더', c: '중급 코스', sky: 'dusk', amp: .75, k: 'ghost', D: 60, p: .9, win: 60, hard: 2, say: '1분 동안 그림자보다 앞서 달려요' },
     { n: 5, name: '스텝 업', c: '중급 코스', sky: 'dusk', amp: .7, k: 'steps', D: 10, list: [.5, .6, .7, .8, .9], sec: 10, hard: 2, say: '10초마다 한 단계씩 더 빠르게 올려요' },
-    { n: 6, name: '90 유지', c: '중급 코스', sky: 'day', amp: .8, k: 'avg', D: 30, p: .9, win: 30, hard: 3, say: '30초 평균을 90%로 지켜요' },
+    { n: 6, name: '페이스 유지', c: '중급 코스', sky: 'day', amp: .8, k: 'avg', D: 30, p: .9, win: 30, hard: 3, say: '30초 평균을 {p}%로 지켜요' },
     { n: 7, name: '빗길 질주', c: '고급 코스', sky: 'rain', amp: .85, k: 'slip', D: 60, p: .85, win: 60, hard: 3, say: '빗길 1분! 갑자기 늦추면 미끄러져요' },
     { n: 8, name: '역풍 돌파', c: '고급 코스', sky: 'wind', amp: .8, k: 'pulse', as: 'gust', D: 5, p: .85, cnt: 6, ok: 5, gap: 13, dur: 5, hard: 3, say: '돌풍이 오면 더 세게! 6번 중 5번 버텨요' },
     { n: 9, name: '어제의 나', c: '고급 코스', sky: 'night', amp: .95, k: 'ghost', me: 1, D: 60, p: .95, win: 60, hard: 3, say: '밤길 1분, 내 최고 기록과 나란히 달려요' }
   ];
+  /** 그곳 난이도(up)만큼 목표를 높여요. 쉬는 미션과 리듬 미션은 그대로. 97%를 넘지 않아요. 설명의 {p}는 목표 숫자로 바꿔요 */
+  const tune = (m, up) => { const o = Object.assign({}, m); if (o.p && !o.rest && o.k !== 'band') o.p = Math.min(.97, o.p + up); o.say = o.say.replace('{p}', Math.round(o.p * 100)); return o; };
   /** 보스 미션 모음. 보스마다 몇 가지를 골라 순서를 다르게 섞어요 */
   const MISSIONS = {
     warm: { name: '워밍업', say: '가볍게 돌리며 몸을 풀어요', k: 'hold', D: 5, p: .4, need: 20, lim: 40, rest: 1, hard: 1 },
@@ -66,7 +58,7 @@
     save: { name: '구출 작전', say: '뽑힌 영웅이 감옥을 부숴요', k: 'save', D: 10, p: .85, win: 10, hard: 3 },
     tug: { name: '사슬 당기기', say: '다 같이 사슬을 끌어당겨요', k: 'tug', D: 30, p: .8, win: 20, hard: 3 },
     lights: { name: '레드 그린', say: '초록은 빠르게, 빨강은 천천히', k: 'lights', D: 5, p: .7, lo: .5, cnt: 3, sec: 5, hard: 2 },
-    all90: { name: '팀 90', say: '팀 평균을 90%까지 올려요', k: 'avg', D: 30, p: .9, win: 15, hard: 3 },
+    all90: { name: '한계 돌파', say: '팀 평균을 {p}%까지 올려요', k: 'avg', D: 30, p: .9, win: 15, hard: 3 },
     swap: { name: '교대 공격', say: '우리 팀 차례에만 전력!', k: 'swap', D: 10, p: .75, cnt: 4, sec: 6, hard: 2 },
     blast: { name: '필살기', say: '5초 동안 남은 힘을 다 써요', k: 'blast', D: 5, p: .85, win: 5, lim: 9, hard: 3 }
   };
@@ -81,7 +73,7 @@
   const ENDING = { gc: [
     { a: 'crack', t: '마지막 일격. 그라논의 가슴을 묶은 자물쇠가 부서진다.' },
     { a: 'awake', t: '"고맙다. 나는 이 다리를 지키던 바위였다." 그라논이 깨어났다.' },
-    { a: 'key', t: '그라논이 첫 번째 열쇠를 건넨다. 열한 개가 모이면 왕의 문이 열린다.' },
+    { a: 'key', t: '그라논이 열쇠 조각을 건넨다. 국내의 네 조각이 모이면 첫 번째 대륙 열쇠가 된다.' },
     { a: 'next', t: '세종 쪽 하늘에 짙은 안개가 피어오른다. 다음 군주가 기다린다.' }
   ] };
 
@@ -124,10 +116,10 @@
 
   function mount(el, opt) {
     if (!document.getElementById('kgCss')) { const s = document.createElement('style'); s.id = 'kgCss'; s.textContent = CSS; document.head.appendChild(s); }
-    const D = window.DaeseRider, place = PLACES[0], root = document.createElement('div'); root.className = 'kg'; el.appendChild(root);
+    const D = window.DaeseRider, place = PLACES.find(p => p.id === opt.place) || PLACES[0], STG = STAGES.map(m => tune(m, place.up)), root = document.createElement('div'); root.className = 'kg'; el.appendChild(root);
     root.innerHTML = `<div class="kgM"><div class="kgTop"><h2></h2><div class="kgW"></div></div><div class="kgA"><canvas></canvas></div><div class="kgC"></div></div><div class="kgPl" hidden><canvas></canvas><button type="button" class="kgX">그만하기</button></div><div class="kgR" hidden><div></div></div><div class="kgSt" hidden><canvas></canvas><p aria-live="polite"></p><div><button type="button" class="kgSk">넘기기</button><button type="button" class="kgP">다음</button></div></div>`;
     const q = s => root.querySelector(s), MP = q('.kgM'), PL = q('.kgPl'), RS = q('.kgR'), ST = q('.kgSt'), cv = PL.querySelector('canvas'), g = cv.getContext('2d'), mc = MP.querySelector('canvas'), sc = ST.querySelector('canvas');
-    let t = 0, mode = 'map', R = [], sel = null, prog = Object.assign({ done: 0, won: false, seen: {} }, opt.progress || {}), W = 1, H = 1, dpr = 1, S = 40, G = 400, cam = 0, pops = [], bagged = [], flash = 0, shake = 0;
+    let t = 0, mode = 'map', R = [], sel = null, prog = Object.assign({ done: 0, won: false, seen: {}, tries: 0, best: 0 }, opt.progress || {}), W = 1, H = 1, dpr = 1, S = 40, G = 400, cam = 0, pops = [], bagged = [], flash = 0, shake = 0;
 
     // ---------- 소리 (파일 없이 짧은 음) ----------
     let ac = null; const tone = (f, d, o) => { if (opt.mute && opt.mute()) return; try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state !== 'running') return; o = o || {}; const n = ac.currentTime + (o.at || 0), os = ac.createOscillator(), v = ac.createGain(); os.type = o.type || 'triangle'; os.frequency.setValueAtTime(f, n); if (o.to) os.frequency.exponentialRampToValueAtTime(o.to, n + d); v.gain.setValueAtTime(0, n); v.gain.linearRampToValueAtTime(o.v || .12, n + .012); v.gain.exponentialRampToValueAtTime(.0008, n + d); os.connect(v).connect(ac.destination); os.start(n); os.stop(n + d + .03); } catch (e) { } };
@@ -138,14 +130,16 @@
     function pull() {
       const L = opt.riders() || [], keys = L.map(d => d.key);
       R = R.filter(r => keys.includes(r.key));
-      L.forEach((d, i) => { let r = R.find(x => x.key === d.key); if (!r) { r = { key: d.key, ph: A.rnd(i) * 6, wh: 0, v: 0, cad: 0, cads: [], sq: 0, st: { hard: 0, band: 0, save: 0, on: 0, all: 0, jump: 0 }, off: 99, y: 0, air: 0 }; R.push(r); } r.look = D.parse(d.look) || D.base(i); r.bike = d.bike && window.DaeseBikes ? window.DaeseBikes.get(d.bike) : null; r.role = d.role == null ? i % 6 : d.role; r.h = clamp(1 + ((+d.h || 145) - 145) / 145 * 1.15, .78, 1.2); r.in = d.live === false ? 0 : Math.max(0, +d.cad || 0); r.live = d.live !== false; r.adult = !!d.adult; r.atk = Math.max(1, +d.atk || FIGHT.base); if (mode === 'map' || !r.rec) r.rec = recOf(d); });
+      L.forEach((d, i) => { let r = R.find(x => x.key === d.key); if (!r) { r = { key: d.key, ph: A.rnd(i) * 6, wh: 0, v: 0, cad: 0, cads: [], sq: 0, st: { hard: 0, band: 0, save: 0, on: 0, all: 0, jump: 0 }, off: 99, y: 0, air: 0 }; R.push(r); } r.look = D.parse(d.look) || D.base(i); r.bike = d.bike && window.DaeseBikes ? window.DaeseBikes.get(d.bike) : null; r.role = d.role == null ? i % 6 : d.role; r.h = clamp(1 + ((+d.h || 145) - 145) / 145 * 1.15, .78, 1.2); r.in = d.live === false ? (r.gone > HOLD ? 0 : r.in || 0) : Math.max(0, +d.cad || 0); r.live = d.live !== false; r.adult = !!d.adult; r.atk = Math.max(1, +d.atk || FIGHT.base); if (mode === 'map' || !r.rec) r.rec = recOf(d); });
       R.sort((a, b) => keys.indexOf(a.key) - keys.indexOf(b.key));
     }
     /** 한 번 튄 값은 버리고(가운데 값) 부드럽게 */
     function feed(r, dt) {
       r.cads.push(r.in); if (r.cads.length > 5) r.cads.shift(); const m = r.cads.slice().sort((a, b) => a - b)[r.cads.length >> 1]; r.cad = mix(r.cad, m, 1 - Math.exp(-dt * 7)); if (r.cad < 1) r.cad = 0;
-      r.off = r.cad > 15 ? 0 : r.off + dt; r.ph += r.cad / 60 * TAU * dt; const e = clamp(r.cad / r.rec[5], 0, 1.15); r.e = e; r.v = mix(r.v, 2.5 + e * 8.5, 1 - Math.exp(-dt * 3)); if (r.cad < 5) r.v = mix(r.v, 1.2, dt); r.wh += r.v / .25 * dt;
-      r.none = !r.live; if (M && M.on && inA(r)) { r.st.all += dt; if (r.cad > 15) r.st.on += dt; if (B && !r.adult) mark(r, dt, M.m); if (e > .8) r.st.hard += dt; }
+      r.gone = r.live ? 0 : (r.gone || 0) + dt; if (r.gone > HOLD) { r.cad = 0; r.cads.length = 0; }
+      r.off = r.gone > HOLD ? 99 : r.cad > 15 ? 0 : r.off + dt; r.ph += r.cad / 60 * TAU * dt; const e = clamp(r.cad / r.rec[5], 0, 1.15); r.e = e; r.v = mix(r.v, 2.5 + e * 8.5, 1 - Math.exp(-dt * 3)); if (r.cad < 5) r.v = mix(r.v, 1.2, dt); r.wh += r.v / .25 * dt;
+      r.none = r.gone > HOLD; if (M && M.on && inA(r)) { if (r.gone > 0) M.lost = 1;   // 미션 중에 센서가 끊기면 목표를 3%만큼 봐줘요
+        r.st.all += dt; if (r.cad > 15) r.st.on += dt; if (B && !r.adult) mark(r, dt, M.m); if (e > .8) r.st.hard += dt; }
     }
     // ---------- 함께 탄 아이 수: 중간에 센서가 끊겨도, 탄 시간이 셋 중 하나를 넘으면 함께 탄 거예요 ----------
     let ses = { T: 0, on: {} }; const newSes = () => { ses = { T: 0, on: {} }; }, ride = dt => { ses.T += dt; for (const r of R) if (!r.adult && r.cad > 15) ses.on[r.key] = (ses.on[r.key] || 0) + dt; };
@@ -155,7 +149,8 @@
     const skill = r => B && B.cages.includes(r.key) ? 1 : r.qT > .5 ? clamp(r.qS / r.qT, 0, 1.15) : here(r) ? .6 : 0;
     const hpMax = () => place.atk * (place.hp || 1) * FIGHT.men * FIGHT.HP * (1 + FIGHT.per * (kids() - FIGHT.men));
     /** 팀이 때린 힘의 합. 아이마다 따로 셈해서 그대로 더해요 */
-    const strike = k => R.filter(r => !r.adult).reduce((a, r) => a + Math.max(r.atk, place.atk * FIGHT.low) * skill(r) * k, 0);
+    const strike = k => R.filter(r => !r.adult).reduce((a, r) => a + Math.max(r.atk, place.atk * FIGHT.low) * skill(r) * k, 0) * know();
+    const know = () => 1 + FIGHT.learn * Math.min(FIGHT.learnMax, prog.tries || 0);   // 지난 도전에서 찾은 약점
     function mark(r, dt, m) { let e; const w = want(r); if (m.k === 'pulse' && !M.hot || m.k === 'swap' && M.side !== side(r) && R.length > 1) return; if (m.k === 'band' || m.k === 'sneak') e = Math.abs(r.cad - bandRpm(r, m)) <= m.tol * 1.15 ? 1 : r.cad > 15 ? .6 : 0; else if (m.k === 'hold' || m.k === 'lights' && !M.green) e = r.cad > 15 ? 1 : 0; else if (m.k === 'pulse') { r.pk = Math.max(r.pk || 0, r.cad / (r.rec[5] * m.p)); e = r.pk; } else e = r.cad / (r.rec[m.D] * m.p); void w; r.qS += Math.min(1.15, e) * dt; r.qT += dt; }
     const here = r => r.off < AWAY, frac = (r, d) => Math.min(CAP, r.cad / r.rec[d]);
     let M = null, B = null, Q = null;   // M 지금 미션, B 보스전, Q 이야기
@@ -193,7 +188,7 @@
         let k = 1; if (m.k === 'slip') { M.hist = (M.hist || []); M.hist.push([M.T, u]); while (M.hist.length && M.hist[0][0] < M.T - 1.2) M.hist.shift(); if (M.slipT > 0) { M.slipT -= dt; k = .25; } else if (M.hist[0][1] - u > .16) { M.slipT = 1.3; M.hist.length = 0; pop('미끄러졌다!', W * .35, H * .5, SKYB, 1.4); snd.no(); } }
         M.acc += u * dt * k; o.mean = M.acc / Math.max(.3, M.T); o.val = o.mean; o.left = m.win - M.T; o.prog = clamp(M.T / m.win, 0, 1); o.word = M.slipT > 0 ? '다시 부드럽게 올려요' : o.mean >= m.p ? '좋아요, 이대로 유지!' : '조금만 더!';
         if (m.k === 'ghost') { M.gs += m.p * (1 + .13 * Math.sin(M.T * .55)) * dt; M.ms += u * dt; o.val = u; o.word = M.ms >= M.gs ? '앞서고 있어요!' : '따라잡아요!'; }
-        if (M.T >= m.win) end((m.k === 'ghost' ? M.ms / (m.win) : o.mean) >= m.p - .005 ? 'ok' : 'no'); o.final = m.k === 'ghost' ? M.ms / Math.max(.3, M.T) : o.mean;
+        if (M.T >= m.win) end((m.k === 'ghost' ? M.ms / (m.win) : o.mean) >= m.p - (M.lost ? .03 : .005) ? 'ok' : 'no'); o.final = m.k === 'ghost' ? M.ms / Math.max(.3, M.T) : o.mean;
       } else if (m.k === 'hold') { const u = avg(m.D); M.on = true; o.val = u; o.zone = [m.p, 1.3]; if (u >= m.p) M.acc += dt; o.prog = M.acc / m.need; o.left = Math.max(0, m.need - M.acc); o.word = '가볍게 돌려요'; if (M.acc >= m.need) end('ok'); else if (M.T > m.lim) end('ok'); }
       else if (m.k === 'band' || m.k === 'sneak') {
         M.on = true; const b = bandTick(dt, m), sl = m.k === 'sneak'; M.acc += dt * b.inn; o.prog = M.acc / m.need; o.left = Math.max(0, m.need - M.acc); o.band = clamp(M.dev, -2.2, 2.2); o.word = b.inn > .8 ? (sl ? '좋아요, 그대로 천천히' : '좋아요, 유지!') : M.dev > 0 ? '조금 천천히' : '조금 더 빠르게';
@@ -278,13 +273,13 @@
 
     // ---------- 보스전 ----------
     function bossStart() {
-      const c = BOSS[place.id]; B = { c, q: c.list.slice(), hp: 1, gauge: 0, st: 'intro', T: 0, seen: {}, hit: 0, throwing: 0, shield: 1, rocks: [], cages: [], time: 0, clock: 0, n0: kids(), max: hpMax(), tries: 0, more: 0, log: [] }; for (const r of R) r.st = { hard: 0, band: 0, save: 0, on: 0, all: 0, jump: 0 }; M = null; newSes(); openPlay(); snd.hit();
+      const c = (BOSS[place.id] || BOSS.gc); B = { c, q: c.list.slice(), hp: 1, gauge: 0, st: 'intro', T: 0, seen: {}, hit: 0, throwing: 0, shield: 1, rocks: [], cages: [], time: 0, clock: 0, n0: kids(), max: hpMax(), tries: 0, more: 0, log: [] }; for (const r of R) r.st = { hard: 0, band: 0, save: 0, on: 0, all: 0, jump: 0 }; M = null; newSes(); openPlay(); snd.hit();
     }
     /** 세 명 뽑기: 모두 한 번씩 뽑힐 때까지 같은 아이가 또 뽑히지 않아요. 적게 온 날은 수를 줄여요 */
     function pick() { const L = R.filter(here), n = L.length, k = n >= 6 ? 3 : n >= 3 ? 2 : 1; let bag = (prog.bag || []).filter(x => L.some(r => r.key === x)); if (bag.length < k) { const rest = L.map(r => r.key).filter(x => !bag.includes(x)).sort(() => Math.random() - .5); bag = bag.concat(rest); } const out = bag.slice(0, k); prog.bag = bag.slice(k); return out; }
     function nextMission(force) {
       let id = force || (B.hp <= .031 && B.q[0] !== 'sneak' ? (B.gauge = B.c.full, 'blast') : B.q.shift()); if (!id) id = B.gauge >= B.c.full ? 'blast' : B.c.more[B.more++ % B.c.more.length]; if (id === 'blast' && B.gauge < B.c.full) { B.q.unshift('blast'); id = B.c.more[B.more++ % B.c.more.length]; } if (id === 'save' && R.filter(here).length < 2) id = 'lights';
-      const m = MISSIONS[id]; let A0 = null; if (id === 'save') { A0 = pick(); B.cages = R.filter(r => !A0.includes(r.key)).map(r => r.key); B.open = 0; } B.id = id; start(m, A0); B.st = 'brief'; B.T = 0; B.first = !B.seen[id]; B.seen[id] = 1; B.len = B.first ? 6.5 : 4; snd.brief(); B.rocks = [];
+      const m = tune(MISSIONS[id], 0); let A0 = null; if (id === 'save') { A0 = pick(); B.cages = R.filter(r => !A0.includes(r.key)).map(r => r.key); B.open = 0; } B.id = id; start(m, A0); B.st = 'brief'; B.T = 0; B.first = !B.seen[id]; B.seen[id] = 1; B.len = B.first ? 6.5 : 4; snd.brief(); B.rocks = [];
     }
     function bossTick(dt) {
       B.T += dt; B.hit = Math.max(0, B.hit - dt * 2.5); B.time += dt; const boss = B;
@@ -307,7 +302,7 @@
     function gain(k) { if (B.id !== 'warm' && k >= 1) B.gauge = Math.min(B.c.full, B.gauge + 1); hurt(strike(FIGHT.HIT * (k >= 1 ? 1 : k)), .03); }
     function hurt(d, low) { B.hp = Math.max(low, B.hp - d / B.max); B.dmg = { v: Math.round(d), T: 0 }; B.vol = { T: 0, L: R.filter(r => !r.adult && here(r)).map(r => r.key) }; }
     function after(ok, a, b) { B.st = 'after'; B.T = 0; B.msg = [ok, a, b]; B.throwing = 0; }
-    function finish(win) { const L = R.filter(r => !r.adult), b = B, who = rode(); b.real = who.length >= BMIN; if (b.real && win) prog.won = true; if (opt.save) opt.save({ type: 'boss', place: place.id, win, real: b.real, hp: +b.hp.toFixed(3), riders: who }); if (win) { closePlay(); story(ENDING[place.id], () => bossResult(true, L, b)); } else bossResult(false, L, b); }
+    function finish(win) { const L = R.filter(r => !r.adult), b = B, who = rode(); b.real = who.length >= BMIN; if (b.real && win) { prog.won = true; prog.tries = 0; } else if (b.real) { const cut = 1 - b.hp; b.up = prog.best ? cut - prog.best : 0; prog.best = Math.max(prog.best || 0, cut); if (b.clock >= FIGHT.LIMIT * .8) { b.found = (prog.tries || 0) < FIGHT.learnMax; prog.tries = (prog.tries || 0) + 1; } } if (opt.save) opt.save({ type: 'boss', place: place.id, win, real: b.real, hp: +b.hp.toFixed(3), tries: prog.tries || 0, riders: who }); if (win) { closePlay(); story((ENDING[place.id] || ENDING.gc), () => bossResult(true, L, b)); } else bossResult(false, L, b); }
     /** 아이마다 잘한 점 하나. 견주지 않고 그 아이가 한 일만 적어요 */
     function praise(r, i) { const s = r.st, L = [[s.save > 0, `감옥을 부수고 팀을 구했어요`], [s.hard >= 12, `전력으로 달린 시간 ${Math.round(s.hard)}초`], [s.band >= 12, `리듬을 지킨 시간 ${Math.round(s.band)}초`], [s.jump >= 3, `점프 ${s.jump}번 성공`], [s.all > 20 && s.on / s.all > .93, '끝까지 페달을 멈추지 않았어요']].filter(x => x[0]); return L.length ? L[i % L.length][1] : '오늘 끝까지 함께했어요'; }
 
@@ -332,7 +327,7 @@
       { const left = Math.max(0, FIGHT.LIMIT - B.clock), run = B.st === 'play', late = left <= 60, px = wide ? hh * 1.25 : hh * 1.45, x = wide ? hx + hw + hh * 1.1 : W - 12, y = wide ? hy + hh * .55 : hy - hh * .68; txt(`${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}`, x + (wide ? px * 1.05 : 0), y, px, late ? 'rgb(255,120,96)' : run ? 'rgb(255,255,255)' : 'rgb(170,176,200)', wide ? 'left' : 'right', `800 ${px}px ${NUM}`); const ix = wide ? x + px * .42 : x - g.measureText('0:00').width - px * .7; g.strokeStyle = g.fillStyle; g.lineWidth = px * .11; circ(g, ix, y, px * .36); g.stroke(); g.beginPath(); g.moveTo(ix, y - px * .2); g.lineTo(ix, y); g.lineTo(ix + px * .15, y); g.stroke(); }
       { const n = B.c.full, r = clamp(Math.min(H * .034, W * .034), 11, 34), x0 = W - r * 1.5 - (n - 1) * r * 2.5, y = H - r * 1.7 - (wide ? 0 : 4); g.fillStyle = 'rgba(8,9,22,.8)'; const lw = r * 5.2; rr(g, x0 - r * 1.5 - lw, y - r * 1.35, n * r * 2.5 + lw, r * 2.7, r * 1.3); g.fill(); txt(B.gauge >= n ? '필살기 준비!' : '필살기', x0 - r * 1.45, y, r * (B.gauge >= n ? .82 : 1.05), B.gauge >= n ? PINK : 'rgb(255,255,255)', 'right', null, lw * .92); for (let i = 0; i < n; i++) A.emblem(g, 'bolt', x0 + i * r * 2.5, y, r * (i < B.gauge ? 1 + .08 * Math.sin(t * 6 + i) : .9), i < B.gauge ? PINK : 'rgb(66,70,98)'); }
       if (B.st === 'play') { if (m.k === 'lights') lamp(); panel(); if (m.k === 'sneak' && M.wake > .05) { const px = Math.min(H * .05, W * .05); edge(M.wake > .6 ? '보스가 깨려고 해요!' : '조용히', bx, by - bs * 5.6, px, 'rgb(255,214,120)', 'center', W * .5); } if (m.as === 'rock' && M.hot) { g.globalAlpha = .6 + .4 * Math.sin(t * 14); edge('낙석! 점프!', W * .4, M.py + H * .075, Math.min(H * .1, W * .11), PINK); g.globalAlpha = 1; } }
-      if (B.st === 'intro' && B.T > 1.2) edge(josa(place.boss, '이', '가') + ' 깨어났다', W * .4, H * .36, Math.min(W * .1, H * .14), 'rgb(206,150,255)');
+      if (B.st === 'intro' && B.T > 1.2) { const px = Math.min(W * .085, H * .13), x = W * (wide ? .36 : .5), y = H * (wide ? .34 : .2); edge(josa(place.boss, '이', '가') + ' 깨어났다', x, y, px, 'rgb(206,150,255)', 'center', W * .9); if (know() > 1) edge(`찾아낸 약점, 공격 +${Math.round((know() - 1) * 100)}%`, x, y + px, px * .5, 'rgb(255,226,110)', 'center', W * .9); }
       if (B.st === 'after') { const u = smooth(B.T * 4), px = Math.min(W * .105, H * .15); g.globalAlpha = B.T > 2.2 ? (2.6 - B.T) / .4 : 1; edge(B.msg[1], W / 2, H * .3, px * (1.3 - .3 * u), B.msg[0] ? PINK : 'rgb(255,255,255)', 'center', W * .92); edge(B.msg[2], W / 2, H * .3 + px * .95, px * .5, 'rgb(255,255,255)', 'center', W * .92); g.globalAlpha = 1; }
       if (B.st === 'blast') blastDraw(free, bx, by, bs); if (flash > 0) { g.fillStyle = `rgba(255,255,255,${flash})`; g.fillRect(0, 0, W, H); } popDraw(); if (B.st === 'brief') brief();
     }
@@ -383,35 +378,35 @@
     function storyDraw() {
       const k = sc.getContext('2d'), c = Q.cuts[Q.i], T = Q.T; k.setTransform(dpr, 0, 0, dpr, 0, 0); k.clearRect(0, 0, W, H); const wide = W > H, s = Math.min(W / (wide ? 15 : 8.6), H / (wide ? 9.4 : 15)), gy = H * (wide ? .66 : .58), L = R.length ? R : [0, 1, 2, 3, 4].map(i => ({ look: D.base(i), role: i, h: 1, key: '' })), VV = (sky, bridge) => ({ W, H, S: s, G: gy, cam: 3 + T * .25, t, sky, amp: .5, bridge });
       const put = (x, y, z, f) => { k.save(); k.translate(x, y); k.scale(z, z); f(k); k.restore(); }, row = (o, n0) => { const n = Math.min(L.length, n0 || 11), gap = Math.min(s * 1.55, (W * .86) / n); for (let i = n - 1; i >= 0; i--) { const x = W / 2 + (i - (n - 1) / 2) * gap, b = i % 2, r = L[i]; put(x, gy + s * (.35 + b * .45), s * (o.z || 1) * (n > 7 ? .9 : 1.1), q2 => A.hero(q2, Object.assign({ look: r.look, role: r.role, h: r.h, ph: o.ride ? t * 9 + i : i, wh: o.ride ? t * 12 : 0, t: t + i * .3, k: .55 }, o))); } };
-      if (c.a === 'world' || c.a === 'next' || c.a === 'key0') { worldDraw(k, c.a === 'next' ? 1 : 0, c.a === 'world'); }
+      if (c.a === 'world' || c.a === 'next' || c.a === 'key0') { const LL = PLACES.filter(p => p.r === place.r); if (c.a === 'next') worldDraw(k, LL.map(p => p.land), LL.indexOf(place) + 1, false); else worldDraw(k, REGIONS.map(r => r.name), 0, c.a === 'world'); }
       else if (c.a === 'king') { A.scenery(k, VV('night', 0)); k.fillStyle = 'rgba(40,6,70,.45)'; k.fillRect(0, 0, W, H); const u = smooth(T / 1.2); for (let i = 0; i < 7; i++) { const a = i * .9 + t * .2; k.strokeStyle = 'rgba(190,110,255,.4)'; k.lineWidth = s * .08; k.beginPath(); k.moveTo(W / 2, gy - s * 3); k.lineTo(W / 2 + Math.cos(a) * W, gy - s * 3 + Math.sin(a) * W); k.stroke(); } put(W / 2, gy + s * .6, s * 1.25 * (.7 + .3 * u), q2 => A.lockKing(q2, { t })); for (let i = 0; i < 6; i++) { const u2 = smooth(T * .8 - i * .15), x = W * (.1 + .16 * i), y = mix(-s, gy + s * (.6 + .5 * (i % 2)), u2); put(x, y, s, q2 => A.lock(q2, .42, [150, 70, 220])); } }
       else if (c.a === 'boss') { const v = VV('boss'); A.scenery(k, v); A.track(k, v); put(W * .5, gy + s * .5, s * 1.2, q2 => A.stoneGiant(q2, { t, hp: 1, roar: .5 + .5 * Math.sin(t * 3) }));}
       else if (c.a === 'team') { const v = VV('dawn'); A.scenery(k, v); const u = smooth(T / .8); for (let i = 0; i < 12; i++) { const a = i * TAU / 12 + t * .08; k.fillStyle = 'rgba(255,255,255,.16)'; k.beginPath(); k.moveTo(W / 2, gy); k.lineTo(W / 2 + Math.cos(a) * W * 1.2, gy + Math.sin(a) * W * 1.2); k.lineTo(W / 2 + Math.cos(a + .2) * W * 1.2, gy + Math.sin(a + .2) * W * 1.2); k.fill(); } A.track(k, Object.assign(v, { amp: 0 })); k.save(); k.translate((1 - u) * -W * .5, 0); row({ glow: .35, ride: 1 }); k.restore(); edge('모글 수호대', W / 2, H * (wide ? .16 : .2), Math.min(W * .14, H * .17), PINK, 'center', W * .92, k); }
       else if (c.a === 'crack') { const v = VV('boss'); A.scenery(k, v); A.track(k, v); const u = smooth(T / 1.6); put(W / 2, gy + s * .5, s * 1.25, q2 => A.stoneGiant(q2, { t, hp: .05, good: u * .48, stun: u < .5 })); for (let i = 0; i < 16; i++) { const a = i * TAU / 16, d = s * (1 + 5 * u); k.strokeStyle = `rgba(255,240,180,${.9 * (1 - u * .6)})`; k.lineWidth = s * .12; k.lineCap = 'round'; k.beginPath(); k.moveTo(W / 2 + Math.cos(a) * d * .5, gy - s * 2 + Math.sin(a) * d * .5); k.lineTo(W / 2 + Math.cos(a) * d, gy - s * 2 + Math.sin(a) * d); k.stroke(); } for (const sd of [-1, 1]) put(W / 2 + sd * s * 2.6 * u, gy - s * 2.2 + s * 2.2 * u * u, s, q2 => { q2.rotate(sd * u * 2); q2.beginPath(); q2.rect(sd > 0 ? 0 : -1, -1.5, 1, 3); q2.clip(); A.lock(q2, .6, [140, 60, 210]); }); }
       else if (c.a === 'awake') { const v = VV('day'); A.scenery(k, v); A.track(k, v); put(W * (wide ? .66 : .6), gy + s * .5, s * 1.15, q2 => A.stoneGiant(q2, { t, good: 1, hp: 1 })); const n = Math.min(L.length, wide ? 5 : 3); for (let i = 0; i < n; i++) put(W * (wide ? .08 : .1) + i * s * (wide ? 1.4 : 1.25), gy + s * (.35 + (i % 2) * .4), s, q2 => A.hero(q2, { look: L[i].look, role: L[i].role, h: L[i].h, ph: i, wh: 0, t: t + i, k: .3 })); }
-      else if (c.a === 'key') { const v = VV('dawn'); A.scenery(k, v); k.fillStyle = 'rgba(20,16,60,.5)'; k.fillRect(0, 0, W, H); const y = gy - s * (2.5 + .2 * Math.sin(t * 2)), rad = s * 3.4, gr = k.createRadialGradient(W / 2, y, 0, W / 2, y, rad); gr.addColorStop(0, 'rgba(255,230,120,.9)'); gr.addColorStop(1, 'rgba(255,230,120,0)'); k.fillStyle = gr; k.fillRect(W / 2 - rad, y - rad, rad * 2, rad * 2); put(W / 2, y, s * 1.5, q2 => { q2.scale(Math.cos(t * 1.4) * .25 + .75, 1); A.key(q2, 1, [255, 206, 60]); }); const n = 11, gap = Math.min(s * 1.05, W * .88 / n); for (let i = 0; i < n; i++) put(W / 2 + (i - 5) * gap, gy + s * .15, gap * .36, q2 => A.key(q2, 1, i ? [62, 66, 98] : [255, 206, 60])); }
+      else if (c.a === 'key') { const v = VV('dawn'); A.scenery(k, v); k.fillStyle = 'rgba(20,16,60,.5)'; k.fillRect(0, 0, W, H); const y = gy - s * (2.5 + .2 * Math.sin(t * 2)), rad = s * 3.4, gr = k.createRadialGradient(W / 2, y, 0, W / 2, y, rad); gr.addColorStop(0, 'rgba(255,230,120,.9)'); gr.addColorStop(1, 'rgba(255,230,120,0)'); k.fillStyle = gr; k.fillRect(W / 2 - rad, y - rad, rad * 2, rad * 2); put(W / 2, y, s * 1.5, q2 => { q2.scale(Math.cos(t * 1.4) * .25 + .75, 1); A.key(q2, 1, [255, 206, 60]); }); const LL = PLACES.filter(p => p.r === place.r), n = LL.length, at = LL.indexOf(place), gap = Math.min(s * 1.25, W * .88 / n); for (let i = 0; i < n; i++) put(W / 2 + (i - (n - 1) / 2) * gap, gy + s * .15, gap * .36, q2 => A.key(q2, 1, i > at ? [62, 66, 98] : [255, 206, 60])); }
       const full = Math.min(c.t.length, Math.floor(T / .045)); if (full !== Q.shown) { Q.shown = full; ST.querySelector('p').textContent = c.t.slice(0, full); }
     }
-    /** 밤하늘 위 원정 지도. open: 되찾은 곳 수, all: 모두 켜진 옛날 모습 */
-    function worldDraw(k, open, all) {
+    /** 밤하늘 위 원정 지도. N: 이름들(대륙 또는 그 대륙의 경기장), open: 되찾은 곳 수, all: 모두 켜진 옛날 모습 */
+    function worldDraw(k, N, open, all) {
+      const n = N.length, n1 = Math.max(1, n - 1);
       const wide = W > H, gr = k.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, all ? 'rgb(22,46,96)' : 'rgb(8,9,26)'); gr.addColorStop(1, all ? 'rgb(226,140,110)' : 'rgb(44,30,84)'); k.fillStyle = gr; k.fillRect(0, 0, W, H);
       for (let i = 0; i < 90; i++) { k.fillStyle = `rgba(255,255,255,${.15 + .5 * A.rnd(i + 3) * (.6 + .4 * Math.sin(t * 2 + i))})`; k.fillRect(A.rnd(i) * W, A.rnd(i + 50) * H * .8, 1.6, 1.6); }
       // 지구의 둥근 가장자리와 경도·위도 줄
-      const cx = W * .5, rad = Math.max(W, H) * (wide ? .95 : .8), cy = H * (wide ? .3 : .22) + rad, z = Math.min(W * (wide ? .034 : .078), H * .055); k.save(); circ(k, cx, cy, rad); const sea = k.createRadialGradient(cx, cy - rad * .8, 0, cx, cy, rad); sea.addColorStop(0, all ? 'rgb(66,120,170)' : 'rgb(26,34,82)'); sea.addColorStop(1, all ? 'rgb(28,62,120)' : 'rgb(12,14,42)'); k.fillStyle = sea; k.fill(); k.clip(); k.strokeStyle = 'rgba(150,190,255,.13)'; k.lineWidth = 1.5; for (let i = -7; i <= 7; i++) { k.beginPath(); k.ellipse(cx, cy, Math.abs(i) / 7 * rad, rad, 0, Math.PI, TAU); k.stroke(); } for (let i = 1; i < 9; i++) { k.beginPath(); k.ellipse(cx, cy - rad * .9 + i * rad * .2, rad * Math.sqrt(1 - Math.pow(.9 - i * .2, 2)) || 1, rad * .07, 0, 0, TAU); k.stroke(); } k.restore();
+      const cx = W * .5, rad = Math.max(W, H) * (wide ? .95 : .8), cy = H * (wide ? .3 : .22) + rad, z = Math.min(W * (wide ? .034 : .078), H * .055) * clamp(1.5 - n * .05, 1, 1.35); k.save(); circ(k, cx, cy, rad); const sea = k.createRadialGradient(cx, cy - rad * .8, 0, cx, cy, rad); sea.addColorStop(0, all ? 'rgb(66,120,170)' : 'rgb(26,34,82)'); sea.addColorStop(1, all ? 'rgb(28,62,120)' : 'rgb(12,14,42)'); k.fillStyle = sea; k.fill(); k.clip(); k.strokeStyle = 'rgba(150,190,255,.13)'; k.lineWidth = 1.5; for (let i = -7; i <= 7; i++) { k.beginPath(); k.ellipse(cx, cy, Math.abs(i) / 7 * rad, rad, 0, Math.PI, TAU); k.stroke(); } for (let i = 1; i < 9; i++) { k.beginPath(); k.ellipse(cx, cy - rad * .9 + i * rad * .2, rad * Math.sqrt(1 - Math.pow(.9 - i * .2, 2)) || 1, rad * .07, 0, 0, TAU); k.stroke(); } k.restore();
       k.lineWidth = z * .12; k.strokeStyle = all ? 'rgba(255,220,180,.8)' : 'rgba(120,150,255,.55)'; k.beginPath(); k.arc(cx, cy, rad, Math.PI * 1.05, Math.PI * 1.95); k.stroke();
-      const P = PLACES.map((p, i) => wide ? [W * (.07 + .086 * i), H * (.47 + .12 * Math.sin(i * 1.25 + .6))] : [W * (.5 + .31 * Math.sin(i * 1.35)), H * (.66 - .051 * i)]);
+      const P = N.map((p, i) => wide ? [W * (.08 + .84 * i / n1), H * (.47 + .12 * Math.sin(i * 1.25 + .6))] : [W * (.5 + .29 * Math.sin(i * 1.35 + .4)), H * (.64 - .5 * i / n1)]);
       for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i], lit = all || i <= open; k.setLineDash(lit ? [] : [z * .22, z * .26]); k.strokeStyle = lit ? 'rgb(255,206,92)' : 'rgba(190,200,240,.5)'; k.lineWidth = z * (lit ? .13 : .08); k.beginPath(); k.moveTo(a[0], a[1]); k.quadraticCurveTo((a[0] + b[0]) / 2, Math.min(a[1], b[1]) - z * .9, b[0], b[1]); k.stroke(); } k.setLineDash([]);
       P.forEach((p, i) => { const fl = all || i < open, nx = !all && i === open, c = nx ? [255, 61, 154] : fl ? [240, 180, 60] : [70, 76, 116]; k.save(); k.translate(p[0], p[1]); if (fl || nx) { const q2 = k.createRadialGradient(0, 0, 0, 0, 0, z * 2.1); q2.addColorStop(0, rgb(c, .6)); q2.addColorStop(1, rgb(c, 0)); k.fillStyle = q2; k.fillRect(-z * 2.1, -z * 2.1, z * 4.2, z * 4.2); } k.scale(z, z); const hex = []; for (let q2 = 0; q2 < 6; q2++) { const a = q2 * TAU / 6 + TAU / 12; hex.push(Math.cos(a) * .9, Math.sin(a) * .9); } A.chunk(k, hex, c, { hi: .5, in: .78 });
-        if (fl || nx) { k.strokeStyle = 'rgb(20,14,26)'; k.lineWidth = .15; k.lineCap = k.lineJoin = 'round'; k.beginPath(); k.moveTo(-.55, .22); for (let q2 = 0; q2 < 3; q2++) { k.quadraticCurveTo(-.55 + q2 * .37 + .18, -.55 + q2 * .05, -.55 + (q2 + 1) * .37, .22); } k.stroke(); } else A.lock(k, .44, [120, 112, 176]); k.restore(); edge(short(PLACES[i]), p[0], p[1] + z * 1.42, z * .5, fl || nx ? 'rgb(255,255,255)' : 'rgb(176,182,214)', 'center', 0, k); });
+        if (fl || nx) { k.strokeStyle = 'rgb(20,14,26)'; k.lineWidth = .15; k.lineCap = k.lineJoin = 'round'; k.beginPath(); k.moveTo(-.55, .22); for (let q2 = 0; q2 < 3; q2++) { k.quadraticCurveTo(-.55 + q2 * .37 + .18, -.55 + q2 * .05, -.55 + (q2 + 1) * .37, .22); } k.stroke(); } else A.lock(k, .44, [120, 112, 176]); k.restore(); edge(N[i], p[0], p[1] + z * 1.42, z * .5, fl || nx ? 'rgb(255,255,255)' : 'rgb(176,182,214)', 'center', 0, k); });
     }
-    const short = p => p.land.replace('인천 ', '').replace('강원 ', '');
 
     // ---------- 지도 ----------
     const nodeAt = (i, w, h) => { const wide = w > h * 1.15, cols = wide ? 5 : 3, row = Math.floor(i / cols), c = i % cols, rows = Math.ceil(10 / cols), fx = row % 2 ? cols - 1 - c : c; if (i === 9 && !wide) return [w * .5, h * .88]; return [w * (wide ? .11 + fx * .195 : .18 + fx * .32), h * (wide ? .27 + row * .44 : .12 + row * (.76 / (rows - .6)))+ (wide ? (fx % 2 ? h * .05 : -h * .03) : (fx === 1 ? h * .025 : 0))]; };
     function map() {
-      mode = 'map'; MP.hidden = false; PL.hidden = true; RS.hidden = true; M = B = null; pull(); q('.kgTop h2').innerHTML = `${esc(place.name)}<small>${esc(place.land)} · 우리 팀 ${prog.done}/9</small>`; q('.kgW').innerHTML = PLACES.map((p, i) => `<span class="${i ? '' : 'on'}">${i ? `${i + 1}. ${esc(p.land)}` : '1. 대전'}</span>`).join('');
+      mode = 'map'; MP.hidden = false; PL.hidden = true; RS.hidden = true; M = B = null; pull(); q('.kgTop h2').innerHTML = `${esc(place.name)}<small>${esc(place.land)} · 우리 팀 ${prog.done}/9</small>`; q('.kgW').innerHTML = REGIONS.map(r => { const L = PLACES.filter(p => p.r === r.id), at = L.indexOf(place); return `<span class="${at < 0 ? '' : 'on'}">${esc(r.name)} ${at < 0 ? L.length + '곳' : `${at + 1}/${L.length}`}</span>`; }).join('');
       const a = q('.kgA'); a.querySelectorAll('button').forEach(b => b.remove()); const r = a.getBoundingClientRect(), now = Math.min(prog.done, 9);
-      for (let i = 0; i < 10; i++) { const b = document.createElement('button'), [x, y] = nodeAt(i, r.width, r.height), boss = i === 9; b.type = 'button'; b.className = 'kgN' + (boss ? ' boss' : '') + (i < prog.done || (boss && prog.won) ? ' ok' : i === now ? ' now' : ''); b.style.left = x + 'px'; b.style.top = y + 'px'; b.innerHTML = `${boss ? '보스' : i + 1}<i>${boss ? esc(place.boss) : esc(STAGES[i].name)}</i>`; b.onclick = () => card(i); a.appendChild(b); }
+      for (let i = 0; i < 10; i++) { const b = document.createElement('button'), [x, y] = nodeAt(i, r.width, r.height), boss = i === 9; b.type = 'button'; b.className = 'kgN' + (boss ? ' boss' : '') + (i < prog.done || (boss && prog.won) ? ' ok' : i === now ? ' now' : ''); b.style.left = x + 'px'; b.style.top = y + 'px'; b.innerHTML = `${boss ? '보스' : i + 1}<i>${boss ? esc(place.boss) : esc(STG[i].name)}</i>`; b.onclick = () => card(i); a.appendChild(b); }
       mapDraw(r.width, r.height); card(sel == null ? now : sel);
     }
     /** 하늘에서 내려다본 해 질 녘 갑천누리길: 강, 둔치, 검은 펌프트랙, 머리 위 다리 */
@@ -429,23 +424,23 @@
     const goal = m => m.k === 'band' ? `각자 자기 최고의 ${Math.round(m.p * 100)}% 안팎` : m.k === 'steps' ? '팀 평균 50%에서 90%까지' : `팀 평균 ${Math.round(m.p * 100)}%`;
     function card(i) {
       sel = i; root.querySelectorAll('.kgN').forEach((b, j) => b.classList.toggle('sel', j === i)); const c = q('.kgC'), n = kids(), full = n >= (i === 9 ? BMIN : MIN), lock = i > prog.done, who = `<span class="tg">${full ? `아이 ${n}명 도전` : `아이 ${n}명 연습`}</span>`, sub = full ? '' : `<p><em>${MIN}명부터 진짜로 깨져요. 연습해도 땀방울은 쌓여요</em></p>`, btn = `<button type="button" class="kgP"${lock || !n ? ' disabled' : ''}>${lock ? '잠김' : full ? '도전' : '연습'}</button>`;
-      if (i === 9) c.innerHTML = `<b>보스 · ${esc(place.who)} ${esc(place.boss)}</b><p>사슬을 부수고 수호자를 깨워요</p><p>${who} <em>· 제한 시간 ${FIGHT.LIMIT / 60}분 · 땀방울 +${pay('boss')}</em></p>${sub}${btn}`; else { const m = STAGES[i]; c.innerHTML = `<b>${m.n}. ${esc(m.name)}</b><p>${esc(m.say)}</p><p>${who} <em>· ${goal(m)} · 난이도 ${dots(m.hard)} · 땀방울 +${pay('stage')}</em></p>${sub}${btn}`; }
+      if (i === 9) c.innerHTML = `<b>보스 · ${esc(place.who)} ${esc(place.boss)}</b><p>사슬을 부수고 수호자를 깨워요</p><p>${who} <em>· 제한 시간 ${FIGHT.LIMIT / 60}분 · 땀방울 +${pay('boss')}</em></p>${sub}${btn}`; else { const m = STG[i]; c.innerHTML = `<b>${m.n}. ${esc(m.name)}</b><p>${esc(m.say)}</p><p>${who} <em>· ${goal(m)} · 난이도 ${dots(m.hard)} · 땀방울 +${pay('stage')}</em></p>${sub}${btn}`; }
       c.querySelector('button').onclick = () => { pull(); if (!R.length || i > prog.done) return; if (i === 9) { mode = 'boss'; bossStart(); } else stage(i); };
     }
     function openPlay() { MP.hidden = true; PL.hidden = false; RS.hidden = true; size(); pops = []; for (const r of R) r.s = 0; cam = 0; }
     function closePlay() { PL.hidden = true; B = null; M = null; mode = 'end'; }
     let CD = 0;
-    function stage(i) { mode = 'stage'; B = null; newSes(); pull(); for (const r of R) r.st = { hard: 0, band: 0, save: 0, on: 0, all: 0, jump: 0 }; start(STAGES[i]); M.ix = i; openPlay(); CD = 4.2; }
+    function stage(i) { mode = 'stage'; B = null; newSes(); pull(); for (const r of R) r.st = { hard: 0, band: 0, save: 0, on: 0, all: 0, jump: 0 }; start(STG[i]); M.ix = i; openPlay(); CD = 4.2; }
     q('.kgX').onclick = () => { if (B && B.time > 60) { B.st = 'quit'; finish(false); return; } map(); };
     const box = h => { RS.hidden = false; RS.firstElementChild.innerHTML = h; };
     function stageEnd() {
       const m = M.m, i = M.ix, ok = M.done === 'ok', fin = M.o.final, who = rode(), real = who.length >= MIN, first = i >= prog.done; mode = 'end'; if (ok) { snd.ok(); if (first && real) prog.done = i + 1; } else snd.no(); if (opt.save) opt.save({ type: 'stage', place: place.id, n: i + 1, win: ok, real, first, riders: who });
       const near = m.k === 'pulse' ? `${fin}번 성공했어요. ${m.ok}번이면 돼요` : m.k === 'steps' ? `${fin}단계까지 올라갔어요` : m.k === 'band' ? `${Math.round(M.acc)}초를 채웠어요. ${m.need}초면 돼요` : `팀 평균 ${Math.round((fin || 0) * 100)}%. ${Math.round(m.p * 100)}%면 돼요`, B2 = (a, b) => `<div class="kgB"><button type="button" data-a="map">지도</button><button type="button" class="kgP" data-a="${a}">${b}</button></div>`;
-      box(ok && real ? `<h3>${m.n}번 클리어!</h3><p>${esc(m.name)} · 함께 탄 ${who.length}명</p>${first ? `<p>땀방울 +${pay('stage')}</p>` : ''}<p class="d">${i < 8 ? `${i + 2}번 ${esc(josa(STAGES[i + 1].name, '이', '가'))} 열렸어요` : `${esc(place.who)} ${esc(josa(place.boss, '이', '가'))} 기다려요`}</p>${B2('next', i < 8 ? '다음 스테이지' : '보스 보기')}` : ok ? `<h3>연습 성공!</h3><p>${esc(m.name)}, 이 느낌 그대로면 돼요</p><p class="d">아이 ${MIN}명이 함께 타는 날 진짜로 깨요. 오늘은 ${who.length}명이 탔어요</p>${B2('again', '한 번 더')}` : `<h3 class="w">아깝다!</h3><p>${near}</p><p class="d">호흡을 고르고 다시 도전해요</p>${B2('again', '다시')}`); arm(a => { if (a === 'again') stage(i); else if (a === 'next') { sel = i + 1; map(); } else { sel = null; map(); } });
+      box(ok && real ? `<h3>${m.n}번 클리어!</h3><p>${esc(m.name)} · 함께 탄 ${who.length}명</p>${first ? `<p>땀방울 +${pay('stage')}</p>` : ''}<p class="d">${i < 8 ? `${i + 2}번 ${esc(josa(STG[i + 1].name, '이', '가'))} 열렸어요` : `${esc(place.who)} ${esc(josa(place.boss, '이', '가'))} 기다려요`}</p>${B2('next', i < 8 ? '다음 스테이지' : '보스 보기')}` : ok ? `<h3>연습 성공!</h3><p>${esc(m.name)}, 이 느낌 그대로면 돼요</p><p class="d">아이 ${MIN}명이 함께 타는 날 진짜로 깨요. 오늘은 ${who.length}명이 탔어요</p>${B2('again', '한 번 더')}` : `<h3 class="w">아깝다!</h3><p>${near}</p><p class="d">호흡을 고르고 다시 도전해요</p>${B2('again', '다시')}`); arm(a => { if (a === 'again') stage(i); else if (a === 'next') { sel = i + 1; map(); } else { sel = null; map(); } });
     }
     function bossResult(win, L, b) {
-      mode = 'end'; PL.hidden = true; MP.hidden = false; B = M = null; if (win) snd.ok(); const li = L.map((r, i) => `<li><canvas data-e="${r.role}" width="56" height="56"></canvas><span><b>${esc(r.key)}</b> ${esc(ROLES[r.role].name)}<br>${esc(praise(r, i))}</span></li>`).join(''), E2 = `<ul>${li}</ul><div class="kgB"><button type="button" class="kgP" data-a="map">지도</button></div>`, left = `${esc(place.boss)}의 체력을 ${Math.round((1 - b.hp) * 100)}% 깎았어요`;
-      box(win && b.real ? `<h3>${esc(place.boss)} 격파!</h3><p>첫 번째 열쇠를 얻었어요 · 모두 땀방울 +${pay('boss')}</p>${E2}` : win ? `<h3>연습 성공!</h3><p>아이 ${BMIN}명이 함께 타는 날 진짜로 깨요</p>${E2}` : `<h3 class="w">오늘은 여기까지!</h3><p>${left}</p><p class="d">${b.real ? '보스는 힘을 되찾고 다시 와요. 장비를 갖추고 더 모이면 공격이 세져요' : `연습이었어요. ${BMIN}명이 모이면 진짜 도전이에요`}</p>${E2}`);
+      mode = 'end'; PL.hidden = true; MP.hidden = false; B = M = null; if (win) snd.ok(); const li = L.map((r, i) => `<li><canvas data-e="${r.role}" width="56" height="56"></canvas><span><b>${esc(r.key)}</b> ${esc(ROLES[r.role].name)}<br>${esc(praise(r, i))}</span></li>`).join(''), E2 = `<ul>${li}</ul><div class="kgB"><button type="button" class="kgP" data-a="map">지도</button></div>`, left = `${esc(place.boss)}의 체력이 ${Math.max(1, Math.round(b.hp * 100))}% 남았어요`, more = b.up >= .01 ? `<p class="u">지난번보다 ${Math.round(b.up * 100)}% 더 깎았어요!</p>` : '';
+      box(win && b.real ? `<h3>${esc(place.boss)} 격파!</h3><p>열쇠 조각을 얻었어요 · 모두 땀방울 +${pay('boss')}</p>${E2}` : win ? `<h3>연습 성공!</h3><p>아이 ${BMIN}명이 함께 타는 날 진짜로 깨요</p>${E2}` : `<h3 class="w">오늘은 여기까지!</h3><p>${left}</p>${more}<p class="d">${b.real ? (b.found ? `약점을 하나 찾았어요. 다음 공격은 ${Math.round(FIGHT.learn * 100 * Math.min(FIGHT.learnMax, prog.tries))}% 더 세요` : '장비를 갖추고 더 모이면 공격이 세져요') : `연습이었어요. ${BMIN}명이 모이면 진짜 도전이에요`}</p>${E2}`);
       RS.querySelectorAll('canvas').forEach(c => { const k = c.getContext('2d'), r = ROLES[c.dataset.e]; circ(k, 28, 28, 28); k.fillStyle = rgb(r.c); k.fill(); A.emblem(k, r.id, 28, 28, 15, 'rgb(12,12,24)'); }); arm(() => { sel = null; map(); });
     }
     function arm(f) { const at = Date.now(); RS.querySelectorAll('button').forEach(b => b.onclick = () => { if (Date.now() - at < 600) return; RS.hidden = true; f(b.dataset.a); }); }   // 결과가 뜨자마자 눌린 것은 세지 않아요
@@ -466,5 +461,5 @@
     const api = { el: root, show() { if (on) return; on = true; last = performance.now(); pull(); size(); map(); raf = requestAnimationFrame(frame); if (!prog.seen.pro) { prog.seen.pro = 1; story(PROLOGUE); } }, hide() { on = false; cancelAnimationFrame(raf); }, want: key => { const r = R.find(x => x.key === key); return r && (mode === 'stage' || (B && B.st === 'play')) ? want(r) : r ? slowRpm(r) : 70; }, mode: () => mode, map, _: { step, draw, stage, story, PROLOGUE, ENDING, card, boss: () => { mode = 'boss'; bossStart(); }, get M() { return M; }, get B() { return B; }, get R() { return R; }, get Q() { return Q; }, prog, place, nextMission, finish, next: id => nextMission(id) } };
     return api;
   }
-  window.DaeseKingdom = { mount, MIN, FIGHT, PLACES, STAGES, MISSIONS, BOSS, ROLES, recOf };
+  window.DaeseKingdom = { mount, MIN, FIGHT, REGIONS, PLACES, STAGES, MISSIONS, BOSS, ROLES, recOf };
 })();
