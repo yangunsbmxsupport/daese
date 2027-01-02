@@ -33,7 +33,7 @@
     jump: () => ({ name: '마지막 모글', k: 'pulse', as: 'jump', amp: .5, D: 5, p: .84, cnt: 3, ok: 2, gap: 11, dur: 5, say: '큰 모글이 오면 5초 빠르게', more: '캐릭터가 알아서 넘어요' }),
     gust: S => { const g = S.find(m => m.as === 'gust'); return { name: '마지막 고비', k: 'pulse', as: 'gust', D: 5, p: .82, cnt: 3, ok: 2, gap: 13, dur: 7, say: g ? g.say.replace(/\d+초/, '7초') : '바람이 불면 7초 빠르게', did: g && g.did }; },
     relay: () => ({ name: '마지막 이어달리기', k: 'swap', D: 10, p: .8, cnt: 4, sec: 8, ramp: 3, say: '우리 팀 차례엔 빠르게, 아니면 천천히' }),
-    sig: () => ({ name: '마지막 신호', k: 'lights', D: 5, p: .76, lo: .5, cnt: 3, sec: 7, ramp: 3, say: '7초 빠르게, 7초 천천히' }),
+    sig: () => ({ name: '마지막 빨랐다 느렸다', k: 'lights', D: 5, p: .76, lo: .5, cnt: 3, sec: 7, ramp: 3, say: '7초 빠르게, 7초 천천히' }),
     go30: () => go(30, .85, { rest: 24 }), go60: () => go(60, .83, { rest: 24 }), go90: () => go(90, .8, { rest: 30 })
   };
   const PLAN = {

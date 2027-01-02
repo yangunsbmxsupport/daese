@@ -1,6 +1,6 @@
 /* 대세 모글 왕국의 뒤에서 쫓아오는 보스. 규칙 숫자와 곳마다 다른 쫓아오는 모습이 여기에 있어요.
    1) '빠르게' 구간에서만 쫓아오고 쉬는 시간에는 멈춰요
-   2) 아이끼리 견주지 않아요. 그 아이의 요즘 평균(없으면 시작 값)의 몇 %보다 느리면 가까워져요 (SET.chase, 관리자 화면에서 바꿔요)
+   2) 아이끼리 견주지 않아요. 그 아이의 요즘 평균(없으면 시작 값)의 몇 %보다 이 구간 평균이 낮으면 가까워져요 (SET.chase, 관리자 화면에서 바꿔요). 출렁이며 타도 평균이 되면 안 잡혀요
    3) 잡히면 탈락이 아니라 배 속에 갇혀요. 빠르게 10초(NEED)를 채우면 나오고, 밖의 친구들이 목표만큼 공격하는 동안 1초에 HELP초씩 더 빨리 나와요
    4) 배 속에서 굴린 것도 그대로 기록되고 훈련이 돼요. 갇힌 동안만 때리는 힘이 조금 약해요 (WEAK)
    5) 배 속에는 한 번에 팀의 절반까지만 갇혀요. 밖에서 때려 줄 친구가 늘 남게
@@ -8,7 +8,7 @@
 (function () {
   'use strict';
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), TAU = Math.PI * 2, rgb = (c, a) => a == null ? `rgb(${c[0]},${c[1]},${c[2]})` : `rgba(${c[0]},${c[1]},${c[2]},${a})`, rnd = i => { const x = Math.sin(i * 127.1 + 11.7) * 43758.5; return x - Math.floor(x); };
-  const SET = { chase: 95, off: 70 }, NEED = 10, HELP = .6, WEAK = .8, SAFE = 4, NEAR = .5;
+  const SET = { chase: 95, off: 70 }, NEED = 10, HELP = .6, WEAK = .8, SAFE = 4, NEAR = .5, HEAD = 6, IDLE = .65;
   /** 곳마다: [구간 이름, 모습, 색] */
   const LIST = {
     ng: ['굴러오는 강철 바퀴', 'gear', [188, 200, 222]], tk: ['네온 추격전', 'bolt', [86, 236, 255]], zj: ['쏟아지는 눈사태', 'snow', [228, 240, 255]], th: ['폭풍 추격전', 'wind', [150, 190, 255]], ph: ['흘러오는 용암', 'lava', [255, 118, 40]], id: ['밀림의 추격자', 'leaf', [92, 206, 104]],
@@ -18,12 +18,15 @@
   };
   /** 몇 번째 구간에서 쫓아올지. 대륙 대왕과 파리는 세 번에 두 번, 다른 곳은 한 번 걸러 한 번. 마지막 구간은 언제나 필살기예요 */
   const on = (p, i, n) => !!LIST[p.id] && i < n - 1 && (p.king ? i % 3 !== 2 : i % 2 === 0);
-  const fresh = r => { r.ch = { d: 1, in: 0, p: 0, v: 0, safe: 0, n: 0 }; };
-  /** 한 걸음. cad 지금 회전수, avg 그 아이 평균, sp 쫓아오는 빠르기(평균의 %), hold 센서가 잠깐 끊김 → 'eat' 잡힘, 'out' 스스로 나옴 */
+  const fresh = r => { r.ch = { d: 1, in: 0, p: 0, v: null, S: 0, T: 0, safe: 0, n: 0 }; };
+  /** 한 걸음. 사람은 1분 평균이 120이어도 140과 90 사이를 왔다 갔다 하며 타요. 그래서 지금 값이 아니라 '이 구간에서 지금까지의 평균'으로 봐요.
+      cad 지금 회전수, avg 그 아이 평균, sp 쫓아오는 빠르기(평균의 %), hold 센서가 잠깐 끊김 → 'eat' 잡힘, 'out' 스스로 나옴
+      m 지금까지 평균(처음 HEAD초는 제 평균으로 쳐 줘요), v 지난 5초쯤. 둘 중 나은 쪽이 sp%를 넘으면 안 가까워져요. 그래서 처음에 빨랐다 힘이 빠져도, 늦게 올려도 괜찮아요.
+      다만 앞에서 벌어 둔 것으로 쉬지는 못해요: 지난 5초가 제 평균의 IDLE보다 느리면 가까워져요 */
   function step(r, cad, avg, sp, dt, hold) {
-    const c = r.ch; if (hold) return ''; c.v += (cad - c.v) * (1 - Math.exp(-dt)); const q = c.v / avg, th = sp / 100; c.safe = Math.max(0, c.safe - dt);
-    if (c.in) { if (q >= th) c.p += dt; if (c.p >= NEED) { out(r); return 'out'; } return ''; }
-    const k = clamp((q - th) * 1.25, -.2, .25); c.d = clamp(c.d + (c.safe > 0 ? Math.max(0, k) : k) * dt, 0, 1); if (c.d <= 0) { c.in = 1; c.p = 0; c.n++; return 'eat'; } return '';
+    const c = r.ch; if (hold) return ''; const x = cad / avg, th = sp / 100; if (c.v == null) c.v = Math.max(1, x); c.v += (x - c.v) * (1 - Math.exp(-dt / 4)); c.S += x * dt; c.T += dt; c.safe = Math.max(0, c.safe - dt); const m = (c.S + HEAD) / (c.T + HEAD);
+    if (c.in) { if (x >= th || c.v >= th) c.p += dt; if (c.p >= NEED) { out(r); return 'out'; } return ''; }
+    let k = clamp((Math.max(m, c.v) - th) * 1.25, -.2, .25); if (c.v < IDLE) k = Math.min(k, (c.v - IDLE) * .5 - .06); c.d = clamp(c.d + (c.safe > 0 ? Math.max(0, k) : k) * dt, 0, 1); if (c.d <= 0) { c.in = 1; c.p = 0; c.n++; return 'eat'; } return '';
   }
   function out(r) { const c = r.ch; c.in = 0; c.p = 0; c.d = 1; c.safe = SAFE; }
   const help = (r, s) => { const c = r.ch; if (!c || !c.in) return false; c.p += HELP * s; if (c.p < NEED) return false; out(r); return true; };

@@ -1,0 +1,4 @@
+<!doctype html><meta charset=utf-8><body style="margin:0;background:#444"><script>
+// ?q=<장면들 |로 나눔>&s=<크기들 375x667,...>&z=.5
+const P=new URLSearchParams(location.search),z=+P.get('z')||.5;for(const q of P.get('q').split('|')){const d=document.createElement('div');d.style.cssText='display:flex;gap:6px;margin:0 0 6px';for(const s of (P.get('s')||'375x667,1024x768,1280x720').split(',')){const[w,h]=s.split('x').map(Number),b=document.createElement('div');b.style.cssText=`width:${w*z}px;height:${h*z}px;overflow:hidden;flex:none`;b.innerHTML=`<iframe src="index.html?${q.replace(/;/g,'&')}&stop" style="width:${w}px;height:${h}px;border:0;transform:scale(${z});transform-origin:0 0"></iframe>`;d.append(b)}document.body.append(d)}
+</script>

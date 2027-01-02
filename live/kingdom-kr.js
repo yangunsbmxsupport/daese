@@ -49,14 +49,14 @@
       { name: '출발 언덕', c: '세종 1구간', sky: 'dawn', amp: .6, k: 'steps', D: 10, list: [.45, .55, .65, .75], sec: 8, hard: 1, say: '8초마다 조금씩 더 빠르게' },
       { name: '안개 속 리듬', c: '세종 1구간', sky: 'day', amp: .55, k: 'band', p: .58, tol: 10, need: 35, lim: 65, hard: 1, say: '같은 속도로 35초 그대로' },
       { name: '강변 질주', c: '세종 1구간', sky: 'day', amp: .7, k: 'avg', D: 30, p: .82, win: 30, hard: 2, say: '빠르게 올린 뒤 30초 그대로' },
-      { name: '신호 따라', c: '세종 2구간', sky: 'day', amp: .7, k: 'lights', D: 5, p: .7, lo: .5, cnt: 3, sec: 8, ramp: 3, hard: 1, say: '8초 빠르게, 8초 천천히' },
+      { name: '빨라졌다 느려졌다', c: '세종 2구간', sky: 'day', amp: .7, k: 'lights', D: 5, p: .7, lo: .5, cnt: 3, sec: 8, ramp: 3, hard: 1, say: '8초 빠르게, 8초 천천히' },
       { name: '밀려오는 안개', c: '세종 2구간', sky: 'dawn', amp: .75, k: 'pulse', as: 'gust', D: 5, p: .82, cnt: 5, ok: 4, gap: 14, dur: 7, hard: 2, say: '안개가 오면 7초 빠르게', did: '안개를 뚫었다!' },
       { name: '안개 속 그림자', c: '세종 2구간', sky: 'dusk', amp: .75, k: 'ghost', D: 60, p: .9, win: 60, hard: 2, say: '그림자보다 빠르게 1분' },
       { name: '둥근 다리 이어달리기', c: '세종 3구간', sky: 'dusk', amp: .7, k: 'swap', D: 10, p: .8, cnt: 6, sec: 9, ramp: 3, hard: 2, say: '우리 팀 차례엔 빠르게, 아니면 천천히' },
       { name: '큰 점프 구간', c: '세종 3구간', sky: 'day', amp: .5, k: 'pulse', as: 'jump', D: 5, p: .86, cnt: 6, ok: 5, gap: 12, dur: 5, hard: 3, say: '큰 모글이 오면 5초 빠르게', more: '캐릭터가 알아서 넘어요' },
       { name: '밤의 결승선', c: '세종 3구간', sky: 'night', amp: .9, k: 'avg', D: 60, p: .92, win: 60, hard: 3, say: '빠르게 올린 뒤 1분 그대로' }
     ],
-    rock: { name: '날아오는 안개', say: '안개가 오면 5초 빠르게', more: '캐릭터가 알아서 넘어요' }, noun: '안개를', list: ['warm', 'lights', 'sneak', 'band', 'save', 'rocks', 'sneak', 'swap', 'blast', 'all90', 'save', 'sneak', 'tug', 'blast'], more: ['lights', 'band', 'save', 'sneak', 'rocks'],
+    rock: { name: '날아오는 안개', say: '안개가 오면 5초 빠르게', more: '캐릭터가 알아서 넘어요' }, noun: '안개를', list: ['warm', 'lights', 'band', 'sneak', 'save', 'rocks', 'swap', 'sneak', 'blast', 'save', 'all90', 'sneak', 'lights', 'tug', 'rocks', 'sneak', 'blast'], more: ['lights', 'band', 'save', 'sneak', 'rocks'],
     intro: [{ a: 'ride', sky: 'dawn', t: '강을 따라 달려온 수호대. 세종의 아침은 안개에 잠겨 있다.' }, { a: 'boss', t: '둥근 다리를 지키던 수호자는 제 모습마저 잊었다. 안개 군주 무영.' }],
     end: [{ a: 'crack', t: '안개 한가운데에서 자물쇠가 갈라진다.' }, { a: 'awake', t: '"이제 길이 보인다." 부서졌던 고리가 이어지고, 무영이 제 빛을 찾았다.' }, { a: 'key', t: '무영이 두 번째 열쇠 조각을 건넨다. 강 끝, 바다 쪽을 가리키면서.' }, { a: 'next', t: '강화의 갯벌이 밤새 부풀어 오른다. 무언가 일어서고 있다.' }]
   });
@@ -176,7 +176,7 @@
       { name: '폭우 속 해변', c: '양양 3구간', sky: 'rain', amp: .9, k: 'slip', D: 30, p: .84, win: 40, hard: 3, say: '빠르게 올린 뒤 40초 그대로', more: '갑자기 느려지면 미끄러져요' },
       { name: '어제의 나', c: '양양 3구간', sky: 'night', amp: .95, k: 'ghost', me: 1, D: 60, p: .96, win: 60, hard: 3, say: '어제의 나보다 빠르게 1분' }
     ],
-    rock: { name: '날아오는 물덩이', say: '물덩이가 오면 5초 빠르게', more: '캐릭터가 알아서 넘어요' }, noun: '물덩이를', list: ['warm', 'band', 'swap', 'rocks', 'sneak', 'tug', 'save', 'sneak', 'blast', 'lights', 'all90', 'save', 'sneak', 'rocks', 'blast'], more: ['band', 'rocks', 'sneak', 'save', 'swap'],
+    rock: { name: '날아오는 물덩이', say: '물덩이가 오면 5초 빠르게', more: '캐릭터가 알아서 넘어요' }, noun: '물덩이를', list: ['warm', 'band', 'swap', 'rocks', 'sneak', 'tug', 'save', 'sneak', 'blast', 'lights', 'all90', 'sneak', 'save', 'rocks', 'swap', 'sneak', 'blast'], more: ['band', 'rocks', 'sneak', 'save', 'swap'],
     intro: [{ a: 'ride', sky: 'dawn', t: '국내의 마지막 경기장. 양양의 바다 위로 해가 떠오른다.' }, { a: 'boss', t: '파도가 몸을 일으킨다. 국내의 모든 트랙을 다스리는 파도 대왕, 해일.' }],
     end: [{ a: 'crack', t: '높이 솟았던 파도가 멈춘다. 대왕의 자물쇠가 산산이 부서진다.' }, { a: 'awake', t: '"바다는 길을 막지 않는다. 길을 이어 준다." 해일이 왕관을 되찾았다.' }, { a: 'whole', t: '네 조각이 하나로 맞물린다. 첫 번째 대륙 열쇠, 완성.' }, { a: 'sail', t: '해일이 바닷길을 열었다. 바다 건너 아시아. 강철 군주의 공장이 불을 밝힌다.' }]
   });

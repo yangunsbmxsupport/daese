@@ -16,7 +16,7 @@
   async function open(ctx) {
     await load(); if (ctx.demo) await D.loadJs('live/kingdom-quick.js?v=1'); const DR = window.DaeseKingdomDrill, KG = window.DaeseKingdom, demo = ctx.demo, SN = demo ? null : ctx.sensors, SL = window.DaeseSenLog, QK = demo ? window.DaeseKingdomQuick.make(KG, window.DaeseKingdomChase) : null;   // 빨리 보기는 예시 화면에서만
     const S = Object.assign({ places: {}, seen: {}, bag: [], log: {}, levels: {}, base: {} }, demo ? { seen: { pro: 1 } } : js(K_ST, {})); let R = js(K_REC, { t: 0, m: {} }), api = null;
-    const keep = () => { if (api) for (const k of ['bag', 'cur', 'day']) S[k] = api._.all[k]; if (!demo) put(K_ST, { places: S.places, seen: S.seen, bag: S.bag, log: S.log, cur: S.cur, day: S.day, levels: S.levels, base: S.base }); };
+    const keep = () => { if (api) for (const k of ['bag', 'cur', 'day', 'team']) S[k] = api._.all[k]; if (!demo) put(K_ST, { places: S.places, seen: S.seen, bag: S.bag, log: S.log, cur: S.cur, day: S.day, team: S.team, levels: S.levels, base: S.base }); };
     const P = id => S.places[id] || (S.places[id] = { done: 0, won: false, tries: 0, best: 0, stars: [] });
     if (demo) KG.PLACES.forEach(p => { P(p.id).done = 9; });
 
