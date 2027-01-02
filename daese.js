@@ -93,7 +93,7 @@
     codeRule: '팀 코드는 4~30자, 관리자 코드는 6~40자로, 띄어쓰기 없이 써 주세요.',
     action: '기록장 스크립트가 예전 버전이에요. 기록장을 새 버전으로 다시 배포해 주세요.',
     lookKey: '꾸미기 비밀번호를 다시 넣어 주세요.', look: '꾸미기를 저장하지 못했어요. 새로고침한 뒤 다시 해 주세요.', pin: '숫자 4자리를 넣어 주세요.',
-    sweat: '땀방울이 모자라요.', bike: '자전거를 바꾸지 못했어요. 새로고침한 뒤 다시 해 주세요.'
+    sweat: '땀방울이 모자라요.', bike: '자전거를 바꾸지 못했어요. 새로고침한 뒤 다시 해 주세요.', back: '가진 것이 그새 바뀌었어요. 닫고 다시 골라 주세요.'
   };
   const K_LEFT = 'daese_left';   // 팀을 나간 아이 (보드 대회 결과에서 빼요)
   // 이 기기에서 고른 아이들 (부모님 폰 하나로 아이 여럿 기록할 때 칩으로 바로 바꿔요)
@@ -477,7 +477,7 @@
   // 땀방울과 산 자전거는 기록장이 세고 지켜요. 이 폰에는 마지막으로 본 것만 남겨요. 기록장이 예전 버전이면 아무것도 안 와서 구경만 해요
   const K_BIKES = 'daese_bikes', K_BWAIT = 'daese_bike_wait', bikeAt = {};
   const bikeSay = () => { try { window.dispatchEvent(new CustomEvent('daese-bikes')); } catch (e) {} };
-  const bikeOk = b => b && typeof b === 'object' ? { own: (Array.isArray(b.own) ? b.own : []).filter(x => typeof x === 'string'), use: typeof b.use === 'string' ? b.use : '', got: +b.got || 0, left: Math.max(0, +b.left || 0) } : { own: [], use: '', got: 0, left: 0 };
+  const bikeOk = b => b && typeof b === 'object' ? { own: (Array.isArray(b.own) ? b.own : []).filter(x => typeof x === 'string'), use: typeof b.use === 'string' ? b.use : '', fit: b.fit && typeof b.fit === 'object' ? b.fit : {}, parts: !!b.parts, got: +b.got || 0, left: Math.max(0, +b.left || 0) } : { own: [], use: '', fit: {}, parts: false, got: 0, left: 0 };
   function bikePut(r, b) { const m = objOf(K_BIKES); m[r] = bikeOk(b); set(K_BIKES, JSON.stringify(m)); bikeAt[r] = Date.now(); bikeSay(); }
   function bikesIn(m, asked) {
     const o = {}, now = objOf(K_BIKES); Object.keys(m).forEach(r => { if (RIDER_RE.test(r)) o[r] = bikeOk(m[r]); });
@@ -489,11 +489,11 @@
   async function bikeFlush() {
     if (bikeBusy || !API || !get(K_CODE) || !get(K_BWAIT)) return; bikeBusy = true; let again = false;
     try {
-      for (const r of Object.keys(objOf(K_BWAIT))) {
-        const id = objOf(K_BWAIT)[r], key = objOf(K_LKEY)[r]; let drop = !key;
-        if (key) try { const j = await call({ action: 'bike', rider: r, key, ride: id }, true); drop = true; if (objOf(K_BWAIT)[r] === id) bikePut(r, j.bike); }
+      for (const q of Object.keys(objOf(K_BWAIT))) {
+        const r = q.split(':')[0], id = objOf(K_BWAIT)[q], key = objOf(K_LKEY)[r]; let drop = !key;
+        if (key) try { const j = await call({ action: 'bike', rider: r, key, ride: id }, true); drop = true; if (objOf(K_BWAIT)[q] === id) bikePut(r, j.bike); }
         catch (e) { if (e.kind === 'net') break; drop = true; if (e.bike) bikePut(r, e.bike); toast(e.kind === 'lookKey' ? `${r} 자전거를 바꾸지 못했어요. 비밀번호를 다시 넣어 주세요` : e.message, 'bad'); }
-        const w = objOf(K_BWAIT); if (drop && w[r] === id) { delete w[r]; putObj(K_BWAIT, w); } else if (drop && w[r] != null) again = true;
+        const w = objOf(K_BWAIT); if (drop && w[q] === id) { delete w[q]; putObj(K_BWAIT, w); } else if (drop && w[q] != null) again = true;
       }
     } finally { bikeBusy = false; }
     if (again) setTimeout(bikeFlush, 300);
@@ -502,11 +502,11 @@
   const bikes = {
     pin: true,
     /** 그 아이의 { own 산 자전거들, use 타는 자전거('' 이면 기본), got 모은 땀방울, left 남은 땀방울, ready 상점이 열렸는지 } */
-    of: r => { const b = bikeOk(objOf(K_BIKES)[r]), w = objOf(K_BWAIT)[r]; if (w != null && (!w || b.own.includes(w))) b.use = w; b.ready = !!get(K_BIKES); return b; },
-    ride(r, id) { const w = objOf(K_BWAIT); w[r] = id; putObj(K_BWAIT, w); bikeAt[r] = Date.now(); bikeSay(); bikeFlush(); },
-    /** 사기: 값과 남은 땀방울은 기록장이 따져요. 비밀번호를 꼭 넣고, 두 번 가도 한 번만 사져요 */
-    buy: (r, id, pin, first) => call({ action: 'bike', rider: r, pin, set: first ? 1 : '', buy: id }, true).then(j => {
-      const w = objOf(K_BWAIT); delete w[r]; putObj(K_BWAIT, w); if (j.key) { const m = objOf(K_LKEY); m[r] = j.key; putObj(K_LKEY, m); } bikePut(r, j.bike);
+    of: r => { const b = bikeOk(objOf(K_BIKES)[r]), m = objOf(K_BWAIT), w = m[r]; if (w != null && (!w || b.own.includes(w))) b.use = w; for (const s of 'wchg') { const v = m[r + ':' + s]; if (v && b.own.includes(v)) b.fit = Object.assign({}, b.fit, { [s]: v }); } b.ready = !!get(K_BIKES); return b; },
+    ride(r, id) { const w = objOf(K_BWAIT), s = /^[wchg]-/.test(id) ? ':' + id[0] : ''; w[r + s] = id; putObj(K_BWAIT, w); bikeAt[r] = Date.now(); bikeSay(); bikeFlush(); },   // 부품은 칸마다 따로 기다려요
+    /** 사기(back: 반납할 것): 값과 남은 땀방울은 기록장이 따져요. 비밀번호를 꼭 넣고, 두 번 가도 한 번만 사져요 */
+    buy: (r, id, pin, first, back) => call({ action: 'bike', rider: r, pin, set: first ? 1 : '', buy: id, back: back || '' }, true).then(j => {
+      const w = objOf(K_BWAIT); delete w[r + (/^[wchg]-/.test(id) ? ':' + id[0] : '')]; putObj(K_BWAIT, w); if (j.key) { const m = objOf(K_LKEY); m[r] = j.key; putObj(K_LKEY, m); } bikePut(r, j.bike);
     }, e => { if (e.bike) bikePut(r, e.bike); else if (e.kind === 'net') profFetch(true); throw e; })
   };
   const look = {
@@ -533,7 +533,7 @@
     fresh: r => isAdult(r) ? [] : badgeNames(r).filter(n => !lookSeen(r).includes(n)),
     seen: r => set(K_LSEEN + r, JSON.stringify(badgeNames(r))),
     /** 그리기 파일은 꾸미기 창이나 경기 화면을 열 때만 받아요 */
-    load: () => lookP || (lookP = Promise.all([loadJs('live/rider.js?v=9'), loadJs('live/bikes.js?v=4').catch(() => {})]).catch(e => { lookP = null; throw e; })),
+    load: () => lookP || (lookP = Promise.all([loadJs('live/rider.js?v=11'), loadJs('live/bikes.js?v=5').catch(() => {}), loadJs('live/gear.js?v=1').catch(() => {})]).catch(e => { lookP = null; throw e; })),
     /** 어느 화면에서나 꾸미기 창 열기 */
     async open(r) {
       if (!RIDER_RE.test(r || '')) return;
@@ -603,6 +603,38 @@
   }
 
 
+  // ---------- 모글 왕국 결과 보관함 ----------
+  // 스테이지나 보스를 깬 결과는 먼저 이 기기에 넣어 두고 차례대로 보내요. 같은 결과가 두 번 가도 기록장이 한 번만 세요
+  const K_KG = 'daese_kg_out'; let kgOn = false;
+  const kgOut = () => readList(K_KG), kgSet = a => set(K_KG, a.length ? JSON.stringify(a.slice(-200)) : '');
+  /** 보관한 결과 보내기. 돌려주는 값: 기록장이 마지막으로 알려 준 왕국 진행 (못 보냈으면 null) */
+  async function kgFlush() {
+    if (kgOn || !API || !kgOut().length || !get(K_CODE)) return null;
+    kgOn = true; let got = null;
+    try {
+      for (const it of kgOut()) {
+        let drop = true;
+        try { const j = await call(Object.assign({ action: 'kingdomSave' }, it), true); got = j.kingdom || got; }
+        catch (e) {
+          if (e.kind === 'server' && (it.x || 0) < 15) { const a = kgOut(), o = a.find(y => y.id === it.id); if (o) { o.x = (o.x || 0) + 1; kgSet(a); } drop = false; }
+          else if (e.kind !== 'rider' && e.kind !== 'limit' && e.kind !== 'server') drop = false;   // 신호 없음, 팀 코드 바뀜, 기록장이 예전 버전: 그대로 두고 나중에 다시
+        }
+        if (!drop) break;
+        kgSet(kgOut().filter(y => y.id !== it.id));
+      }
+    } finally { kgOn = false; }
+    if (got) try { window.dispatchEvent(new CustomEvent('daese-kingdom', { detail: got })); } catch (e) {}
+    return got;
+  }
+  const kingdom = {
+    read: () => call({ action: 'kingdom' }).then(j => j.kingdom),
+    save(o) { const it = Object.assign({ id: newId(), at: new Date().toISOString() }, o), a = kgOut(); if (o.type === 'seen' && a.some(x => x.type === 'seen' && x.place === o.place)) return kgFlush(); a.push(it); kgSet(a); return kgFlush(); },
+    out: kgOut, flush: kgFlush,
+    /** 관리자: 난이도 바꾸기(key: 경기장 · '@지역' · '@all', null이면 처음 값), 진행 처음으로(경기장 또는 'all') */
+    level: (key, level) => call({ action: 'kingdomLevel', key, level, admin: adminGet() }, true).then(j => j.levels),
+    reset: p => call({ action: 'kingdomLevel', reset: p, admin: adminGet() }, true).then(j => j.kingdom)
+  };
+
   let flushing = false;
   const flushBad = {}, BUSY_MAX = 15;   // 기록장이 안 받은 까닭 (기록ID별) · 기록장이 바쁠 때 다시 보내 보는 횟수
   async function flush() {
@@ -649,8 +681,8 @@
       if (b) b.onclick = async () => { b.disabled = true; b.textContent = '보내는 중…'; const k = await flush(); if (!k && outbox().length) toast('아직 신호가 없어요. 잡히면 저절로 보내요.', 'bad'); drawOut(); };
     });
   }
-  window.addEventListener('online', () => flush());
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') flush(); });
+  window.addEventListener('online', () => { flush(); kgFlush(); }); setTimeout(kgFlush, 4000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { flush(); kgFlush(); } });
   setInterval(() => { if (outbox().length) flush(); }, 20000);
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => { drawOut(); setTimeout(flush, 1500); });
   else { setTimeout(drawOut, 0); setTimeout(flush, 1500); }
@@ -1540,6 +1572,8 @@
     profEdit,
     /** 캐릭터 꾸미기: look.of(이니셜), look.open(이니셜), look.set·may·has·check·badges·fresh·seen */
     look, loadJs, bikes,
+    /** 모글 왕국(스테이지와 보스): read() 팀 진행, save(결과), level·reset(관리자) */
+    kingdom,
     /** 관리자: 잊은 꾸미기 비밀번호 지우기 (모습은 그대로, 다음에 새로 정해요) */
     lookClear: r => call({ action: 'pinClear', rider: r, admin: adminGet() }, true),
     TIRES,

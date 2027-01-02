@@ -17,6 +17,7 @@
  * - 아이 정보: 아이정보 탭에 아이마다 한 줄 (몸무게·키·크랭크·자전거·기어·타이어). 다른 폰에서도 이니셜만 누르면 따라와요.
  * - 센서 로그: 페달·단체 화면·경기 화면의 센서 신호를 따로 만든 시트 파일(기록장 이름 + ' 센서 로그')에 모아요 (log). 기록장에는 안 들어가서 느려지지 않고, 30일이 지나거나 모두 합쳐 5MB쯤을 넘으면 오래된 것부터 지워요.
  * - 캐릭터 꾸미기: 아이마다 비밀번호 4자리를 정하고, 맞을 때만 바꿔요 (look). 비밀번호는 폰으로 절대 보내지 않고, 잊으면 관리자가 보드에서 지워요 (pinClear). 페달 탄 시간으로 모은 땀방울로 자전거도 사요 (bike).
+ * - 모글 왕국: 팀이 함께 깬 스테이지·보스와 난이도는 스크립트 속성에, 아이마다 하루 한 줄은 '모글 왕국' 탭에 넣어요 (kingdom). 그 줄의 땀방울이 페달로 모은 땀방울에 더해져요.
  * - 이니셜 바꾸기: 관리자 모드에서 한 선수의 이니셜을 바꾸면(예: HD → YHD) 모든 탭의 기록이 새 이니셜로 옮겨가요.
  *   옛 이니셜은 기억해 두어서, 아직 옛 이니셜을 쓰는 기기에서 저장해도 새 이니셜로 들어가고
  *   그 기기도 다음에 기록장에 연결될 때 새 이니셜로 저절로 바뀌어요.
@@ -82,6 +83,9 @@ function handle_(p) {
       case 'look': case 'bike': return look_(p);
       case 'log': return out_(log_(p));
       case 'pinClear': return look_(p, true);
+      case 'kingdom': return out_({ ok: true, kingdom: kingdom_() });
+      case 'kingdomSave': return withLock_(() => kingdomSave_(p));
+      case 'kingdomLevel': return withLock_(() => kingdomLevel_(p));
       default: return out_({ ok: false, error: 'action' });
     }
   } catch (err) {
@@ -90,7 +94,7 @@ function handle_(p) {
 }
 
 // ---------- 관리자 (지우기) ----------
-const ADMIN_ACTIONS = ['admin', 'addRider', 'delete', 'deleteRider', 'renameRider', 'setCodes', 'pinClear'];   // 새 이니셜도 관리자만 넣어요
+const ADMIN_ACTIONS = ['admin', 'addRider', 'delete', 'deleteRider', 'renameRider', 'setCodes', 'pinClear', 'kingdomLevel'];   // 새 이니셜도 관리자만 넣어요
 function adminError_(p) {
   const C = CODES || codes_();
   if (!C.admin || C.admin === '여기에-관리자코드') return 'adminSetup';
@@ -557,11 +561,13 @@ function lookMove_(from, to) {
     delete o[from];
     setProp_(k, o);
   });
+  const kb = propJson_('kgBase');   // 모글 왕국의 시작 값
+  if (kb[from]) { if (to && (!kb[to] || kb[to][3])) kb[to] = kb[from]; delete kb[from]; setProp_('kgBase', kb); }
   const B = PropertiesService.getScriptProperties(), old = B.getProperty(BIKE_KEY + from);
   if (!old) return;
   if (to) {   // 두 이니셜을 합치면 산 자전거도 합쳐요. 둘 다 산 자전거는 한 번 값만 남아서 나머지 땀방울이 돌아와요
     const a = propJson_(BIKE_KEY + from), b = propJson_(BIKE_KEY + to);
-    setProp_(BIKE_KEY + to, { own: Object.assign({}, a.own, b.own), use: b.use || a.use || '' });
+    setProp_(BIKE_KEY + to, { own: Object.assign({}, a.own, b.own), use: b.use || a.use || '', fit: Object.assign({}, a.fit, b.fit) });
   }
   B.deleteProperty(BIKE_KEY + from);
 }
@@ -571,6 +577,9 @@ function lookMove_(from, to) {
 // 산 자전거만 스크립트 속성 'bike_이니셜' {own: {자전거: 산 값}, use: 타는 자전거}에 남겨요. 기록이 지워져 모자라게 돼도 산 자전거는 안 뺏어요.
 // 자전거 이름은 '브랜드-재질등급'(예: meybo-c4)이고 값은 끝 숫자(등급)로 정해요. 그래서 새 자전거는 live/bikes.js만 고치면 되고 다시 배포하지 않아요.
 const BIKE_KEY = 'bike_', BIKE_PRICE = [0, 2500, 4500, 8500, 13000, 26000];   // 다섯째는 회사 자전거가 아닌 우리가 만든 빛나는 자전거 (오로라 aurora-x5)
+// 부품: 아이디는 '칸-이름-등급' (w 휠, c 크랭크, h 핸들바, g 장갑). 끼운 것은 fit {칸: 아이디}에 남겨요. 5등급은 오로라 전용이라 오로라를 산 아이만 사요. 값은 live/gear.js의 PRICE와 같아야 해요
+const PART_RE = /^([wch]-[a-z0-9]{2,12}-[1-35]|g-[a-z0-9]{2,12}-[1-3])$/;
+const PART_PRICE = { w: [0, 300, 600, 1200, 0, 2000], c: [0, 250, 500, 900, 0, 1500], h: [0, 200, 400, 700, 0, 1000], g: [0, 150, 300, 500] };
 const SWEAT_MIN = 10, SWEAT_RACE = 10, SWEAT_RACES = 10;   // 페달을 돌린 1분에 10방울(하루 한도 없음), 경기 완주 10방울(하루 10번까지)
 /** 기록에서 센 땀방울 {이니셜: 모두 모은 수} */
 function sweat_() {
@@ -591,6 +600,9 @@ function sweat_() {
       });
     } else if (t.name === '로라 경기') {
       t.rows.forEach(r => { if (r[0] instanceof Date) at(String(r[1]), r[0]).race++; });
+    } else if (t.name === KG_TAB) {
+      const S = H('땀방울');
+      t.rows.forEach(r => { const o = String(r[1]); if (S > 2 && num(r[S])) out[o] = (out[o] || 0) + num(r[S]); });
     }
   });
   Object.keys(day).forEach(k => { const o = day[k]; out[o.r] = (out[o.r] || 0) + o.pt + Math.min(SWEAT_RACES, o.race) * SWEAT_RACE; });
@@ -600,7 +612,8 @@ function sweat_() {
 function sweatAll_() { return cached_('sweat', sweat_); }
 function bikeOut_(rider, sw, saved) {
   const b = saved || propJson_(BIKE_KEY + rider), own = b.own || {}, ids = Object.keys(own), got = (sw || sweatAll_())[rider] || 0;
-  return { own: ids, use: own[b.use] != null ? b.use : '', got: got, left: Math.max(0, got - ids.reduce((a, k) => a + (+own[k] || 0), 0)) };
+  const fit = {}; Object.keys(b.fit || {}).forEach(s => { if (own[b.fit[s]] != null) fit[s] = b.fit[s]; });
+  return { own: ids, use: own[b.use] != null ? b.use : '', fit: fit, parts: true, got: got, left: Math.max(0, got - ids.reduce((a, k) => a + (+own[k] || 0), 0)) };
 }
 /** 모두의 자전거와 땀방울. 여기서 잘못돼도 아이 정보는 그대로 나가게 해요 */
 function bikes_() {
@@ -611,20 +624,154 @@ function bikes_() {
     return o;
   } catch (e) { return undefined; }
 }
-/** 사기(buy)와 바꿔 타기(ride, 빈 글이면 기본 자전거). look_의 자물쇠 안에서만 불러서, 두 번 눌러도 폰 두 대로 눌러도 한 번만 사요. 안 되면 까닭을 돌려줘요 */
+const partSlot_ = id => PART_RE.test(id) ? id.charAt(0) : '';
+/** 낼 값. 같은 칸의 쓰던 것(back)을 반납하면 그 값만큼 덜 내요. 반납하는 것이 더 비싸도 땀방울을 돌려주지는 않아요 */
+function bikeCost_(id, back) {
+  const price = PART_PRICE[partSlot_(id)] || BIKE_PRICE;
+  return Math.max(0, price[+id.slice(-1)] - (back ? price[+back.slice(-1)] || 0 : 0));
+}
+/** 사기(buy, 반납하고 살 때는 back에 반납할 것)와 바꿔 타기(ride, 빈 글이면 기본 자전거). look_의 자물쇠 안에서만 불러서, 두 번 눌러도 폰 두 대로 눌러도 한 번만 사요. 안 되면 까닭을 돌려줘요 */
 function bikeSet_(rider, p) {
-  const id = String(p.buy || p.ride), b = propJson_(BIKE_KEY + rider), own = b.own = b.own || {};
+  const id = String(p.buy || p.ride), b = propJson_(BIKE_KEY + rider), own = b.own = b.own || {}, part = PART_RE.test(id);
   if (p.buy) {
-    if (!/^[a-z0-9]{2,12}-([ac][1-4]|x5)$/.test(id)) return { error: 'bike' };
+    if (part && id.slice(-1) === '5' && !Object.keys(own).some(k => /-x5$/.test(k))) return { error: 'bike' };
+    if (!part && !/^[a-z0-9]{2,12}-([ac][1-4]|x5)$/.test(id)) return { error: 'bike' };
     if (own[id] == null) {
-      const price = BIKE_PRICE[+id.slice(-1)], left = bikeOut_(rider, null, b).left;
+      const back = String(p.back || '');   // 반납은 내 것이고 같은 칸일 때만. 처음 받은 기본 자전거는 산 것이 아니라 반납할 수 없어요
+      if (back && (!Object.prototype.hasOwnProperty.call(own, back) || partSlot_(back) !== partSlot_(id))) return { error: 'back' };
+      const price = bikeCost_(id, back), left = bikeOut_(rider, null, b).left;
       if (left < price) return { error: 'sweat', need: price - left };
-      own[id] = price;
+      own[id] = price + (back ? +own[back] || 0 : 0);   // 반납한 것에 냈던 땀방울은 새것으로 넘어가요. 그래서 남은 땀방울은 낸 값만큼만 줄어요
+      if (back) { delete own[back]; const s = partSlot_(back); if (s && b.fit && b.fit[s] === back) delete b.fit[s]; if (b.use === back) b.use = ''; }
     }
   } else if (id && own[id] == null) return { error: 'bike' };
-  b.use = id;
+  if (part) { b.fit = b.fit || {}; b.fit[id.charAt(0)] = id; } else b.use = id;
   setProp_(BIKE_KEY + rider, b);
   return null;
+}
+
+// ---------- 모글 왕국 (스테이지와 보스) ----------
+// 팀이 함께 하나의 진행을 이어 가요. 경기장마다 속성 하나(대전이면 kg-gc): { done 깬 스테이지 수, won, tries, best, skill, stars, log 지난 도전 }
+// kgLevels 난이도(관리자가 바꾼 것만) · kgSeen 본 이야기 · kgBase 아이마다 처음 잰 평균 [30초, 1분, 2분, 나이로 어림했으면 1] · kgIds 이미 받은 결과
+const KG_TAB = '모글 왕국', KG_KEY = 'kg-';
+const KG_COLS = ['깬 스테이지(개)', '깬 보스(마리)', '깬 곳', '땀방울', '30초 구간(rpm)', '1분 구간(rpm)', '2분 구간(rpm)', '한계 돌파', '구간 기록'];
+const KG_PAY = 300;                     // 한 번 깰 때 받는 땀방울의 끝 (장난 입력 막기)
+const KG_LEN = { 30: '30초 구간(rpm)', 60: '1분 구간(rpm)', 120: '2분 구간(rpm)' };
+
+function kgPlace_(v) { v = String(v || ''); return /^[a-z]{2,4}$/.test(v) ? v : ''; }
+function kgNum_(v, a, b) { v = +v; return isFinite(v) ? Math.max(a, Math.min(b, v)) : a; }
+function kingdom_() {
+  const all = PropertiesService.getScriptProperties().getProperties(), out = { places: {}, log: {}, seen: {}, levels: {}, base: {} };
+  const js = k => { try { return JSON.parse(all[k] || '{}') || {}; } catch (e) { return {}; } };
+  Object.keys(all).forEach(k => {
+    if (k.indexOf(KG_KEY) !== 0) return;
+    const o = js(k), id = k.slice(KG_KEY.length);
+    out.log[id] = o.log || []; delete o.log; out.places[id] = o;
+  });
+  out.seen = js('kgSeen'); out.levels = js('kgLevels'); out.base = js('kgBase');
+  return out;
+}
+
+// 결과 하나를 받아요. 같은 결과(id)가 두 번 와도 한 번만 세요. 처음 깼는지는 여기서 정해서, 기기가 여럿이어도 땀방울이 두 번 나가지 않아요
+function kingdomSave_(p) {
+  const place = kgPlace_(p.place);
+  if (!place) return { ok: false, error: 'action' };
+  if (p.type === 'seen') {
+    const seen = propJson_('kgSeen');
+    if (!seen[place]) { seen[place] = 1; setProp_('kgSeen', seen); }
+    return { ok: true };
+  }
+  const id = String(p.id || '').replace(/[^A-Za-z0-9-]/g, '').slice(0, 40), ids = propJson_('kgIds').a || [];
+  if (!id) return { ok: false, error: 'action' };
+  if (ids.indexOf(id) >= 0) return { ok: true, again: true, kingdom: kingdom_() };
+  const list = riders_(), who = [];
+  (Array.isArray(p.riders) ? p.riders : []).slice(0, 30).forEach(r => { r = alias_(cleanRider_(r)); if (list.indexOf(r) >= 0 && who.indexOf(r) < 0) who.push(r); });
+  const boss = p.type === 'boss', win = p.win === true, real = p.real === true, when = cleanTime_(p.at);
+  const n = boss ? 10 : Math.round(kgNum_(p.n, 1, 9)), P = propJson_(KG_KEY + place);
+  P.done = P.done || 0; P.stars = P.stars || [];
+  let first = false; const open = boss ? P.done >= 9 : n <= P.done + 1;   // 아직 안 열린 곳은 안 세요
+  if (real && open && !boss && win) {
+    first = n > P.done; P.done = Math.max(P.done, n);
+    for (let i = 0; i < 9; i++) P.stars[i] = P.stars[i] || 0;
+    P.stars[n - 1] = Math.max(P.stars[n - 1], Math.round(kgNum_(p.stars, 0, 3)));
+  }
+  if (real && open && boss) {
+    first = win && !P.won;
+    const hp = kgNum_(p.hp, 0, 1);
+    if (p.skill) P.skill = Math.round(kgNum_(p.skill, 0, 200));
+    if (win) { P.won = true; P.tries = 0; } else { P.best = Math.max(P.best || 0, Math.round((1 - hp) * 1000) / 1000); P.tries = Math.round(kgNum_(p.tries, 0, 50)); }
+    P.log = [{ at: when.getTime(), n: who.length, left: Math.ceil(hp * 100), win: win, hp: Math.round(kgNum_(p.level, 0, 999)) }].concat(P.log || []).slice(0, 10);
+  }
+  if (real) setProp_(KG_KEY + place, P);
+  // 시작 값은 한 번 정하면 그대로예요. 나이로 어림한 값만 자기 기록이 생겼을 때 바꿔요
+  const base = propJson_('kgBase'), nb = p.base && typeof p.base === 'object' ? p.base : {};
+  let ch = false;
+  who.forEach(r => {
+    const b = nb[r];
+    if (!Array.isArray(b) || !(b[0] > 20 && b[1] > 20 && b[2] > 20) || (base[r] && (!base[r][3] || b[3]))) return;
+    base[r] = [0, 1, 2].map(i => Math.round(kgNum_(b[i], 20, 260) * 10) / 10).concat(b[3] ? 1 : 0); ch = true;
+  });
+  if (ch) setProp_('kgBase', base);
+  kgRows_(who, when, { mark: real && open && win ? place + (boss ? 'B' : n) : '', boss: boss, pay: first ? Math.round(kgNum_(p.pay, 0, KG_PAY)) : 0,
+    drill: p.drill && typeof p.drill === 'object' ? p.drill : {}, broke: Array.isArray(p.broke) ? p.broke.map(r => alias_(cleanRider_(r))) : [] });
+  setProp_('kgIds', { a: [id].concat(ids).slice(0, 150) });
+  return { ok: true, first: first, kingdom: kingdom_() };
+}
+
+// '모글 왕국' 탭: 아이마다 하루 한 줄. 그날 다시 깨면 같은 줄에 더해요
+function kgRows_(who, when, g) {
+  const day = Utilities.formatDate(when, 'Asia/Seoul', 'yyyyMMdd'), add = who.filter(r => g.mark || (g.drill[r] && g.drill[r].length));
+  if (!add.length) return;
+  const ss = SpreadsheetApp.getActive();
+  let sh = ss.getSheetByName(KG_TAB);
+  if (!sh) {
+    sh = ss.insertSheet(KG_TAB);
+    sh.getRange(1, 1, 1, FIXED.length + KG_COLS.length).setValues([FIXED.concat(KG_COLS)]).setFontWeight('bold');
+    sh.setFrozenRows(1);
+    sh.getRange('A:A').setNumberFormat('yyyy-mm-dd hh:mm');
+  }
+  const last = sh.getLastRow(), from = Math.max(2, last - 199), H = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String), at = k => H.indexOf(k);
+  const old = last > 1 ? sh.getRange(from, 1, last - from + 1, H.length).getValues() : [], fresh = [];
+  add.forEach(r => {
+    const rid = 'kg-' + day + '-' + r, i = old.findIndex(x => String(x[2]) === rid), row = i >= 0 ? old[i] : H.map(h => h === FIXED[0] ? when : h === FIXED[1] ? r : h === FIXED[2] ? rid : '');
+    const put = (k, v) => { if (at(k) > 2) row[at(k)] = v; }, get = k => at(k) > 2 ? row[at(k)] : '';
+    if (g.mark) {
+      put(g.boss ? '깬 보스(마리)' : '깬 스테이지(개)', (+get(g.boss ? '깬 보스(마리)' : '깬 스테이지(개)') || 0) + 1);
+      put('깬 곳', (String(get('깬 곳') || '') + ' ' + g.mark).trim().slice(0, 400));
+    }
+    if (g.pay) put('땀방울', (+get('땀방울') || 0) + g.pay);
+    if (g.broke.indexOf(r) >= 0) put('한계 돌파', 1);
+    const sets = (g.drill[r] || []).filter(x => Array.isArray(x) && KG_LEN[x[0]] && x[1] > 20 && x[1] < 260).slice(0, 10);
+    if (sets.length) {
+      const text = (String(get('구간 기록') || '') + ' ' + sets.map(x => x[0] + '초' + Math.round(x[1])).join(' ')).trim().slice(-300);
+      put('구간 기록', text);
+      Object.keys(KG_LEN).forEach(l => {
+        const v = text.split(' ').map(x => x.split('초')).filter(x => x[0] === l).map(x => +x[1]);
+        if (v.length) put(KG_LEN[l], Math.round(v.reduce((a, b) => a + b, 0) / v.length));
+      });
+    }
+    if (i >= 0) sh.getRange(from + i, 1, 1, row.length).setValues([row]);
+    else { fresh.push(row); touchRider_(r, when, true); }
+  });
+  if (fresh.length) sh.getRange(sh.getLastRow() + 1, 1, fresh.length, H.length).setValues(fresh);
+}
+
+// 관리자: 난이도 바꾸기. key: 경기장('gc') · 지역('@as') · 모두('@all'), level: 바꾼 것만 { hp: 85 … } 또는 null(처음 값).
+// reset: 경기장 이름이나 'all'이면 진행을 처음으로 돌려요 (시험으로 깬 것을 지울 때. 시트의 줄은 그대로 있어요)
+function kingdomLevel_(p) {
+  if (p.reset) {
+    const pr = PropertiesService.getScriptProperties(), one = kgPlace_(p.reset);
+    Object.keys(pr.getProperties()).forEach(k => { if (k.indexOf(KG_KEY) === 0 && (p.reset === 'all' || k === KG_KEY + one)) pr.deleteProperty(k); });
+    if (p.reset === 'all') pr.deleteProperty('kgSeen');
+    return { ok: true, kingdom: kingdom_() };
+  }
+  const key = String(p.key || '');
+  if (!/^@?[a-z]{2,4}$/.test(key)) return { ok: false, error: 'action' };
+  const all = propJson_('kgLevels'), o = {};
+  if (p.level && typeof p.level === 'object') Object.keys(p.level).slice(0, 12).forEach(k => { if (/^[a-z]{1,5}[0-9]{0,3}$/.test(k) && isFinite(+p.level[k])) o[k] = +p.level[k]; });
+  if (Object.keys(o).length) all[key] = o; else delete all[key];
+  setProp_('kgLevels', all);
+  return { ok: true, levels: all };
 }
 
 // ---------- 지우기 (관리자 코드가 맞을 때만) ----------

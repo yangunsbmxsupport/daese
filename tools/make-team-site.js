@@ -157,8 +157,8 @@ function mapHex(m) {
   const [R, G, B] = light(r, g, b);
   return '#' + hex2(R) + hex2(G) + hex2(B) + a;
 }
-// 경기 화면 그림(경기장, 선수 옷)은 밤 경기장 그대로 두고, 강조하는 분홍만 그 팀 색으로 바꿔요. 팔레트의 색과 색 이름은 안 건드려요
-const SCENE = new Set(['live/race.js', 'live/rider.js', 'live/bikes.js', 'live/podium.js']);
+// 경기 화면과 모글 왕국 그림(경기장, 선수 옷)은 밤 경기장 그대로 두고, 강조하는 분홍만 그 팀 색으로 바꿔요. 팔레트의 색과 색 이름은 안 건드려요
+const SCENE = new Set(['live/race.js', 'live/rider.js', 'live/bikes.js', 'live/podium.js', ...['kingdom', ...'art world legs places chase drill live kr as oc af na sa eu1 eu2 eu3'.split(' ').map(x => 'kingdom-' + x)].map(x => 'live/' + x + '.js')]);
 const ACC_RGB = ACC && ACC[1] >= .15 ? 'rgb(' + [1, 3, 5].map(i => parseInt(T.accent.slice(i, i + 2), 16)).join(',') + ')' : 'rgb(255,255,255)';
 function themeColors(s) {
   s = s.replace(/color-scheme:\s*dark/g, 'color-scheme:light');

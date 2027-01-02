@@ -26,6 +26,11 @@
     const a = trim(L.map(r => +r.b30)), b = trim(L.map(r => +r.b60)), two = L.filter(r => +r.b120 > 20).map(r => +r.b120), guess = L.filter(r => +r.min <= 15 && +r.avg > 20).map(r => (+r.avg + +r.b60) / 2);
     return { 30: a, 60: b, 120: two.length ? trim(two) : guess.length ? Math.min(b, trim(guess)) : b * .93, n: L.length };
   }
+  /** 요즘 평균: 지난 여덟 번 가운데 잘한 절반의 평균, 또는 왕국에서 탄 지난 사흘. rows는 baseOf와 같은 줄, kg는 { 30, 60, 120 } 줄 (둘 다 새 것부터). 기록이 모자라면 null */
+  function nowOf(rows, kg) {
+    const o = {}; for (const s of LEN) { const a = (rows || []).filter(x => x.min >= 3 && x['b' + s] > 20).slice(0, 8).map(x => x['b' + s]).sort((x, y) => y - x), b = (kg || []).map(x => x[s]).filter(v => v > 20).slice(0, 3), v = Math.max(a.length ? mean(a.slice(0, Math.ceil(a.length / 2))) : 0, b.length ? mean(b) : 0); if (v) o[s] = v; }
+    return o[30] && o[60] ? Object.assign({ 120: o[60] * .95 }, o) : null;
+  }
   /** 기록이 모자란 아이: 있는 길이로 나머지를 어림해요. 하나도 없으면 null (먼저 byAge로 나이에 맞춰 정하고, 나이도 모르면 첫 번이 재는 판이 돼요) */
   function fillBase(d) {
     const b = Object.assign({}, d.base || {}), r = d.rec || {}; for (const k of [30, 60]) if (!(b[k] > 0) && r[k] > 0) b[k] = r[k] * .87;
@@ -71,5 +76,5 @@
     let pool = L.reduce((a, k) => a + clamp(k.q - 1, 0, .2), 0); const want = k => Math.min(c.share / 100, Math.max(0, 1 - k.q - k.g)), miss = L.reduce((a, k) => a + want(k), 0), part = miss > 0 ? Math.min(1, pool / miss) : 0;
     for (const k of L) { k.s = want(k) * part; const v = k.q + k.g + k.s; k.f = v >= .9999 ? 1 + clamp(k.q - k.e, 0, .2) * .8 : Math.max(.1, 1 - 4 * (1 - v)); } return L;
   }
-  window.DaeseKingdomDrill = { SET, LEN, WARM, COOL, LEAD, FADE, CAP, area0, baseOf, byAge, ageOf, fillBase, growOf, target, GATE, gateGoal, gate, gearAt, paris, plan, restOf, total, score, trim };
+  window.DaeseKingdomDrill = { SET, LEN, WARM, COOL, LEAD, FADE, CAP, area0, baseOf, nowOf, byAge, ageOf, fillBase, growOf, target, GATE, gateGoal, gate, gearAt, paris, plan, restOf, total, score, trim };
 })();
