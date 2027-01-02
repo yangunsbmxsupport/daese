@@ -516,6 +516,7 @@ function teamApps(rider) {
   return APPS.map(a => ({ t: toolOf(a.name), recs: rider ? a.recs.filter(o => o.rider === rider) : a.recs })).filter(x => x.recs.length);
 }
 function drawTeam() {
+  $('kgCard').hidden = true;   // '파리까지' 는 아이 한 명 리포트에서만
   const P = cur(), Q = prevOf(), all = teamApps();
   $('rep').hidden = !APPS.length;
   if (!APPS.length) { keepPlace(); return; }
