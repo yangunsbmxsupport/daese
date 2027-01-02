@@ -24,7 +24,7 @@
   function baseOf(rows) {
     const L = (rows || []).filter(r => r && +r.min >= 3 && +r.b30 > 20 && +r.b30 < 260 && +r.b60 > 20); if (!L.length) return null;
     const a = trim(L.map(r => +r.b30)), b = trim(L.map(r => +r.b60)), two = L.filter(r => +r.b120 > 20).map(r => +r.b120), guess = L.filter(r => +r.min <= 15 && +r.avg > 20).map(r => (+r.avg + +r.b60) / 2);
-    return { 30: a, 60: b, 120: two.length ? trim(two) : guess.length ? Math.min(b, trim(guess)) : b * .93, n: L.length };
+    const whole = L.filter(r => +r.min <= 15 && +r.avg > 20).map(r => +r.avg); return { 30: a, 60: b, 120: two.length ? trim(two) : guess.length ? Math.min(b, trim(guess)) : b * .93, all: whole.length ? trim(whole) : 0, n: L.length };
   }
   /** 요즘 평균: 지난 여덟 번 가운데 잘한 절반의 평균, 또는 왕국에서 탄 지난 사흘. rows는 baseOf와 같은 줄, kg는 { 30, 60, 120 } 줄 (둘 다 새 것부터). 기록이 모자라면 null */
   function nowOf(rows, kg) {
@@ -34,7 +34,7 @@
   /** 기록이 모자란 아이: 있는 길이로 나머지를 어림해요. 하나도 없으면 null (먼저 byAge로 나이에 맞춰 정하고, 나이도 모르면 첫 번이 재는 판이 돼요) */
   function fillBase(d) {
     const b = Object.assign({}, d.base || {}), r = d.rec || {}; for (const k of [30, 60]) if (!(b[k] > 0) && r[k] > 0) b[k] = r[k] * .87;
-    if (!(b[30] > 0)) { if (b[60] > 0) b[30] = b[60] / .8; else if (b[120] > 0) b[30] = b[120] / .76; else return null; } if (!(b[60] > 0)) b[60] = b[30] * .8; if (!(b[120] > 0)) b[120] = b[60] * .95; return { 30: +b[30], 60: +b[60], 120: +b[120], age: b.age || 0 };   // age: 나이로 어림한 시작 값. '처음보다 30%' 칭찬은 자기 기록이 생긴 뒤에만 해요
+    if (!(b[30] > 0)) { if (b[60] > 0) b[30] = b[60] / .8; else if (b[120] > 0) b[30] = b[120] / .76; else return null; } if (!(b[60] > 0)) b[60] = b[30] * .8; if (!(b[120] > 0)) b[120] = b[60] * .95; return { 30: +b[30], 60: +b[60], 120: +b[120], all: +b.all || 0, age: b.age || 0 };   // age: 나이로 어림한 시작 값. '처음보다 30%' 칭찬은 자기 기록이 생긴 뒤에만 해요
   }
   /** 기록이 하나도 없는 아이는 나이로 시작 값을 정해요: 나이가 가장 가까운 아이들 가운데 느린 절반의 평균 (처음부터 너무 높지 않게).
       kids: [{ age, base, n 기록 수 }]. 기록이 두 번 이상인 아이만 봐요. 자기 기록이 한 번이라도 생기면 baseOf가 먼저예요. 나이를 모르거나 견줄 아이가 없으면 null */
@@ -63,6 +63,13 @@
     if (!kids.length) return { skill: 0, v: 0, k: GATE.low }; const skill = mean(kids.map(k => Math.min(k.q, GATE.top, k.lim))), full = mean(kids.map(k => gearAt(k.atk, need, low, last).full));
     const v = skill + full * (last ? GATE.last : GATE.gear) / 100 + Math.min(GATE.max, tries * GATE.tries) / 100; return { skill, v, k: clamp(1 - GATE.steep * (1 - v), GATE.low, 1) * (1 + Math.min(GATE.hitMax, tries * GATE.hit) / 100) };
   }
+  /* 시간 안에 잡는 보스: 정해진 시간(분) 동안 쉬지 않고 돌려서 잡아요. 쫓아오는 보스가 없는 곳에만 둬서, 한 판에 새 규칙은 하나예요.
+     목표는 올리지 않고 그 아이가 그 시간 동안 낼 수 있는 평균 그대로예요. hp 팀이 평균을 지키면 시간의 이만큼에서 쓰러지는 체력, soon 아무리 세도 시간의 이만큼은 타요, fill 장비가 채워 주는 몫(%) */
+  const TIMED = { bj: 2, br: 3, se: 3, bg: 4, sk: 4, vm: 4, vr: 5, mc: 5 }, TIME = { hp: .92, soon: .85, fill: 4 };
+  /** L초 동안 낼 수 있는 평균. 기록장에는 2분까지만 있어서 그보다 길면 어림한 값이에요: 1분에서 2분으로 갈 때 떨어진 만큼(적어도 3%, 많아도 8%)씩 시간이 두 배가 될 때마다 떨어진다고 봐요.
+      3~15분 탄 기록의 전체 평균(all)이 있으면 그보다 낮게는 잡지 않아요 */
+  function longOf(b, L) { if (!b || !(b[120] > 0)) return 0; const k = clamp(Math.log2(b[60] / b[120]), .045, .12); return L <= 120 ? b[120] : Math.min(b[120], Math.max(b.all || 0, b[120] * Math.pow(120 / L, k))); }
+  const longGoal = (base, now, L) => Math.min(CAP[120] * Math.pow(120 / L, .05), Math.max(longOf(base, L), longOf(now, L)));
   const paris = (base, L, c) => Math.min(CAP[L], base[L] * (1 + growOf(base, c.grow)));
   /** 오늘의 차례를 뽑아요: 켜 둔 길이로 합이 sec이 되게, 2분이 잇달아 나오지 않게, 최대 다섯 번. rnd를 정해 주면 여러 화면이 같은 차례를 뽑아요 */
   function plan(a, rnd) {
@@ -76,5 +83,5 @@
     let pool = L.reduce((a, k) => a + clamp(k.q - 1, 0, .2), 0); const want = k => Math.min(c.share / 100, Math.max(0, 1 - k.q - k.g)), miss = L.reduce((a, k) => a + want(k), 0), part = miss > 0 ? Math.min(1, pool / miss) : 0;
     for (const k of L) { k.s = want(k) * part; const v = k.q + k.g + k.s; k.f = v >= .9999 ? 1 + clamp(k.q - k.e, 0, .2) * .8 : Math.max(.1, 1 - 4 * (1 - v)); } return L;
   }
-  window.DaeseKingdomDrill = { SET, LEN, WARM, COOL, LEAD, FADE, CAP, area0, baseOf, nowOf, byAge, ageOf, fillBase, growOf, target, GATE, gateGoal, gate, gearAt, paris, plan, restOf, total, score, trim };
+  window.DaeseKingdomDrill = { SET, LEN, WARM, COOL, LEAD, FADE, CAP, area0, baseOf, nowOf, byAge, ageOf, fillBase, growOf, target, GATE, gateGoal, gate, gearAt, TIMED, TIME, longOf, longGoal, paris, plan, restOf, total, score, trim };
 })();
