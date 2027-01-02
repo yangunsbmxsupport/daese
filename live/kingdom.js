@@ -296,7 +296,7 @@
           if (id === 'save' && !ok) { B.saveN = (B.saveN || 0) + 1; if (B.saveN < 2) { B.q.unshift('save'); after(false, '문에 금이 갔어요', '다음 영웅들이 이어서 부숴요'); } else { B.saveN = 0; B.open = .01; after(true, '문이 부서졌어요', '모두 나왔어요'); gain(.5); } return; }
           if (ok) { snd.ok(); B.hit = 1; gain(1); if (id === 'save') B.open = .01; after(true, id === 'warm' ? '준비 완료!' : id === 'sneak' ? '잠입 성공!' : id === 'save' ? '구출 성공!' : '성공!', id === 'sneak' ? '다리를 아꼈어요' : id === 'warm' ? '이제 진짜 시작이에요' : '필살기 힘이 모여요'); } else { snd.no(); gain(FIGHT.MISS); after(false, '괜찮아요!', '보스에게 조금은 통했어요'); } } return; }
       if (B.st === 'after') { if (B.open) B.open = Math.min(1, B.open + dt * 1.3); if (B.T > 2.6) { if (B.open >= 1) { B.cages = []; B.open = 0; } if (B.clock >= FIGHT.LIMIT) finish(false); else nextMission(); } return; }
-      if (B.st === 'blast') { if (B.T > 2.15 && !B.done1) { B.done1 = 1; B.hit = 1; flash = 1; shake = 1; hurt(strike(FIGHT.BLAST), 0); B.vol = null; B.gauge = 0; if (B.hp < .03) B.hp = 0; snd.hit(); } if (B.T > 4.2) { B.done1 = 0; if (B.hp <= 0) finish(true); else after(true, '필살기 명중!', '보스가 흔들려요'); } return; }
+      if (B.st === 'blast') { if (B.T > 2.15 && !B.done1) { B.done1 = 1; B.hit = 1; flash = .5; shake = 1; hurt(strike(FIGHT.BLAST), 0); B.vol = null; B.gauge = 0; if (B.hp < .03) B.hp = 0; snd.hit(); } if (B.T > 4.2) { B.done1 = 0; if (B.hp <= 0) finish(true); else after(true, '필살기 명중!', '보스가 흔들려요'); } return; }
     }
     /** 때리기. 마지막 한 방은 필살기로만 끝나게 조금 남겨 둬요 */
     function gain(k) { if (B.id !== 'warm' && k >= 1) B.gauge = Math.min(B.c.full, B.gauge + 1); hurt(strike(FIGHT.HIT * (k >= 1 ? 1 : k)), .03); }
