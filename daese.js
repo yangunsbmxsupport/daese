@@ -477,7 +477,7 @@
   // 땀방울과 산 자전거는 기록장이 세고 지켜요. 이 폰에는 마지막으로 본 것만 남겨요. 기록장이 예전 버전이면 아무것도 안 와서 구경만 해요
   const K_BIKES = 'daese_bikes', K_BWAIT = 'daese_bike_wait', bikeAt = {};
   const bikeSay = () => { try { window.dispatchEvent(new CustomEvent('daese-bikes')); } catch (e) {} };
-  const bikeOk = b => b && typeof b === 'object' ? { own: (Array.isArray(b.own) ? b.own : []).filter(x => typeof x === 'string'), use: typeof b.use === 'string' ? b.use : '', fit: b.fit && typeof b.fit === 'object' ? b.fit : {}, parts: !!b.parts, got: +b.got || 0, left: Math.max(0, +b.left || 0) } : { own: [], use: '', fit: {}, parts: false, got: 0, left: 0 };
+  const bikeOk = b => b && typeof b === 'object' ? { own: (Array.isArray(b.own) ? b.own : []).filter(x => typeof x === 'string'), use: typeof b.use === 'string' ? b.use : '', fit: b.fit && typeof b.fit === 'object' ? b.fit : {}, parts: !!b.parts, slots: typeof b.slots === 'string' ? b.slots : '', got: +b.got || 0, left: Math.max(0, +b.left || 0) } : { own: [], use: '', fit: {}, parts: false, slots: '', got: 0, left: 0 };
   function bikePut(r, b) { const m = objOf(K_BIKES); m[r] = bikeOk(b); set(K_BIKES, JSON.stringify(m)); bikeAt[r] = Date.now(); bikeSay(); }
   function bikesIn(m, asked) {
     const o = {}, now = objOf(K_BIKES); Object.keys(m).forEach(r => { if (RIDER_RE.test(r)) o[r] = bikeOk(m[r]); });
@@ -502,11 +502,11 @@
   const bikes = {
     pin: true,
     /** 그 아이의 { own 산 자전거들, use 타는 자전거('' 이면 기본), got 모은 땀방울, left 남은 땀방울, ready 상점이 열렸는지 } */
-    of: r => { const b = bikeOk(objOf(K_BIKES)[r]), m = objOf(K_BWAIT), w = m[r]; if (w != null && (!w || b.own.includes(w))) b.use = w; for (const s of 'wchg') { const v = m[r + ':' + s]; if (v && b.own.includes(v)) b.fit = Object.assign({}, b.fit, { [s]: v }); } b.ready = !!get(K_BIKES); return b; },
-    ride(r, id) { const w = objOf(K_BWAIT), s = /^[wchg]-/.test(id) ? ':' + id[0] : ''; w[r + s] = id; putObj(K_BWAIT, w); bikeAt[r] = Date.now(); bikeSay(); bikeFlush(); },   // 부품은 칸마다 따로 기다려요
+    of: r => { const b = bikeOk(objOf(K_BIKES)[r]), m = objOf(K_BWAIT), w = m[r]; if (w != null && (!w || b.own.includes(w))) b.use = w; for (const s of 'wchgmts') { const v = m[r + ':' + s]; if (v && b.own.includes(v)) b.fit = Object.assign({}, b.fit, { [s]: v }); } b.ready = !!get(K_BIKES); return b; },
+    ride(r, id) { const w = objOf(K_BWAIT), s = /^[wchgmts]-/.test(id) ? ':' + id[0] : ''; w[r + s] = id; putObj(K_BWAIT, w); bikeAt[r] = Date.now(); bikeSay(); bikeFlush(); },   // 부품은 칸마다 따로 기다려요
     /** 사기(back: 반납할 것): 값과 남은 땀방울은 기록장이 따져요. 비밀번호를 꼭 넣고, 두 번 가도 한 번만 사져요 */
     buy: (r, id, pin, first, back) => call({ action: 'bike', rider: r, pin, set: first ? 1 : '', buy: id, back: back || '' }, true).then(j => {
-      const w = objOf(K_BWAIT); delete w[r + (/^[wchg]-/.test(id) ? ':' + id[0] : '')]; putObj(K_BWAIT, w); if (j.key) { const m = objOf(K_LKEY); m[r] = j.key; putObj(K_LKEY, m); } bikePut(r, j.bike);
+      const w = objOf(K_BWAIT); delete w[r + (/^[wchgmts]-/.test(id) ? ':' + id[0] : '')]; putObj(K_BWAIT, w); if (j.key) { const m = objOf(K_LKEY); m[r] = j.key; putObj(K_LKEY, m); } bikePut(r, j.bike);
     }, e => { if (e.bike) bikePut(r, e.bike); else if (e.kind === 'net') profFetch(true); throw e; })
   };
   const look = {
@@ -533,7 +533,7 @@
     fresh: r => isAdult(r) ? [] : badgeNames(r).filter(n => !lookSeen(r).includes(n)),
     seen: r => set(K_LSEEN + r, JSON.stringify(badgeNames(r))),
     /** 그리기 파일은 꾸미기 창이나 경기 화면을 열 때만 받아요 */
-    load: () => lookP || (lookP = Promise.all([loadJs('live/rider.js?v=12'), loadJs('live/bikes.js?v=5').catch(() => {}), loadJs('live/gear.js?v=1').catch(() => {})]).catch(e => { lookP = null; throw e; })),
+    load: () => lookP || (lookP = Promise.all([loadJs('live/rider.js?v=13'), loadJs('live/bikes.js?v=5').catch(() => {}), loadJs('live/gear.js?v=2').catch(() => {})]).catch(e => { lookP = null; throw e; })),
     /** 어느 화면에서나 꾸미기 창 열기 */
     async open(r) {
       if (!RIDER_RE.test(r || '')) return;

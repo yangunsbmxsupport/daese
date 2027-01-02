@@ -169,7 +169,7 @@ body.race.clean #bar #unclean{display:none}
  </form>
 </div>
 <script src="../team-config.js?v=6"></script>
-<script src="../daese.js?v=94"></script>
+<script src="../daese.js?v=95"></script>
 <script src="../live.js?v=3"></script>
 <script src="../power.js?v=3"></script>
 <script src="../senslog.js?v=1"></script>
@@ -514,10 +514,10 @@ function demoRace() {
     const K = [['HGD', 132, 44, 16], ['KCS', 148, 44, 16], ['LYH', 121, 40, 16], ['CDW', 155, 44, 16], ['JSB', 140, 43, 16], ['OHJ', 128, 42, 16], ['BGT', 163, 44, 16], ['SMK', 138, 0, 0], ['YNR', 136, 44, 16], ['GTH', 145, 41, 16], ['NEU', 151, 44, 16]];
     const MB = [128, 136, 122, 141, 133, 118, 139, 112, 130, 126, 137], PK = [.99, .93, .97, 1, .9, .96, .98, .86, .99, .94, .97], HO = [.86, .82, .8, .87, .76, .88, .83, .7, .84, .79, .85];
     const W = { KCS: { top: 12, tp: 3, tc: 1, hel: 1, hp: 1, hc: 12, sl: 12, slp: 1, slc: 1, pan: 1 }, OHJ: { top: 3, tp: 1, tc: 8, hel: 8, hp: 1, hc: 3, sl: 3, slp: 1, slc: 8, pp: 1, pc: 8 }, LYH: { pan: 12, pp: 1, pc: 3 }, GTH: { pan: 11 } };
-    const R = window.DaeseRider, BK = ['meybo-c4', 'chase-a2', 'supercross-c4', 'aurora-x5', 'wiawis-c4', 'gt-c3', 'haro-a1', '', 'radio-a2', 'speedco-c4', 'redline-a1'], PT = [['w-box-2', 'c-profile-1', 'g-fox-2'], [], ['w-onyx-3', 'h-box-3'], ['w-aurora-5', 'c-aurora-5']], S = K.map((k, i) => ({ b: { own: (BK[i] ? [BK[i]] : []).concat(PT[i] || []), use: BK[i], fit: {}, parts: true, got: 9000, left: 4300, ready: true }, c: 60, pk: PK[i], ho: HO[i], p: i * 1.7, look: W[k[0]] ? R.pack(Object.assign(R.base(i), W[k[0]])) : '' })); let t0 = 0, was = 0;
+    const R = window.DaeseRider, BK = ['meybo-c4', 'chase-a2', 'supercross-c4', 'aurora-x5', 'wiawis-c4', 'gt-c3', 'haro-a1', '', 'radio-a2', 'speedco-c4', 'redline-a1'], PT = [['w-box-2', 'c-profile-1', 'g-fox-2', 't-fly-1', 's-vans-1'], [], ['w-onyx-3', 'h-box-3'], ['w-aurora-5', 'c-aurora-5']], S = K.map((k, i) => ({ b: { own: (BK[i] ? [BK[i]] : []).concat(PT[i] || []), use: BK[i], fit: {}, parts: true, slots: 'wchgmts', got: 9000, left: 4300, ready: true }, c: 60, pk: PK[i], ho: HO[i], p: i * 1.7, look: W[k[0]] ? R.pack(Object.assign(R.base(i), W[k[0]])) : '' })); let t0 = 0, was = 0;
     demoR = {
       roll() { S.forEach((s, i) => { s.pk = PK[i] + Math.random() * .08 - .04; s.ho = HO[i] + Math.random() * .08 - .04; s.p = Math.random() * 6; }); },
-      gear(k, g) { const x = K.find(a => a[0] === k); if (x) { x[2] = g.ring; x[3] = g.cog; } }, look(k, v) { S[K.findIndex(a => a[0] === k)].look = v; }, bike: k => S[K.findIndex(a => a[0] === k)].b, put(k, id) { const b = this.bike(k); if (/^[wchg]-/.test(id)) b.fit = Object.assign({}, b.fit, { [id[0]]: id }); else b.use = id; },
+      gear(k, g) { const x = K.find(a => a[0] === k); if (x) { x[2] = g.ring; x[3] = g.cog; } }, look(k, v) { S[K.findIndex(a => a[0] === k)].look = v; }, bike: k => S[K.findIndex(a => a[0] === k)].b, put(k, id) { const b = this.bike(k); if (/^[wchgmts]-/.test(id)) b.fit = Object.assign({}, b.fit, { [id[0]]: id }); else b.use = id; },
       list() {
         const now = performance.now() / 1000, dt = Math.min(.2, now - was), go = race && race.mode() === 'race'; was = now; if (!go) t0 = now; const t = now - t0;
         return K.map(([key, h, ring, cog], i) => {
