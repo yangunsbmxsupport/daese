@@ -97,7 +97,7 @@
 .kgN.now{background:${PINK}!important;color:rgb(0,0,0)!important;animation:kgb 1.2s ease-in-out infinite}
 .kgN.sel{outline:4px solid ${SKYB};outline-offset:3px}
 .kgN.boss{width:92px;height:92px;margin:-46px 0 0 -46px;font:400 22px/1 ${HAN}!important}
-.kgN i{position:absolute;left:50%;top:calc(100% + 7px);transform:translateX(-50%);font:700 13px/1.2 ${NOTO};font-style:normal;color:rgb(255,255,255);text-shadow:0 1px 3px rgb(0,0,0),0 0 6px rgb(0,0,0);white-space:nowrap}
+.kgN i{position:absolute;left:50%;top:calc(100% + 12px);transform:translateX(-50%);font:700 13px/1.2 ${NOTO};font-style:normal;color:rgb(255,255,255);text-shadow:0 1px 3px rgb(0,0,0),0 0 6px rgb(0,0,0);white-space:nowrap}
 @keyframes kgb{50%{transform:scale(1.09)}}
 .kgC{position:relative;z-index:1;flex:none;display:grid;grid-template-columns:1fr auto;gap:4px 14px;align-items:center;padding:12px 14px calc(12px + env(safe-area-inset-bottom));background:rgb(18,19,34);border-top:2px solid rgb(46,48,74)}
 .kgC b{font:400 clamp(21px,3vw,30px)/1.15 ${HAN}}.kgC p{margin:0;font-size:15px;line-height:1.45;color:rgb(226,228,240)}.kgC p em{font-style:normal;color:rgb(160,166,188);font-size:14px}.kgC .kgP{grid-row:1/5;grid-column:2;min-width:96px}
@@ -110,7 +110,7 @@
 .kgR h3{margin:0 0 6px;font:400 clamp(30px,6vw,48px)/1.12 ${HAN};color:${PINK}}.kgR h3.w{color:rgb(255,255,255)}
 .kgR p{margin:6px 0;font-size:17px;line-height:1.5}.kgR p.d{color:rgb(168,174,196);font-size:15px}
 .kgR ul{list-style:none;margin:12px 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:7px;text-align:left}.kgR li{display:flex;align-items:center;gap:9px;padding:8px 11px;border-radius:13px;background:rgb(34,36,58);font-size:15px;line-height:1.3}.kgR li b{font:800 20px/1 ${NUM}}.kgR li canvas{position:static;width:28px;height:28px;flex:none}
-.kgL{list-style:none;margin:10px 0 0;padding:0;text-align:left}.kgL li{padding:9px 4px;border-top:1px solid rgb(52,54,82);display:grid;grid-template-columns:1fr auto;gap:0 12px;align-items:baseline}.kgL b{font-size:17px}.kgL li.on b{color:${PINK}}.kgL span{grid-row:2;font-size:14px;color:rgb(168,174,196)}.kgL em{font-style:normal;font-size:15px;text-align:right}.kgL i{font-style:normal;font-weight:700;color:${SKYB}}
+.kgL{list-style:none;margin:10px 0 0;padding:0;text-align:left}.kgL li{background:none!important;border-radius:0!important;padding:9px 4px!important;border-top:1px solid rgb(52,54,82);display:grid!important;grid-template-columns:1fr auto;gap:0 12px!important;align-items:baseline!important}.kgL b{font-size:17px}.kgL li.on b{color:${PINK}}.kgL span{grid-row:2;font-size:14px;color:rgb(168,174,196)}.kgL em{font-style:normal;font-size:15px;text-align:right}.kgL i{font-style:normal;font-weight:700;color:${SKYB}}
 .kgB{display:flex;gap:9px;justify-content:center;margin-top:14px;flex-wrap:wrap}.kgB button{flex:1 1 130px;max-width:260px}
 @media (max-height:480px){.kgTop{padding:5px 12px}.kgW{display:none}.kgC{padding:7px 14px}.kgN{width:52px;height:52px;margin:-26px 0 0 -26px;font-size:24px!important}.kgN.boss{width:70px;height:70px;margin:-35px 0 0 -35px;font-size:18px!important}.kgN i{top:calc(100% + 2px);font-size:12px}}
 @media (prefers-reduced-motion:reduce){.kgN.now{animation:none}}`;
@@ -443,7 +443,7 @@
     /** 그 대륙의 경기장과 보스 목록 */
     function region(id) {
       const r = REGIONS.find(x => x.id === id), L = PLACES.filter(p => p.r === id), lo = Math.min(...L.map(p => p.atk)), hi = Math.max(...L.map(p => p.atk));
-      box(`<h3 class="w">${esc(r.name)}</h3><p class="d">알맞은 장비 공격력 ${lo}${hi > lo ? `~${hi}` : ''}</p><ol class="kgL">${L.map(p => `<li${p === place ? ' class="on"' : ''}><b>${esc(p.name)}</b><span>${esc(p.land)}${p.old ? ' · 옛 대회 코스' : ''}</span><em>${p.king ? '<i>대륙 대왕</i> ' : ''}${esc(p.who)} ${esc(p.boss)}</em></li>`).join('')}</ol><div class="kgB"><button type="button" class="kgP">닫기</button></div>`); arm(() => { });
+      box(`<h3 class="w">${esc(r.name)}</h3><p class="d">알맞은 장비 공격력 ${lo}${hi > lo ? `~${hi}` : ''}</p><ol class="kgL">${L.map(p => `<li${p === place ? ' class="on"' : ''}><b>${esc(p.name)}</b><span>${esc(p.land)}${p.old ? ' · 옛 대회 코스' : ''}</span><em>${p.king ? `<i>${esc(p.who)}</i>` : esc(p.who)} ${esc(p.boss)}</em></li>`).join('')}</ol><div class="kgB"><button type="button">닫기</button></div>`); arm(() => { });
     }
     function bossResult(win, L, b) {
       mode = 'end'; PL.hidden = true; MP.hidden = false; B = M = null; if (win) snd.ok(); const li = L.map((r, i) => `<li><canvas data-e="${r.role}" width="56" height="56"></canvas><span><b>${esc(r.key)}</b> ${esc(ROLES[r.role].name)}<br>${esc(praise(r, i))}</span></li>`).join(''), E2 = `<ul>${li}</ul><div class="kgB"><button type="button" class="kgP" data-a="map">지도</button></div>`, left = `${esc(place.boss)}의 체력이 ${Math.max(1, Math.round(b.hp * 100))}% 남았어요`, more = b.up >= .01 ? `<p class="u">지난번보다 ${Math.round(b.up * 100)}% 더 깎았어요!</p>` : '';
