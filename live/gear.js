@@ -11,7 +11,7 @@
   // 배지로 연 옷과 헬멧: 입은 것과 상관없이 연 것 가운데 가장 높은 것을 쳐요. 그래서 마음에 드는 옷을 입어도 손해가 없어요
   const WEAR = { tp: { 7: 8, 8: 10 }, hp: { 7: 10 } };
   // 모글 왕국에서 대륙마다 알맞은 공격력: [이름, 공격력]. 자전거 한 단계, 아프리카와 유럽은 거기에 부품까지, 파리는 오로라와 전용 부품
-  const NEED = [['국내', 100], ['아시아', 200], ['오세아니아', 320], ['아프리카', 350], ['북미', 460], ['남미', 620], ['유럽', 660], ['파리', 1250]];
+  const NEED = [['국내', 100], ['아시아', 200], ['오세아니아', 320], ['아프리카', 350], ['북미', 460], ['남미', 620], ['유럽', 660], ['파리', 1300]];
   // 모글 왕국을 깼을 때 그날 탄 아이마다 받는 땀방울: 대륙: [스테이지, 보스, 대륙 대왕]. 뒤로 갈수록 장비가 비싸져서 같이 커져요
   const BONUS = { 국내: [5, 50, 50], 아시아: [10, 100, 100], 오세아니아: [10, 150, 150], 아프리카: [10, 150, 150], 북미: [15, 200, 200], 남미: [20, 250, 250], 유럽: [25, 300, 300], 파리: [25, 300, 300] };
   // 부품: [아이디, 브랜드, 모델, 재질, 바탕색, 포인트 색, 재질 종류]
@@ -38,6 +38,21 @@
   }
   /** 그 아이의 공격력 하나 (모글 왕국이 불러요). 처음 자전거와 기본 옷이면 100 */
   const atk = r => { const D = window.Daese; return D && D.bikes ? sum(D.bikes.of(r), D.look.badges(r)).all : BASE; };
+  // ---------- 보스 난이도 처음 값 (여기 한 곳). 기록장에 저장한 값이 있으면 tune()으로 덮어써요 ----------
+  // hp: 체력 배수 (1이면 아이 8명이 NEED만큼 갖추고 잘 탔을 때 깨지는 정도), up: 아이가 8명보다 한 명 늘 때, down: 한 명 모자랄 때 바뀌는 체력
+  const HARD = { '': { hp: 1, up: .03, down: .03 }, 파리: { hp: 1.02, up: .08 } }; let saved = {};
+  const KEEP = .88;   // 한 명 늘 때 커지는 체력은 그 아이가 때리는 힘의 88%까지만. 장비가 모자란 아이가 와도 팀이 손해 보지 않아요 (약한 아이부터 셈해요)
+  const LIM = { hp: [.1, 5], up: [0, .125], down: [0, .125] };
+  /** 저장된 난이도 { 대륙: { hp, up, down } }. 대륙 ''은 모두에게. 빠진 것, 이상한 값은 처음 값을 써요 */
+  const tune = o => { saved = o && typeof o === 'object' ? o : {}; };
+  function hard(name) {
+    const o = {}; for (const k in LIM) for (const t of [HARD[''], saved[''], HARD[name], saved[name]]) { const v = t && t[k]; if (typeof v === 'number' && v >= LIM[k][0] && v <= LIM[k][1]) o[k] = v; } return o;
+  }
+  /** 보스 체력의 바탕. 모글 왕국이 여기에 미션 배수를 곱해요. name: NEED의 대륙 이름, atks: 그날 온 아이들이 때리는 공격력 */
+  function bossHp(name, atks) {
+    const h = hard(name), all = (NEED.find(x => x[0] === name) || NEED[0])[1] * 8 * h.hp, n = atks.length;
+    return n <= 8 ? all * (1 - h.down * (8 - n)) : atks.slice().sort((a, b) => a - b).slice(0, n - 8).reduce((x, a) => x + Math.min(all * h.up, a * KEEP), all);
+  }
   /** 낼 값. back(같은 칸의 쓰던 것)을 반납하면 그 값만큼 덜 내요. 반납하는 것이 더 비싸도 0 아래로는 안 가고 돌려주지 않아요 */
   function cost(id, back) {
     const s = slotOf(id), P = s ? PRICE[s] : window.DaeseBikes.PRICE, full = P[tier(id)] || 0; return { full, pay: Math.max(0, full - (back && slotOf(back) === s ? P[tier(back)] || 0 : 0)) };
@@ -134,5 +149,5 @@
     else { g.save(); g.translate(99, 45); g.rotate(.16); g.scale(-1.24, 1.24); glove(g, p, true); g.restore(); g.save(); g.translate(54, 46); g.rotate(-.1); g.scale(1.3, 1.3); glove(g, p); g.restore(); }
     g.restore();
   }
-  window.DaeseGear = { BIKE, SLOTS, LIST, PRICE, NEED, BONUS, BASE, WEAR, get: id => BY[id] || null, tier, slotOf, fits, sum, atk, cost, pic };
+  window.DaeseGear = { BIKE, SLOTS, LIST, PRICE, NEED, BONUS, BASE, WEAR, get: id => BY[id] || null, tier, slotOf, fits, sum, atk, cost, tune, hard, bossHp, pic };
 })();
