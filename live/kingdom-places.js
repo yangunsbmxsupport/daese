@@ -3,15 +3,16 @@
    - 보스 체력은 대륙마다 알맞은 장비 공격력(need, 처음 자전거와 기본 옷 = 100)에서 저절로 계산돼요.
      상점의 표(live/gear.js의 NEED)가 있으면 그 숫자를 쓰고, 없으면 아래 need를 써요. 유럽은 첫 곳부터 파리까지 조금씩 올라가요
    - hp: 보스 체력 배수. 1이면 아이 8명이 그 장비로 평소 기록만큼 타서 첫 도전에 겨우 이겨요 (국내).
-         1.2면 서너 번(아시아부터), 1.3이면 대여섯 번(대륙 대왕), 1.42면 일고여덟 번(파리) 도전해야 이겨요 (도전할 때마다 약점을 찾아 공격이 5%씩 세져요)
-   - pay: [스테이지, 보스]를 깼을 때 받는 땀방울. 뒤로 갈수록 많아요. 상점의 표(gear.js의 PAY)가 있으면 그 숫자를 써요
+         1.2면 서너 번(아시아부터), 1.3이면 대여섯 번(대륙 대왕), 1.55면 열 번쯤(파리) 도전해야 이겨요 (도전할 때마다 약점을 찾아 공격이 5%씩 세져요)
+   - per: 8명보다 1명 많거나 적을 때 바뀌는 보스 체력. 안 적으면 3%. 모두 처음 값이고, 관리자가 난이도 조절에서 바꿔요
+   - pay: [스테이지, 보스]를 깼을 때 받는 땀방울. 뒤로 갈수록 많아요. 상점의 표(gear.js의 BONUS)가 있으면 그 숫자를 써요
    - hill 출발대 높이(m), len 코스 길이(m): 공개된 숫자만 적어요. 모르면 비워 둬요
    - old: 지금은 없거나 확인이 안 되는 곳. 화면에 '옛 대회 코스'라고 적어요
    경기장이 있는지는 2027-01-02에 UCI·각 나라 연맹·경기장 누리집에서 확인했어요 */
 (function () {
   const REGIONS = [
-    { id: 'kr', name: '국내', need: 100, pay: [5, 50] }, { id: 'as', name: '아시아', need: 200, pay: [10, 100] }, { id: 'oc', name: '오세아니아', need: 320, pay: [12, 150] }, { id: 'af', name: '아프리카', need: 350, pay: [14, 170] },
-    { id: 'na', name: '북미', need: 460, pay: [16, 200] }, { id: 'sa', name: '남미', need: 620, pay: [20, 250] }, { id: 'eu', name: '유럽', need: 660, pay: [25, 300], last: '파리', lastNeed: 1250 }
+    { id: 'kr', name: '국내', need: 100, pay: [5, 50] }, { id: 'as', name: '아시아', need: 200, pay: [10, 100] }, { id: 'oc', name: '오세아니아', need: 320, pay: [10, 150] }, { id: 'af', name: '아프리카', need: 350, pay: [10, 150] },
+    { id: 'na', name: '북미', need: 460, pay: [15, 200] }, { id: 'sa', name: '남미', need: 620, pay: [20, 250] }, { id: 'eu', name: '유럽', need: 660, pay: [25, 300], last: '파리', lastNeed: 1250 }
   ];
   const PLACES = [
     { r: 'kr', id: 'gc', name: '갑천누리길 펌프트랙', land: '대전', who: '바위 군주', boss: '그라논', hp: 0.97 },
@@ -46,12 +47,13 @@
     { r: 'eu', id: 'gl', name: '글래스고 BMX 센터', land: '영국 글래스고', who: '뿔피리 군주', boss: '하이론', hp: 1.2, hill: 8, len: 400 },
     { r: 'eu', id: 'ld', name: '리 밸리 벨로파크', land: '영국 런던', who: '폭우 군주', boss: '레인크', hp: 1.2 },
     { r: 'eu', id: 'sa', name: '사리앙 BMX', land: '프랑스 사리앙', who: '돌풍 군주', boss: '미스트론', hp: 1.2, hill: 8, len: 410 },
-    { r: 'eu', id: 'pr', name: '생캉탱앙이블린 BMX 경기장', land: '프랑스 파리', who: '잠금의 왕', boss: '락시온', hp: 1.42, king: 1 }
+    { r: 'eu', id: 'pr', name: '생캉탱앙이블린 BMX 경기장', land: '프랑스 파리', who: '잠금의 왕', boss: '락시온', hp: 1.55, per: .08, king: 1 }
   ];
-  const SHOP = (window.DaeseGear || {}).NEED || [], need = (name, n) => +(SHOP.find(x => x[0] === name) || [])[1] || n, PAYS = (window.DaeseGear || {}).PAY || [], pay = g => { const x = PAYS.find(x => x[0] === g.name); return x && x[1] && x[2] ? { stage: +x[1], boss: +x[2] } : { stage: g.pay[0], boss: g.pay[1] }; };
+  const SHOP = (window.DaeseGear || {}).NEED || [], need = (name, n) => +(SHOP.find(x => x[0] === name) || [])[1] || n, PAYS = (window.DaeseGear || {}).BONUS || {};
+  const pay = (g, p) => { const x = PAYS[p.id === 'pr' && PAYS[g.last] ? g.last : g.name] || [g.pay[0], g.pay[1], g.pay[1]]; return { stage: +x[0], boss: +(p.king ? x[2] || x[1] : x[1]) }; };   // 상점 표: 대륙: [스테이지, 보스, 대륙 대왕]
   for (const g of REGIONS) {
     const L = PLACES.filter(p => p.r === g.id), a = need(g.name, g.need), b = g.last ? need(g.last, g.lastNeed) : a;
-    L.forEach((p, i) => { p.atk = Math.round(a + (b - a) * i / Math.max(1, L.length - 1)); p.pay = pay(g); p.at = i; p.of = L.length; });
+    L.forEach((p, i) => { p.atk = Math.round(a + (b - a) * i / Math.max(1, L.length - 1)); p.pay = pay(g, p); p.at = i; p.of = L.length; });
   }
   PLACES.forEach((p, i) => { p.up = Math.round(i / (PLACES.length - 1) * 40) / 1000; });   // 스테이지 목표는 뒤로 갈수록 조금씩 높아져요 (파리에서 +4%)
   window.DaeseKingdomPlaces = { REGIONS, PLACES };
