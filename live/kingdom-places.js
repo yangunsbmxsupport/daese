@@ -12,8 +12,8 @@
    경기장이 있는지는 2027-01-02에 UCI·각 나라 연맹·경기장 누리집에서 확인했어요 */
 (function () {
   const REGIONS = [
-    { id: 'kr', name: '국내', need: 100, pay: [5, 50] }, { id: 'as', name: '아시아', need: 200, pay: [10, 100] }, { id: 'oc', name: '오세아니아', need: 320, pay: [10, 150] }, { id: 'af', name: '아프리카', need: 350, pay: [10, 150] },
-    { id: 'na', name: '북미', need: 460, pay: [15, 200] }, { id: 'sa', name: '남미', need: 620, pay: [20, 250] }, { id: 'eu', name: '유럽', need: 660, pay: [25, 300], last: '파리', lastNeed: 1250 }
+    { id: 'kr', name: '국내', need: 100, pay: [5, 50] }, { id: 'as', name: '아시아', need: 200, pay: [10, 100] }, { id: 'oc', name: '오세아니아', need: 320, pay: [10, 150] }, { id: 'af', name: '아프리카', need: 360, pay: [10, 150] },
+    { id: 'na', name: '북미', need: 460, pay: [15, 200] }, { id: 'sa', name: '남미', need: 620, pay: [20, 250] }, { id: 'eu', name: '유럽', need: 680, pay: [25, 300], last: '파리', lastNeed: 1250 }
   ];
   const PLACES = [
     { r: 'kr', id: 'gc', name: '갑천누리길 펌프트랙', land: '대전', who: '바위 군주', boss: '그라논', hp: 0.97 },
