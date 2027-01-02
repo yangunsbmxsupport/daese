@@ -68,9 +68,9 @@
       const dx = bx - ax, dy = by - ay, len = Math.hypot(dx, dy) || .001, r = Math.max(ra, rb); g.save(); g.translate(ax, ay); g.rotate(Math.atan2(dy, dx) - Math.PI / 2);
       g.beginPath(); g.moveTo(-ra, 0); g.bezierCurveTo(-ra * 1.04, len * .35, -rb * 1.04, len * .7, -rb, len); g.arc(0, len, rb, Math.PI, 0, true); g.bezierCurveTo(rb * 1.04, len * .7, ra * 1.04, len * .35, ra, 0); g.arc(0, 0, ra, 0, Math.PI, true); g.closePath();
       g.lineWidth = W0 * 2; g.strokeStyle = OUT; g.stroke();
-      const k = deep || 0, sh = (q, a, b) => mixC(mixC(q, BLACK, a), WHITE, b), G = q => { const gr = g.createLinearGradient(-r, 0, r, 0); gr.addColorStop(0, rgb(sh(q, .34 + k, 0))); gr.addColorStop(.38, rgb(sh(q, k, .1 * (1 - k * 2)))); gr.addColorStop(.62, rgb(sh(q, .05 + k, 0))); gr.addColorStop(1, rgb(sh(q, .42 + k, 0))); return gr; };
+      const k = deep || 0, edge = typeof pat === 'number', sh = (q, a, b) => mixC(mixC(q, BLACK, a), WHITE, b), G = q => { const gr = g.createLinearGradient(-r, 0, r, 0); gr.addColorStop(0, rgb(sh(q, .34 + k, 0))); gr.addColorStop(.38, rgb(sh(q, k, .1 * (1 - k * 2)))); gr.addColorStop(.62, rgb(sh(q, .05 + k, 0))); gr.addColorStop(1, rgb(sh(q, .42 + k, 0))); return gr; };
       g.fillStyle = G(cc); g.fill();
-      if (pat) { g.clip(); g.fillStyle = G(pcol); if (pat === '|') g.fillRect(-r * .28, -ra, r * .56, len + ra + rb); else if (typeof pat === 'number') g.fillRect(pat * r - r * .24, -ra, r * .48, len + ra + rb); else for (const [u, w] of pat) g.fillRect(-r * 1.3, len * u, r * 2.6, w); }
+      if (pat) { g.clip(); g.fillStyle = edge ? rgb(sh(pcol, .06 + k, 0)) : G(pcol); if (pat === '|') g.fillRect(-r * .28, -ra, r * .56, len + ra + rb); else if (typeof pat === 'number') g.fillRect(pat * r - r * .24, -ra, r * .48, len + ra + rb); else for (const [u, w] of pat) g.fillRect(-r * 1.3, len * u, r * 2.6, w); }
       g.restore();
     };
     // 자전거 앞쪽: 핸들. 페달을 세게 밟을수록 자전거가 좌우로 조금 흔들려요
@@ -167,7 +167,7 @@
 
   // ---------- 마음대로 ----------
   // 어울리는 색 묶음: [옷, 포인트, 바지]. 아무 색이나 섞으면 안 예뻐서, 한 벌에 색은 이 셋에 검정·하양까지만 써요
-  const MIX = [[0, 3, 10], [10, 0, 10], [3, 0, 10], [0, 10, 10], [2, 3, 3], [2, 1, 12], [12, 6, 12], [3, 2, 12], [10, 6, 10], [6, 3, 12], [6, 12, 12], [5, 3, 10], [10, 5, 10], [3, 5, 3], [5, 1, 10], [1, 10, 10], [10, 1, 10], [1, 2, 12], [4, 3, 10], [3, 4, 10], [10, 9, 10], [9, 10, 10], [7, 10, 10], [3, 7, 10], [12, 7, 12], [8, 3, 10], [3, 8, 10], [8, 9, 10], [13, 12, 12], [10, 13, 10], [14, 3, 3], [3, 14, 11], [14, 12, 12], [11, 5, 10], [11, 2, 12], [15, 3, 15], [16, 10, 10], [10, 16, 10], [5, 16, 10], [12, 16, 12], [17, 2, 12], [10, 17, 10]];
+  const MIX = [[0, 3, 10], [10, 0, 10], [3, 0, 10], [0, 10, 10], [2, 3, 3], [2, 1, 12], [12, 6, 12], [3, 2, 12], [10, 6, 10], [6, 3, 12], [6, 12, 12], [5, 3, 10], [10, 5, 10], [3, 5, 3], [5, 1, 10], [1, 10, 10], [10, 1, 10], [1, 2, 12], [4, 3, 10], [3, 4, 10], [10, 9, 10], [9, 10, 10], [7, 10, 10], [3, 7, 10], [12, 7, 12], [8, 3, 10], [3, 8, 10], [8, 9, 10], [13, 12, 12], [10, 13, 10], [14, 3, 3], [3, 14, 11], [14, 12, 12], [11, 5, 10], [11, 2, 12], [15, 3, 3], [16, 10, 10], [10, 16, 10], [5, 16, 10], [12, 16, 12], [17, 2, 12], [10, 17, 10]];
   /** 한 벌을 통째로 어울리게 골라요. 자전거와 특별 꾸미기는 그대로 둬요. can(칸, 번호): 고를 수 있는지 */
   function random(L, can) {
     const one = a => a[Math.floor(Math.random() * a.length)], ok = (k, a) => one(a.filter(v => !can || can(k, v))), far = (v, c) => Math.abs(lum(PAL[v][1]) - lum(PAL[c][1])) > .2;
