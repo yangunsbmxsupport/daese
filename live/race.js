@@ -97,9 +97,9 @@
   const grab = u => fetch(u).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); });
   const crowdFile = () => crowdP || (crowdP = (window.DaeseCrowd ? Promise.resolve(window.DaeseCrowd()).then(a => [null, null, a])
     : Promise.all(CHEER.map(u => grab(u).catch(() => null))).then(l => { cheerReal = !!l[0]; return l[0] || l[1] ? l : grab(HERE + 'crowd.mp3?v=1').then(a => [null, null, a]); })).catch(e => { crowdP = null; throw e; }));
-  const WIND = .42, ROLL = 1;   // 달리는 소리 크기
+  const WIND = .42, ROLL = 1, TUNE = .8;   // 달리는 소리와 시상식 소리 크기
   const sig = (() => {
-    let ctx = null, master = null, roar = null, roll = null, gen = 0, nodes = [], timers = [];
+    let ctx = null, master = null, roar = null, roll = null, tune = null, gen = 0, nodes = [], timers = [];
     const set = () => { const d = { voice: 'en', rMin: .1, rMax: 2.7, vol: .9 }; try { return Object.assign(d, JSON.parse(localStorage.getItem('daese_rgate') || 'null') || {}); } catch (e) { return d; } };
     const DS = () => window.Daese && window.Daese.sound;
     function ensure() {
@@ -126,7 +126,7 @@
     }
     const nap = ms => new Promise(r => { timers.push(setTimeout(r, Math.max(0, ms))); });
     return {
-      stop() { this.crowd(0); this.ride(0); gen++; timers.forEach(clearTimeout); timers = []; nodes.forEach(n => { try { n.stop(); } catch (e) {} }); nodes = []; try { speechSynthesis.cancel(); } catch (e) {} if (DS()) DS().off(); },
+      stop() { this.crowd(0); this.ride(0); this.hush(); gen++; timers.forEach(clearTimeout); timers = []; nodes.forEach(n => { try { n.stop(); } catch (e) {} }); nodes = []; try { speechSynthesis.cancel(); } catch (e) {} if (DS()) DS().off(); },
       /** 버튼을 누른 순간에 불러요. onLight(1~4), 네 번째가 게이트 열림 */
       async run(onLight, onWord) {
         this.stop(); const g = gen, S = set();
@@ -195,7 +195,22 @@
         o.connect(g); g.connect(master); o.start(t); o.stop(t + .2);
       },
       /** 경기가 끝나면 함성과 종소리가 잦아든 뒤에 소리 장치를 쉬게 해요 */
-      rest() { this.crowd(0); this.ride(0); const g = gen; timers.push(setTimeout(() => { if (g === gen && DS()) DS().off(); }, 3000)); },
+      rest() { this.crowd(0); this.ride(0); this.hush(); const g = gen; timers.push(setTimeout(() => { if (g === gen && DS()) DS().off(); }, 3000)); },
+      /** 시상식 소리: 시작할 때 미리 만들어 둬요 (그림이 끊기지 않게 하나씩) */
+      tunes() {
+        if (!ctx || ctx.state !== 'running' || !DaesePodium.sound) { tune = null; return; }
+        const c = ctx, v = c.createGain(), o = tune = { ctx: c, v, b: {}, src: [] }; v.gain.value = TUNE; v.connect(master);
+        [3, 2, 1, 'all'].forEach((k, i) => timers.push(setTimeout(() => { if (tune === o) this.cook(k); }, 120 + i * 220)));
+      },
+      cook(k) { const o = tune; if (o.b[k]) return o.b[k]; const a = DaesePodium.sound(k, 32000), b = o.ctx.createBuffer(1, a.length, 32000); b.getChannelData(0).set(a); return o.b[k] = b; },
+      /** k: 메달 순위 1·2·3 또는 'all'. 메달은 함성이 커졌다가 잦아들고, 팡파르는 다 분 뒤에 함성이 가장 커져요 */
+      award(k) {
+        if (!tune || !ctx || tune.ctx !== ctx || ctx.state !== 'running') return;
+        const s = ctx.createBufferSource(), g = gen; s.buffer = this.cook(k); s.connect(tune.v); s.start(); tune.src.push(s);
+        const later = (ms, v) => timers.push(setTimeout(() => { if (g === gen && roar && tune) this.crowd(v); }, ms));
+        if (k === 'all') { later(0, .45); later(2900, 1); } else { later(150, .6); later(1500, .3); }
+      },
+      hush() { if (!tune) return; const o = tune; tune = null; try { o.v.gain.setTargetAtTime(0, o.ctx.currentTime, .15); o.src.forEach(x => x.stop(o.ctx.currentTime + .9)); } catch (e) {} },
       bell(n) { if (!ctx || ctx.state !== 'running') return; const t = ctx.currentTime; (n ? [880] : [784, 1047, 1319]).forEach((f, i) => tone(f, t + i * .11, .16, 'triangle', .35)); }
     };
   })();
@@ -219,6 +234,7 @@
 .rcLt{display:flex;gap:12px}.rcLt i{width:34px;height:34px;border-radius:50%;background:rgb(40,40,48);border:3px solid rgb(0,0,0)}
 .rcLt i.r{background:rgb(255,40,40);box-shadow:0 0 18px rgb(255,40,40)}.rcLt i.y{background:rgb(255,200,20);box-shadow:0 0 18px rgb(255,200,20)}.rcLt i.g{background:rgb(0,224,110);box-shadow:0 0 22px rgb(0,224,110)}
 .rcEnd{position:absolute;right:10px;bottom:0;z-index:3;min-height:40px;padding:0 14px;border-radius:12px;border:1px solid rgb(90,90,90);background:rgba(0,0,0,.6);color:rgb(244,244,244)}
+.rcEnd.rcSkip{top:10px;bottom:auto;min-height:44px}
 .rcGo .rcPick{pointer-events:auto;min-height:44px;padding:0 18px;border-radius:12px;border:1px solid rgb(110,110,120);background:rgba(0,0,0,.66);color:rgb(244,244,244);font:700 17px/1 "Noto Sans KR",sans-serif;box-shadow:none}
 .rcRow{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 .rcGear{pointer-events:auto;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;padding:6px 8px 6px 14px;border-radius:14px;background:rgba(0,0,0,.72);font-weight:700}
@@ -243,7 +259,7 @@
 .rcL{display:grid;gap:6px;grid-auto-flow:column;grid-template-rows:repeat(var(--r),auto);grid-auto-columns:minmax(0,1fr)}
 .rcL div{display:grid;grid-template-columns:2.2em 4.6em 1fr auto;align-items:center;gap:8px;padding:5px 10px;border-radius:12px;background:rgb(34,34,40);font:800 24px/1.1 "Barlow Condensed","Noto Sans KR",sans-serif;font-variant-numeric:tabular-nums}
 .rcL div em{font-style:normal;white-space:nowrap}.rcL div.w .rcTm{color:rgb(255,61,154);font-size:32px}.rcL i{font-style:normal;text-align:center;border-radius:8px;padding:2px 0;box-shadow:0 0 0 1px rgb(110,110,120)}
-.rcL s{display:none;text-decoration:none}.rcL small{min-width:11.5em;font:700 13px "Noto Sans KR",sans-serif;color:rgb(166,166,166);white-space:nowrap}
+.rcMd{text-align:center;border-radius:99px;color:rgb(20,20,26);padding:.02em 0}.rcMd.m1{background:rgb(255,205,60)}.rcMd.m2{background:rgb(206,214,228)}.rcMd.m3{background:rgb(222,142,84)}.rcL s{display:none;text-decoration:none}.rcL small{min-width:11.5em;font:700 13px "Noto Sans KR",sans-serif;color:rgb(166,166,166);white-space:nowrap}
 .rcSel{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}.rcSel button{min-height:60px;border-radius:14px;border:2px solid rgb(70,70,78);background:rgb(32,32,38);color:rgb(150,150,158);font:800 27px/1 "Barlow Condensed","Noto Sans KR",sans-serif}.rcSel button[aria-pressed="true"]{background:rgb(244,244,244);border-color:rgb(244,244,244);color:rgb(0,0,0)}.rcSel button small{display:block;margin-top:5px;font:700 12px/1 "Noto Sans KR",sans-serif;opacity:.72}.rcNum{grid-template-columns:repeat(auto-fill,minmax(76px,1fr))}.rcSel.rcNum button{min-height:72px;font-size:40px;color:rgb(244,244,244)}.rcSel button:disabled{opacity:.4}.rcF i{flex:1}.rcBox h2 em{font-style:normal;color:rgb(255,61,154)}.rcF button:disabled{opacity:.4}
 .rcF{display:flex;gap:8px;justify-content:flex-end;margin-top:12px;flex-wrap:wrap}.rcF button{min-height:46px;padding:0 18px;border-radius:12px;border:1px solid rgb(80,80,80);background:rgb(40,40,46);color:rgb(244,244,244)}
 .rcF .go{background:rgb(255,61,154);border-color:rgb(255,61,154);color:rgb(0,0,0)}.rcRs .rcF .go{background:rgb(255,255,255);border-color:rgb(255,255,255)}
@@ -261,7 +277,7 @@
     opt = opt || {};
     if (!document.getElementById('rcCss')) { const st = document.createElement('style'); st.id = 'rcCss'; st.textContent = CSS; document.head.appendChild(st); }
     const el = document.createElement('div'); el.className = 'rc';
-    el.innerHTML = `<canvas aria-hidden="true"></canvas><div class="rcGo"><div class="rcLt" hidden><i></i><i></i><i></i><i></i></div><button type="button" class="rcB">출발</button><div class="rcRow"><button type="button" class="rcPick rcPk"></button>${opt.solo ? '' : '<button type="button" class="rcPick rcWhoB"></button>'}${opt.solo && opt.pickMe ? '<button type="button" class="rcPick rcMe"></button>' : ''}${opt.solo ? '<button type="button" class="rcPick rcFit">캐릭터 꾸미기</button>' : ''}${opt.exit ? '<button type="button" class="rcPick rcOut">단체 화면</button>' : ''}</div><p class="rcM" role="status"></p><div class="rcGear rcNap" hidden></div><div class="rcGear" hidden></div></div><div class="rcT"></div><div class="rcPops"></div><button type="button" class="rcEnd" hidden>그만하기</button><div class="rcCells"></div><div class="rcBox" hidden></div>`;
+    el.innerHTML = `<canvas aria-hidden="true"></canvas><div class="rcGo"><div class="rcLt" hidden><i></i><i></i><i></i><i></i></div><button type="button" class="rcB">출발</button><div class="rcRow"><button type="button" class="rcPick rcPk"></button>${opt.solo ? '' : '<button type="button" class="rcPick rcWhoB"></button>'}${opt.solo && opt.pickMe ? '<button type="button" class="rcPick rcMe"></button>' : ''}${opt.solo ? '<button type="button" class="rcPick rcFit">캐릭터 꾸미기</button>' : ''}${opt.exit ? '<button type="button" class="rcPick rcOut">단체 화면</button>' : ''}</div><p class="rcM" role="status"></p><div class="rcGear rcNap" hidden></div><div class="rcGear" hidden></div></div><div class="rcT"></div><div class="rcPops"></div><button type="button" class="rcEnd" hidden>그만하기</button><div class="rcCells"></div><button type="button" class="rcEnd rcSkip" hidden>결과 보기</button><div class="rcBox" hidden></div>`;
     root.appendChild(el);
     const q = s => el.querySelector(s), cv = q('canvas'), g = cv.getContext('2d', { alpha: false }), cells = q('.rcCells'), box = q('.rcBox');
     let saved = (() => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { return {}; } })();   // 이니셜 -> { k: 옷 번호, o: 자리 }
@@ -281,7 +297,7 @@
       for (const [k, x] of seen) if (!on.has(k)) { if (now - x.at > AWAY) seen.delete(k); else list.push(Object.assign({}, x.d, { cad: 0, sp: x.d.sp == null ? null : 0, live: false })); }
       return mode === 'idle' ? list.filter(d => !(d.bye && d.mine)) : list;   // 이 기기 센서에서 뺀 아이는 바로 사라져요
     }
-    const SKEY = 'daese_race_sound', RS = { on: (() => { try { return localStorage.getItem(SKEY) !== 'off'; } catch (e) { return true; } })() };   // 달리는 소리(바람·바퀴)를 들을지
+    const SKEY = 'daese_race_sound', RS = { on: (() => { try { return localStorage.getItem(SKEY) !== 'off'; } catch (e) { return true; } })() };   // 달리는 소리(바람·바퀴)와 시상식 소리를 들을지
     const TKEY = 'daese_race_track', T0 = (() => { try { return localStorage.getItem(TKEY); } catch (e) { return null; } })();
     let all = [];
     // 폰에서 혼자 탈 때 나올 아이: 이 폰에서 지금 고른 아이 (opt.me, 첫 화면의 우리 아이와 같아요). 달리는 중에는 안 바뀌어요
@@ -405,7 +421,7 @@
     name();
     if (opt.solo) q('.rcFit').onclick = () => fit(R[0]);
     if (ME) ME.onclick = () => { if (mode === 'idle') opt.pickMe(); };
-    const sndWord = () => '달리는 소리 ' + (RS.on ? '켜짐' : '꺼짐');
+    const sndWord = () => '달리기·시상식 소리 ' + (RS.on ? '켜짐' : '꺼짐');
     PK.onclick = () => {
       if (mode !== 'idle') return;
       const maps = TRACKS.map(d => { const m = course(d).map; return `<svg viewBox="-8 -8 ${(m.w + 16).toFixed(0)} ${(m.h + 16).toFixed(0)}" aria-hidden="true"><polyline points="${m.p.filter((_, i) => i % 3 === 0).map(a => a[0].toFixed(0) + ',' + a[1].toFixed(0)).join(' ')}" fill="none" stroke="rgb(214,160,110)" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/></svg>`; });
@@ -431,7 +447,7 @@
     const B = q('.rcB'), M = q('.rcM'), LT = q('.rcLt');
     function setLights(n) { lights = n; [...LT.children].forEach((x, i) => { x.className = i < n ? ['r', 'y', 'y', 'g'][i] : ''; }); }
     function toIdle() {
-      sig.stop(); mode = 'idle'; whoDraw = null; raceT = 0; gate = gateV = 0; firstAt = 0; base = vb = span = stop = 0; pan = 0; zoom = 1; cheer = popAt = -9; came = [];
+      sig.stop(); mode = 'idle'; show = null; cells.hidden = false; q('.rcSkip').hidden = true; whoDraw = null; raceT = 0; gate = gateV = 0; firstAt = 0; base = vb = span = stop = 0; pan = 0; zoom = 1; cheer = popAt = -9; came = [];
       R.forEach(r => Object.assign(r, { rs: null, vb: 0, vbT: 0, sayAt: -9, s: 0, v: 0, pv: 0, fin: 0, jump: null, jumps: 0, top: 0, rank: 0, lastVis: 0, cnt: 0, vis: 0, mn: 0, sq: 0, pu: 0, man: null, mans: 0, free: 0, sty: null, sEnd: 0, hi: 0, buf: [], hold: 0, gapped: null, bump: 0, pre: 0, gain: 0, lost: 0 }));
       TW.innerHTML = POP.innerHTML = ''; came = []; popAt = -9; PK.parentNode.hidden = false;
       box.hidden = true; q('.rcEnd').hidden = true; q('.rcGo').hidden = false; LT.hidden = true; setLights(0); B.hidden = false; B.textContent = '출발'; sync(); drawCells();
@@ -464,14 +480,24 @@
     }
     function order() { return [...R].sort((a, b) => (a.fin && b.fin ? a.fin - b.fin : a.fin ? -1 : b.fin ? 1 : b.s - a.s)); }
     function finish() {
-      if (mode !== 'race') return; mode = 'done'; const king = startKing(), none = !king && !opt.solo && R.length > 1 && !R.some(past); learn(); sig.rest(); POP.innerHTML = ''; TW.innerHTML = ''; q('.rcEnd').hidden = true; q('.rcGo').hidden = true;
+      if (mode !== 'race') return; mode = 'done'; const king = startKing(), none = !king && !opt.solo && R.length > 1 && !R.some(past); learn(); POP.innerHTML = ''; TW.innerHTML = ''; q('.rcEnd').hidden = true; q('.rcGo').hidden = true;
       const o = order(), two = o.length > 6;
-      box.innerHTML = `<div class="rcRs"><div class="rcH"><h2>경기 결과 <small>${C.def.name}</small></h2>${king ? `<p class="rcK"><b>스타트왕</b><i style="${king.chip}">${esc(king.key)}</i><span>5초 안에 자기 최고 속도에 가장 가까이 갔어요</span></p>` : none ? '<p class="rcK"><span>스타트왕은 다음 경기부터 뽑아요</span></p>' : ''}</div><div class="rcL${two ? ' two' : ''}" style="--r:${two ? Math.ceil(o.length / 2) : o.length}">${o.map((r, i) => { return `<div class="${i === 0 && r.fin ? 'w' : ''}"><em>${r.fin || r.s > 1 ? i + 1 + '위' : '–'}</em><i style="${r.chip}">${esc(r.key)}</i><em class="rcTm">${r.fin ? r.fin.toFixed(1) + '초' : Math.floor(r.s) + 'm'}</em><small>${r.gapped ? '첫 점프 성공 · ' : '최고 '}${Math.round(r.top)}rpm<s> · </s><br>점프 ${r.jumps} · 매뉴얼 ${r.mans}</small></div>`; }).join('')}</div><div class="rcF">${opt.exit ? '<button type="button" data-a="out">그만하기</button><i></i>' : ''}${opt.solo ? '' : '<button type="button" data-a="who">선수 바꾸기</button>'}<button type="button" class="go" data-a="again">다시 달리기</button></div></div>`;
-      const at = performance.now();   // 결과가 뜨는 순간 다른 단추를 누르던 손가락이 결과 단추까지 누르지 않게
-      box.hidden = false; box.onclick = e => { const b = e.target.closest('[data-a]'); if (!b || performance.now() - at < 600) return; toIdle(); if (b.dataset.a === 'who') whoBox(); else if (b.dataset.a === 'out') opt.exit(); };
+      box.innerHTML = `<div class="rcRs"><div class="rcH"><h2>경기 결과 <small>${C.def.name}</small></h2>${king ? `<p class="rcK"><b>스타트왕</b><i style="${king.chip}">${esc(king.key)}</i><span>5초 안에 자기 최고 속도에 가장 가까이 갔어요</span></p>` : none ? '<p class="rcK"><span>스타트왕은 다음 경기부터 뽑아요</span></p>' : ''}</div><div class="rcL${two ? ' two' : ''}" style="--r:${two ? Math.ceil(o.length / 2) : o.length}">${o.map((r, i) => { return `<div class="${i === 0 && r.fin ? 'w' : ''}"><em${r.fin && i < 3 && o.length > 2 && !opt.solo ? ` class="rcMd m${i + 1}"` : ''}>${r.fin || r.s > 1 ? i + 1 + '위' : '–'}</em><i style="${r.chip}">${esc(r.key)}</i><em class="rcTm">${r.fin ? r.fin.toFixed(1) + '초' : Math.floor(r.s) + 'm'}</em><small>${r.gapped ? '첫 점프 성공 · ' : '최고 '}${Math.round(r.top)}rpm<s> · </s><br>점프 ${r.jumps} · 매뉴얼 ${r.mans}</small></div>`; }).join('')}</div><div class="rcF">${opt.exit ? '<button type="button" data-a="out">그만하기</button><i></i>' : ''}${opt.solo ? '' : '<button type="button" data-a="who">선수 바꾸기</button>'}<button type="button" class="go" data-a="again">다시 달리기</button></div></div>`;
+      box.hidden = true; box.onclick = e => { const b = e.target.closest('[data-a]'); if (!b || performance.now() - at < 600) return; toIdle(); if (b.dataset.a === 'who') whoBox(); else if (b.dataset.a === 'out') opt.exit(); };
       G.ran = R.map(r => r.key); keepG();
+      podium(o, king);
       if (opt.onEnd) opt.onEnd(o.map((r, i) => ({ key: r.key, rank: i + 1, sec: r.fin || null, m: Math.min(C.goal, r.s), top: r.top, jumps: r.jumps, mans: r.mans, gap: r.gapped, start: r === king, track: C.def.id, hill: C.def.hill })));
     }
+
+    /** 시상식: 셋 이상 달린 경기에서만 해요 (보드의 로라 메달과 같은 규칙). 끝나거나 '결과 보기'를 누르면 결과 창이 떠요 */
+    let show = null, at = 0;   // at: 결과가 뜬 때. 그 순간 다른 단추를 누르던 손가락이 결과 단추까지 누르지 않게
+    function podium(o, king) {
+      if (opt.solo || o.length < 3 || !o[0].fin || !window.DaesePodium) { result(); return; }
+      const at0 = performance.now(); cells.hidden = true; q('.rcSkip').hidden = false; q('.rcSkip').onclick = () => { if (show && performance.now() - at0 > 600) result(); };
+      show = DaesePodium.make(R.map(r => ({ key: r.key, look: r.look, h: tall(r), col: r.col, rank: o.indexOf(r) + 1, fin: r.fin, jumps: r.jumps, mans: r.mans, gapped: r.gapped, king: r === king, top: r.top })), C.def.name, (k, n) => { if (RS.on) sig.award(k === 'all' ? k : n); });
+      sig.ride(0); if (RS.on) { sig.crowd(.3); sig.tunes(); } else sig.crowd(0);
+    }
+    function result() { show = null; cells.hidden = false; q('.rcSkip').hidden = true; sig.rest(); at = performance.now(); box.hidden = false; }
 
     // ---------- 달리기 ----------
     const WIN = 45, DEEP = 12, SLOW = 1.5;   // 1등 뒤 45m까지 보여요. 그보다 뒤처지면 맨 앞줄(화면 아래)에 붙어서 같이 달려요
@@ -506,6 +532,7 @@
     }
     function step(dt) {
       t += dt; sync();
+      if (show && show.step(dt)) result();
       if (gateV) { gateV += 26 * dt; gate = Math.min(1, gate + gateV * dt); if (gate >= 1) gateV = 0; }
       const racing = mode === 'race' || mode === 'done';
       if (mode === 'race') raceT += dt;
@@ -620,6 +647,7 @@
     const px = (x, sc) => W / 2 + x * sc;
     function draw() {
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (show) { show.draw(g, W, HH); return; }
       const n = Math.max(1, R.length), half = Math.max(n, 3) * LANE / 2 + .5;
       P = P1 * zoom;
       const nearY = HH - cellH - Math.max(6, P * .18);
