@@ -52,9 +52,14 @@
   ];
   const SHOP = (window.DaeseGear || {}).NEED || [], need = (name, n) => +(SHOP.find(x => x[0] === name) || [])[1] || n, PAYS = (window.DaeseGear || {}).BONUS || {};
   const pay = (g, p) => { const x = PAYS[p.id === 'pr' && PAYS[g.last] ? g.last : g.name] || [g.pay[0], g.pay[1], g.pay[1]]; return { stage: +x[0], boss: +(p.king ? x[2] || x[1] : x[1]) }; };   // 상점 표: 대륙: [스테이지, 보스, 대륙 대왕]
+  let low = 0;   // 한 단계 아래 장비의 공격력 (파리는 유럽 첫 장비)
   for (const g of REGIONS) {
     const L = PLACES.filter(p => p.r === g.id), a = need(g.name, g.need), b = g.last ? need(g.last, g.lastNeed) : a;
-    L.forEach((p, i) => { p.atk = Math.round(a + (b - a) * i / Math.max(1, L.length - 1)); p.pay = pay(g, p); p.at = i; p.of = L.length; });
+    L.forEach((p, i) => { p.low = p.id === 'pr' ? a : low || a / 2; p.atk = Math.round(a + (b - a) * i / Math.max(1, L.length - 1)); p.pay = pay(g, p); p.at = i; p.of = L.length; });
+    low = b;
   }
+  /** 경기장 그림 파일과 판 번호(고치면 올려요). 그 경기장을 열 때만 받아요. 유럽 둘째·셋째 파일은 첫째 파일의 도구를 써요. 대전(gc)은 기본 파일에 있어요 */
+  const FILES = { kr: 2, as: 2, oc: 1, af: 1, na: 1, sa: 1, eu1: 1, eu2: 1, eu3: 1 }, name = f => `kingdom-${f}.js?v=${FILES[f]}`;
+  for (const p of PLACES) p.files = p.id === 'gc' ? [] : p.r !== 'eu' ? [name(p.r)] : p.at < 4 ? [name('eu1')] : [name('eu1'), name(p.at < 8 ? 'eu2' : 'eu3')];
   window.DaeseKingdomPlaces = { REGIONS, PLACES };
 })();

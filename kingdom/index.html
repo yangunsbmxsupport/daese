@@ -31,22 +31,16 @@ body{height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidd
 <p id="wait">모글 왕국을 여는 중이에요</p>
 <script>
 /* 파일이 안 오거나 오류가 나면 빈 화면 대신 까닭을 보여 줘요 */
-(function(){var w=document.getElementById("wait");window.kgOops=function(m){w.hidden=false;w.className="bad";w.textContent="화면을 여는 데 문제가 생겼어요. 이 글을 찍어서 보내 주세요. "+m+" · "+navigator.userAgent};addEventListener("error",function(e){var s=e.target&&e.target.src;window.kgOops(s?"파일을 못 받았어요: "+s.split("/").pop():(e.message||"오류")+" ("+String(e.filename||"").split("/").pop()+" "+(e.lineno||"")+":"+(e.colno||"")+")")},true)})();
+(function(){var w=document.getElementById("wait");window.kgOops=function(m){w.hidden=false;w.className="bad";w.textContent="화면을 여는 데 문제가 생겼어요. 이 글을 찍어서 보내 주세요. "+m+" · "+navigator.userAgent};addEventListener("error",function(e){if(e.target&&e.target.dataset&&e.target.dataset.kg)return;var s=e.target&&e.target.src;window.kgOops(s?"파일을 못 받았어요: "+s.split("/").pop():(e.message||"오류")+" ("+String(e.filename||"").split("/").pop()+" "+(e.lineno||"")+":"+(e.colno||"")+")")},true)})();
 </script>
 <button id="ped" hidden>누르고<br>있으면<br>페달</button>
 <script src="../live/rider.js?v=1"></script>
 <script src="../live/kingdom-art.js?v=2"></script>
-<script src="../live/kingdom-world.js?v=4"></script>
-<script src="../live/kingdom-kr.js?v=2"></script>
-<script src="../live/kingdom-as.js?v=2"></script>
-<script src="../live/kingdom-oc.js?v=1"></script>
-<script src="../live/kingdom-af.js?v=1"></script>
-<script src="../live/kingdom-na.js?v=1"></script>
-<script src="../live/kingdom-sa.js?v=1"></script>
-<script src="../live/kingdom-drill.js?v=3"></script>
+<script src="../live/kingdom-world.js?v=5"></script>
+<script src="../live/kingdom-drill.js?v=4"></script>
 <script src="../live/kingdom-legs.js?v=2"></script>
-<script src="../live/kingdom-places.js?v=5"></script>
-<script src="../live/kingdom.js?v=9"></script>
+<script src="../live/kingdom-places.js?v=6"></script>
+<script src="../live/kingdom.js?v=10"></script>
 <script>
 /* 센서 없이 눌러 보는 미리 보기예요. '실력 오름'을 끄면 실력이 처음 그대로인 팀이고, 켜면 그 보스 목표만큼 오른 팀이에요 (대륙 대왕과 파리에서만 달라요). 아이들도 기록도 모두 지어낸 것이고 아무것도 저장하지 않아요 */
 (function () {
@@ -63,10 +57,11 @@ body{height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidd
   $('up').onclick = () => { up = !up; if (!['stage', 'boss'].includes(api.mode())) api.map(); ui(); }; $('adm').onclick = () => { adm = !adm; if (!['stage', 'boss'].includes(api.mode())) api.map(); ui(); }; $('auto').onclick = () => { auto = !auto; ui(); }; $('pro').onclick = () => { api.map(); api._.story(api._.intro()); }; $('end').onclick = () => { api.map(); api._.story(api._.end()); };
   const pd = $('ped'); pd.addEventListener('pointerdown', e => { hold = true; pd.setPointerCapture(e.pointerId); e.preventDefault(); }); for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) pd.addEventListener(k, () => { hold = false; }); pd.addEventListener('contextmenu', e => e.preventDefault());
   addEventListener('keydown', e => { if (e.code === 'Space') { hold = true; e.preventDefault(); } }); addEventListener('keyup', e => { if (e.code === 'Space') hold = false; });
-  api.show(); ui(); if (!$('wait').className) $('wait').hidden = true; setInterval(ui, 300);
-  if (P.has('fps')) { let c = 0, a = performance.now(); (function f() { c++; const q = performance.now(); if (q - a > 2000) { document.title = `${Math.round(c * 1000 / (q - a))} fps`; c = 0; a = q; } requestAnimationFrame(f); })(); }
+  setInterval(ui, 300); if (!$('wait').className) $('wait').hidden = true;
+  let MS = 0, MC = 0; if (P.has('fps')) { let G = [], a = performance.now(), z = a; (function f() { const q = performance.now(); G.push(q - z); z = q; if (q - a > 2000) { G.sort((x, y) => x - y); document.title = `초당 ${Math.round(G.length * 1000 / (q - a))}장, 가장 늦은 한 장 ${Math.round(G[Math.floor(G.length * .98)])}ms, 셈 ${(MS / (MC || 1)).toFixed(1)}ms`; MS = MC = 0; G = []; a = q; } requestAnimationFrame(f); })(); }
+  const sl = +P.get('slow') || 1; if (P.has('fps')) { const raf = window.requestAnimationFrame; window.requestAnimationFrame = f => raf.call(window, ms => { const a = performance.now(); f(ms); const d = performance.now() - a; if (d > .5) { MS += d; MC++; } const e = a + d * sl; while (performance.now() < e); }); }   // 느린 기기 흉내(slow=4): 셈하는 시간을 몇 배로 늘려요
   // 점검용: ?go=3&t=12 는 3번 스테이지를 12초 지난 모습, go=boss는 보스전, go=end는 보스를 깬 이야기
-  const go = P.get('go'), T = +P.get('t') || 0; if (go) { if (go === 'boss') api._.boss(); else if (go === 'end') api._.story(api._.end()); else if (go === 'pro') api._.story(api._.intro()); else if (go === 'list') api._.region(api._.place.r); else api._.stage(+go - 1); if (P.get('m')) { for (let s = 0; s < 4; s += .05) { pedal(.05); api._.step(.05); } api._.B.gauge = +P.get('g') || 2; api._.next(P.get('m')); } for (let s = 0; s < T; s += .05) { pedal(.05); api._.step(.05); } }
+  const go = P.get('go'), T = +P.get('t') || 0; api.show(() => { ui(); if (!go) return; if (go === 'boss') api._.boss(); else if (go === 'end') api._.story(api._.end()); else if (go === 'pro') api._.story(api._.intro()); else if (go === 'list') api._.region(api._.place.r); else api._.stage(+go - 1); if (P.get('m')) { for (let s = 0; s < 4; s += .05) { pedal(.05); api._.step(.05); } api._.B.gauge = +P.get('g') || 2; api._.next(P.get('m')); } for (let s = 0; s < T; s += .05) { pedal(.05); api._.step(.05); } });
 })();
 </script>
 </body>

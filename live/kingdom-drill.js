@@ -49,11 +49,13 @@
      아이마다 (굴린 회전수 ÷ 관문 목표)를 재서 팀 평균을 내요. 관문 목표는 처음 잰 평균에서 셈하고, 요즘 평균으로 낮추지 않아요.
      빠른 아이는 top까지 쳐 줘서 느린 아이를 채워 줘요. 어쩌다 한 번 잘 나온 날만으로는 못 넘게, 요즘 평균보다 luck% 넘게 빠른 몫은 빼요 (요즘 평균이 오르면 함께 올라가요).
      장비는 다 갖춰도 gear%(파리는 모자란 걸 장비로 채우기로 해서 last%), 재도전은 한 번에 tries%씩 max%까지만 도와요 (공격은 한 번에 hit%씩 hitMax%까지 세져요). 모자라면 1%마다 공격이 steep%씩 약해져요 (아무리 약해도 low는 때려요) */
-  const GATE = { gear: 1, last: 4, tries: .15, max: .75, luck: 3, top: 1.15, steep: 11, low: .25, hit: 1, hitMax: 6 };
+  const GATE = { gear: 1, last: 4, tries: .15, max: .75, luck: 3, top: 1.15, steep: 11, low: .25, hit: 1, hitMax: 6, less: .27, lessLast: .06, over: 1.04 };
+  /** 관문 보스에서 장비가 돕는 만큼. 장비는 둘째 관문이 아니라 조금 돕는 것이라, 한 단계 모자라면 less(파리는 lessLast)만큼만 약해지고 두 단계 모자라면 절반만 때려요. 더 좋은 장비로 실력을 건너뛰지도 못하게 over까지만 세요 */
+  const gearAt = (atk, need, low, last) => { const X = last ? GATE.lessLast : GATE.less, s = Math.max(0, (need - atk) / Math.max(1, need - low)), full = s <= 1 ? 1 - X * s : Math.max(0, (1 - X) * (2 - s)); return { full, atk: atk >= need ? Math.min(atk, need * GATE.over) : need * (.5 + .5 * full) }; };
   const gateGoal = (base, L, i, c) => Math.min(CAP[L], base[L] * (1 + growOf(base, c.grow) * (i + 1) / 33 * c.gate / 100));
   /** kids: [{ q 굴린 정도(관문 목표 기준), lim 요즘 평균으로 쳐 줄 수 있는 끝, atk }] → skill 팀 실력(1 = 관문), v 장비와 재도전을 더한 값, k 공격에 곱하는 값 */
-  function gate(kids, need, tries, last) {
-    if (!kids.length) return { skill: 0, v: 0, k: GATE.low }; const skill = mean(kids.map(k => Math.min(k.q, GATE.top, k.lim))), full = mean(kids.map(k => clamp((k.atk / need - .5) / .5, 0, 1)));
+  function gate(kids, need, low, tries, last) {
+    if (!kids.length) return { skill: 0, v: 0, k: GATE.low }; const skill = mean(kids.map(k => Math.min(k.q, GATE.top, k.lim))), full = mean(kids.map(k => gearAt(k.atk, need, low, last).full));
     const v = skill + full * (last ? GATE.last : GATE.gear) / 100 + Math.min(GATE.max, tries * GATE.tries) / 100; return { skill, v, k: clamp(1 - GATE.steep * (1 - v), GATE.low, 1) * (1 + Math.min(GATE.hitMax, tries * GATE.hit) / 100) };
   }
   const paris = (base, L, c) => Math.min(CAP[L], base[L] * (1 + growOf(base, c.grow)));
@@ -69,5 +71,5 @@
     let pool = L.reduce((a, k) => a + clamp(k.q - 1, 0, .2), 0); const want = k => Math.min(c.share / 100, Math.max(0, 1 - k.q - k.g)), miss = L.reduce((a, k) => a + want(k), 0), part = miss > 0 ? Math.min(1, pool / miss) : 0;
     for (const k of L) { k.s = want(k) * part; const v = k.q + k.g + k.s; k.f = v >= .9999 ? 1 + clamp(k.q - k.e, 0, .2) * .8 : Math.max(.1, 1 - 4 * (1 - v)); } return L;
   }
-  window.DaeseKingdomDrill = { SET, LEN, WARM, COOL, LEAD, FADE, CAP, area0, baseOf, byAge, ageOf, fillBase, growOf, target, GATE, gateGoal, gate, paris, plan, restOf, total, score, trim };
+  window.DaeseKingdomDrill = { SET, LEN, WARM, COOL, LEAD, FADE, CAP, area0, baseOf, byAge, ageOf, fillBase, growOf, target, GATE, gateGoal, gate, gearAt, paris, plan, restOf, total, score, trim };
 })();
