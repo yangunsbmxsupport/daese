@@ -503,6 +503,8 @@
     pin: true,
     /** 그 아이의 { own 산 자전거들, use 타는 자전거('' 이면 기본), got 모은 땀방울, left 남은 땀방울, ready 상점이 열렸는지 } */
     of: r => { const b = bikeOk(objOf(K_BIKES)[r]), m = objOf(K_BWAIT), w = m[r]; if (w != null && (!w || b.own.includes(w))) b.use = w; for (const s of 'wchgmts') { const v = m[r + ':' + s]; if (v && b.own.includes(v)) b.fit = Object.assign({}, b.fit, { [s]: v }); } b.ready = !!get(K_BIKES); return b; },
+    /** 산 헬멧·옷·장갑·신발의 등급 (경기 캐릭터에 그려요) */
+    wear: r => window.DaeseGear ? window.DaeseGear.wear(bikes.of(r)) : '',
     ride(r, id) { const w = objOf(K_BWAIT), s = /^[wchgmts]-/.test(id) ? ':' + id[0] : ''; w[r + s] = id; putObj(K_BWAIT, w); bikeAt[r] = Date.now(); bikeSay(); bikeFlush(); },   // 부품은 칸마다 따로 기다려요
     /** 사기(back: 반납할 것): 값과 남은 땀방울은 기록장이 따져요. 비밀번호를 꼭 넣고, 두 번 가도 한 번만 사져요 */
     buy: (r, id, pin, first, back) => call({ action: 'bike', rider: r, pin, set: first ? 1 : '', buy: id, back: back || '' }, true).then(j => {
@@ -533,7 +535,7 @@
     fresh: r => isAdult(r) ? [] : badgeNames(r).filter(n => !lookSeen(r).includes(n)),
     seen: r => set(K_LSEEN + r, JSON.stringify(badgeNames(r))),
     /** 그리기 파일은 꾸미기 창이나 경기 화면을 열 때만 받아요 */
-    load: () => lookP || (lookP = Promise.all([loadJs('live/rider.js?v=13'), loadJs('live/bikes.js?v=5').catch(() => {}), loadJs('live/gear.js?v=2').catch(() => {})]).catch(e => { lookP = null; throw e; })),
+    load: () => lookP || (lookP = Promise.all([loadJs('live/rider.js?v=14'), loadJs('live/bikes.js?v=5').catch(() => {}), loadJs('live/gear.js?v=3').catch(() => {})]).catch(e => { lookP = null; throw e; })),
     /** 어느 화면에서나 꾸미기 창 열기 */
     async open(r) {
       if (!RIDER_RE.test(r || '')) return;

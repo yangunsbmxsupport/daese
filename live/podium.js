@@ -4,7 +4,7 @@
    - 색은 rgb()로만 적어요 (다른 팀 화면을 만들 때 분홍만 그 팀 색으로 바뀌게) */
 (() => {
   'use strict';
-  const D = window.DaeseRider, { rgb, mixC, rr, PAL, tube, crown, topMark, helMark, star } = D;
+  const D = window.DaeseRider, { rgb, mixC, rr, PAL, tube, crown, topMark, helMark, star, lum } = D;
   const OUT = 'rgb(10,10,16)', LW = .024, WHITE = [255, 255, 255], BLACK = [0, 0, 0], FACE = [238, 190, 152];
   const METAL = { 1: [255, 205, 60], 2: [206, 214, 228], 3: [222, 142, 84] }, NAME = { 1: '금메달', 2: '은메달', 3: '동메달' };
   const clamp = (v, a, b) => v < a ? a : v > b ? b : v, mix = (a, b, k) => a + (b - a) * k, ease = k => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
@@ -16,7 +16,7 @@
     const a = (la * la - lb * lb + d * d) / (2 * d), h = Math.sqrt(Math.max(0, la * la - a * a)), mx = sx + dx / d * a, my = sy + dy / d * a, nx = -dy / d * h, ny = dx / d * h;
     const f = (nx * sd + ny * .35) >= 0 ? 1 : -1, ex = mx + nx * f, ey = my + ny * f;
     tube(g, sx, sy, ex, ey, .078 * W, .062 * W, cc, pat, pcol); tube(g, ex, ey, hx, hy, .06 * W, .046 * W, cc, pat === '|' ? pat : null, pcol, .06);
-    tube(g, mix(ex, hx, .78), mix(ey, hy, .78), hx, hy, .05 * W, .056 * W, glove);
+    tube(g, mix(ex, hx, .78), mix(ey, hy, .78), hx, hy, .05 * W, .056 * W, glove); return [ex, ey, hx, hy];
   }
   /** 몸의 자리: 발바닥이 0, 위로 갈수록 작아져요 */
   const body = h => { const H = h || 1; return { H, HW: 1 + (H - 1) * .6, hip: -.8 * H, sh: -1.2 * H, k: .92 * (1 + (H - 1) * .25) }; };
@@ -34,7 +34,7 @@
 
   /** 앞을 보고 선 아이. look 옷, h 키, up 손들기 0~1, clap 손뼉(초), med 걸린 메달 */
   function stand(g, o) {
-    const L = o.look, c = k => PAL[L[k]][1], { H, HW, hip, sh, k } = body(o.h), pan = c('pan'), pc = c('pc'), slv = c('sl'), SC = c('slc'), GL = L.glv === 10 ? [30, 30, 38] : c('glv'), up = o.up || 0, hop = o.hop || 0;
+    const L = o.look, c = k => PAL[L[k]][1], { H, HW, hip, sh, k } = body(o.h), pan = c('pan'), pc = c('pc'), slv = c('sl'), SC = c('slc'), GL = L.glv === 10 ? [30, 30, 38] : c('glv'), up = o.up || 0, hop = o.hop || 0, [wM, wT, wG, wS] = D.wearOf(L), DK = [26, 27, 34];   // w*: 산 옷가지 등급
     g.save(); g.lineCap = g.lineJoin = 'round'; g.fillStyle = 'rgba(0,0,0,.32)'; g.beginPath(); g.ellipse(0, 0, .26 * HW * (1 - hop), .045, 0, 0, 7); g.fill(); g.translate(0, -hop);
     const PB = L.pp === 2 ? [[.24, .042], [.44, .042]] : L.pp === 3 ? [[.1, .048], [.36, .048], [.62, .048], [.88, .048]] : L.pp === 4 ? [[.12, .085]] : null;
     for (const sd of [-1, 1]) {
@@ -42,13 +42,14 @@
       tube(g, sd * .088 * HW, hip + .02, kx, ky, .098 * HW, .072 * HW, cc, L.pp === 1 ? sd * .6 : null, pc, .06); tube(g, kx, ky, ax, -.1, .07 * HW, .05 * HW, cc, L.pp === 1 ? sd * .6 : PB, pc);
       const S = c('sho'); rr(g, ax - .068, -.105, .136, .1, .045); g.lineWidth = LW * 1.6; g.strokeStyle = OUT; g.stroke(); g.fillStyle = rgb(S); g.fill(); rr(g, ax - .068, -.035, .136, .035, .014); g.fillStyle = rgb(c('shc')); g.fill();   // 신발 앞코와 밑창
       g.strokeStyle = rgb(c('shc')); g.lineWidth = .013; g.beginPath(); g.moveTo(ax - .03, -.082); g.lineTo(ax + .03, -.082); g.stroke();
+      if (wS) { const C = D.trim(S, c('shc')); if (wS > 1) { rr(g, ax - .05, -.1, .1, .05, .02); g.fillStyle = rgb(wS === 3 ? DK : C); g.fill(); } g.beginPath(); g.moveTo(ax - (wS > 1 ? .05 : .036), wS === 3 ? -.03 : -.066); g.lineTo(ax + (wS > 1 ? .05 : .036), wS === 3 ? -.03 : -.066); if (wS === 3) { g.moveTo(ax - .03, -.078); g.lineTo(ax + .03, -.078); D.glowLine(g, .018, D.trim(DK, c('shc'))); } else { g.lineWidth = .022; g.strokeStyle = wS === 1 ? rgb(C) : lum(C) > .8 ? 'rgb(60,64,78)' : 'rgb(246,249,255)'; g.stroke(); } }
     }
     g.save(); g.translate(0, hip); g.scale(HW, H); g.translate(0, .98);
     { const gr = g.createLinearGradient(-.18, 0, .18, 0), P5 = L.pp === 5 ? pc : pan; gr.addColorStop(0, rgb(mixC(pan, BLACK, .34))); gr.addColorStop(.3, rgb(mixC(pan, WHITE, .08))); gr.addColorStop(.49, rgb(mixC(pan, BLACK, .08))); gr.addColorStop(.51, rgb(mixC(P5, BLACK, .08))); gr.addColorStop(1, rgb(mixC(P5, BLACK, .4)));
       g.beginPath(); g.moveTo(-.15, -1.1); g.bezierCurveTo(-.2, -1.02, -.2, -.94, -.17, -.9); g.quadraticCurveTo(0, -.86, .17, -.9); g.bezierCurveTo(.2, -.94, .2, -1.02, .15, -1.1); g.closePath(); g.lineWidth = LW * 2; g.strokeStyle = OUT; g.stroke(); g.fillStyle = gr; g.fill(); }
     const torso = () => { g.beginPath(); g.moveTo(-.17, -1.02); g.bezierCurveTo(-.18, -1.14, -.25, -1.24, -.262, -1.345); g.bezierCurveTo(-.262, -1.43, -.17, -1.462, -.08, -1.475); g.lineTo(.08, -1.475); g.bezierCurveTo(.17, -1.462, .262, -1.43, .262, -1.345); g.bezierCurveTo(.25, -1.24, .18, -1.14, .17, -1.02); g.quadraticCurveTo(0, -.975, -.17, -1.02); g.closePath(); };
-    torso(); g.lineWidth = LW * 2; g.strokeStyle = OUT; g.stroke(); g.fillStyle = rgb(c('top')); g.fill(); g.save(); torso(); g.clip(); g.fillStyle = rgb(c('tc')); topMark(g, L.tp, clamp(HW / H, 1, 1.4));
-    { const gr = g.createLinearGradient(-.27, 0, .27, 0); gr.addColorStop(0, 'rgba(0,0,0,.34)'); gr.addColorStop(.26, 'rgba(0,0,0,0)'); gr.addColorStop(.38, 'rgba(255,255,255,.1)'); gr.addColorStop(.72, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.38)'); g.fillStyle = gr; g.fillRect(-.3, -1.5, .6, .56); g.fillStyle = 'rgba(0,0,0,.24)'; g.beginPath(); g.ellipse(0, -1.465, .17, .06, 0, 0, 7); g.fill(); }
+    torso(); g.lineWidth = LW * 2; g.strokeStyle = OUT; g.stroke(); g.fillStyle = rgb(c('top')); g.fill(); g.save(); torso(); g.clip(); g.fillStyle = rgb(c('tc')); topMark(g, L.tp, clamp(HW / H, 1, 1.4)); D.wearTop(g, wT, c('top'), c('tc'));
+    { const gr = g.createLinearGradient(-.27, 0, .27, 0); gr.addColorStop(0, 'rgba(0,0,0,.34)'); gr.addColorStop(.26, 'rgba(0,0,0,0)'); gr.addColorStop(.38, 'rgba(255,255,255,.1)'); gr.addColorStop(.72, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.38)'); g.fillStyle = gr; g.fillRect(-.3, -1.5, .6, .56); g.fillStyle = 'rgba(0,0,0,.24)'; g.beginPath(); g.ellipse(0, -1.465, .17, .06, 0, 0, 7); g.fill(); } D.wearTop(g, wT, c('top'), c('tc'), true);
     g.restore(); g.restore();
     if (o.med) medal(g, 0, sh - .05 * H, .55 + .45 * H, o.med);
     // 팔: 내리기, 손뼉, 들기 사이를 부드럽게
@@ -56,19 +57,20 @@
     const cl = o.clap == null ? 0 : 1 - up, open = Math.abs(Math.sin((o.clap || 0) * 7)), wav = Math.sin((o.ph || 0) * 5) * .05 * up;
     for (const sd of [-1, 1]) {
       const sx = sd * .222 * HW, sy = sh + .005, hx = mix(mix(sd * .33 * HW, sd * (.03 + .11 * open), cl), sd * .42 * HW + wav, up), hy = mix(mix(hip + .11 * H, sh + .2 * H, cl), sh - .43 * H, up);
-      arm(g, sx, sy, hx, hy, .28 * H, .26 * H, sd, HW, slv, SB, SC, GL);
+      const [ex, ey, px, py] = arm(g, sx, sy, hx, hy, .28 * H, .26 * H, sd, HW, slv, SB, SC, GL); D.wearCuff(g, wT, sx, sy, ex, ey, .86, .06 * HW, slv, c('tc')); D.wearCap(g, wT, sx, sy, ex, ey, .078 * HW, slv, c('tc')); D.wearCuff(g, wG, ex, ey, px, py, .74, .05 * HW, GL, GL);
     }
     // 헬멧 앞모습: 얼굴 자리를 열어서 웃는 눈이 보여요
     const hel = c('hel'), HT = rgb(c('hc')); g.save(); g.translate(0, sh - .06 * H + (o.bow || 0) * .05); g.scale(k, k); g.translate(0, 1.44);
     const hl = () => { g.beginPath(); g.moveTo(-.135, -1.46); g.bezierCurveTo(-.2, -1.5, -.215, -1.6, -.205, -1.68); g.bezierCurveTo(-.19, -1.82, -.09, -1.86, 0, -1.86); g.bezierCurveTo(.09, -1.86, .19, -1.82, .205, -1.68); g.bezierCurveTo(.215, -1.6, .2, -1.5, .135, -1.46); g.quadraticCurveTo(0, -1.405, -.135, -1.46); g.closePath(); };
-    hl(); g.lineWidth = LW * 2.1; g.strokeStyle = OUT; g.stroke(); g.fillStyle = rgb(hel); g.fill(); g.save(); hl(); g.clip(); g.fillStyle = HT; helMark(g, L.hp);
-    { const gr = g.createRadialGradient(-.07, -1.76, .02, 0, -1.66, .26); gr.addColorStop(0, 'rgba(255,255,255,.3)'); gr.addColorStop(.35, 'rgba(255,255,255,0)'); gr.addColorStop(1, 'rgba(0,0,0,.42)'); g.fillStyle = gr; g.fillRect(-.24, -1.9, .48, .5); } g.restore();
+    hl(); g.lineWidth = LW * 2.1; g.strokeStyle = OUT; g.stroke(); g.fillStyle = rgb(hel); g.fill(); g.save(); hl(); g.clip(); g.fillStyle = HT; helMark(g, L.hp); D.wearHel(g, wM, hel, c('hc'));
+    { const gr = g.createRadialGradient(-.07, -1.76, .02, 0, -1.66, .26); gr.addColorStop(0, 'rgba(255,255,255,.3)'); gr.addColorStop(.35, 'rgba(255,255,255,0)'); gr.addColorStop(1, 'rgba(0,0,0,.42)'); g.fillStyle = gr; g.fillRect(-.24, -1.9, .48, .5); } D.wearHel(g, wM, hel, c('hc'), true); g.restore();
     rr(g, -.158, -1.722, .316, .15, .062); g.lineWidth = LW * 1.5; g.strokeStyle = OUT; g.stroke(); g.fillStyle = rgb(FACE); g.fill();
     g.fillStyle = 'rgba(0,0,0,.16)'; rr(g, -.158, -1.722, .316, .035, .03); g.fill(); g.fillStyle = 'rgba(255,120,120,.4)'; for (const sd of [-1, 1]) { g.beginPath(); g.ellipse(sd * .112, -1.602, .026, .015, 0, 0, 7); g.fill(); }
     const blink = o.glad || ((o.ph || 0) % 3.4) < .13;
     for (const sd of [-1, 1]) if (blink) { g.lineWidth = .02; g.strokeStyle = OUT; g.beginPath(); g.arc(sd * .065, -1.625, .03, Math.PI * 1.12, Math.PI * 1.88); g.stroke(); } else { g.fillStyle = OUT; g.beginPath(); g.ellipse(sd * .065, -1.642, .02, .028, 0, 0, 7); g.fill(); g.fillStyle = 'rgb(255,255,255)'; g.beginPath(); g.arc(sd * .065 - .006, -1.653, .008, 0, 7); g.fill(); }
     g.lineWidth = .018; g.strokeStyle = 'rgba(0,0,0,.55)'; for (const x of [-.055, 0, .055]) { g.beginPath(); g.moveTo(x, -1.522); g.lineTo(x, -1.482); g.stroke(); }   // 턱 바람구멍
-    g.beginPath(); g.moveTo(-.215, -1.722); g.lineTo(-.15, -1.838); g.quadraticCurveTo(0, -1.878, .15, -1.838); g.lineTo(.215, -1.722); g.quadraticCurveTo(0, -1.768, -.215, -1.722); g.closePath(); g.lineWidth = LW * 1.6; g.strokeStyle = OUT; g.stroke(); g.fillStyle = HT; g.fill(); g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(-.1, -1.79, .2, .012);   // 챙
+    g.beginPath(); g.moveTo(-.215, -1.722); g.lineTo(-.15, -1.838); g.quadraticCurveTo(0, -1.878, .15, -1.838); g.lineTo(.215, -1.722); g.quadraticCurveTo(0, -1.768, -.215, -1.722); g.closePath(); g.lineWidth = LW * 1.6; g.strokeStyle = OUT; g.stroke(); g.fillStyle = wM === 3 ? rgb(DK) : HT; g.fill(); g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(-.1, -1.79, .2, .012);   // 챙
+    if (wM) { g.beginPath(); if (wM === 1) { g.moveTo(-.1, -1.812); g.quadraticCurveTo(0, -1.836, .1, -1.812); g.lineWidth = .026; g.strokeStyle = rgb(D.trim(c('hc'), hel)); g.stroke(); } else { g.moveTo(-.2, -1.735); g.lineTo(-.145, -1.832); g.quadraticCurveTo(0, -1.87, .145, -1.832); g.lineTo(.2, -1.735); if (wM === 3) D.glowLine(g, .02, D.trim(DK, c('hc'))); else { g.lineWidth = .02; g.strokeStyle = lum(c('hc')) > .8 ? 'rgb(60,64,78)' : 'rgb(246,249,255)'; g.stroke(); } } }
     if (L.hp === 7) { star(g, 0, -1.805, .05); g.lineWidth = .014; g.strokeStyle = OUT; g.stroke(); g.fillStyle = rgb(hel); g.fill(); }
     if (L.hat) { g.translate(0, .02); crown(g); } g.restore(); g.restore();
   }

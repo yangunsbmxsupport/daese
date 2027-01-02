@@ -6,7 +6,7 @@
    - 탄 기록: 이 기기에 붙인 센서는 보스전이 끝날 때와 나갈 때 '미터'에 저장해요. 자기 폰으로 타는 아이는 그 폰이 저장해요
    아이마다의 숫자는 아무 데도 견주어 보여 주지 않아요 */
 (function () {
-  const D = window.Daese, FILES = ['live/kingdom-art.js?v=2', 'live/kingdom-world.js?v=5', 'live/kingdom-drill.js?v=7', 'live/kingdom-chase.js?v=2', 'live/kingdom-fire.js?v=1', 'live/kingdom-legs.js?v=2', 'live/kingdom-places.js?v=7', 'live/kingdom.js?v=20'];
+  const D = window.Daese, FILES = ['live/kingdom-art.js?v=3', 'live/kingdom-world.js?v=5', 'live/kingdom-drill.js?v=7', 'live/kingdom-chase.js?v=2', 'live/kingdom-fire.js?v=1', 'live/kingdom-legs.js?v=2', 'live/kingdom-places.js?v=7', 'live/kingdom.js?v=21'];
   const K_ST = 'daese_kg', K_REC = 'daese_kg_rec', TAB = '모글 왕국', LEN = [30, 60, 120], DAY = 86400000;
   const js = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || '') || d; } catch (e) { return d; } }, put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } };
   const mean = L => L.reduce((a, b) => a + b, 0) / (L.length || 1), named = k => /^[A-Z가-힣ㄱ-ㅎ]{1,6}$/.test(k);
@@ -64,13 +64,13 @@
     const memo = { t: 0, m: {} };
     function who(k) {   // 모습과 공격력은 3초에 한 번만 새로 읽어요
       if (Date.now() - memo.t > 3000) { memo.t = Date.now(); memo.m = {}; } const o = memo.m[k]; if (o) return o; const r = R.m[k] || {};
-      return memo.m[k] = { key: k, look: D.look.of(k), bike: D.bikes.of(k).use, h: D.prof(k).h || 0, atk: window.DaeseGear ? window.DaeseGear.atk(k) : 100, adult: !named(k) || D.isAdult(k), rec: r.rec || {}, base: baseOf(k), now: r.now || null };
+      return memo.m[k] = { key: k, look: D.look.of(k), bike: D.bikes.of(k).use, wear: D.bikes.wear(k), h: D.prof(k).h || 0, atk: window.DaeseGear ? window.DaeseGear.atk(k) : 100, adult: !named(k) || D.isAdult(k), rec: r.rec || {}, base: baseOf(k), now: r.now || null };
     }
     let lag = {}, demoT = performance.now();
     /** 예시: 지어낸 아이들이 알맞게 페달을 돌려요 */
     function pretend() {
       const t = performance.now(), dt = Math.min(.2, (t - demoT) / 1000); demoT = t;
-      return demo().map((d, i) => { const b = d.best * 1.04, w = api ? api.want(d.key) : 70, v = lag[d.key] = (lag[d.key] || 60) + (w * (.97 + (i * 7 % 5) * .012) - (lag[d.key] || 60)) * (1 - Math.exp(-dt * 2.4)); return { key: d.key, look: d.look, bike: d.bike, h: d.h, live: true, cad: Math.max(0, v * (1 + .025 * Math.sin(t / 700 + i * 2))), atk: api ? api._.place.atk : 100, rec: { 5: b, 10: b * .96, 30: b * .84, 60: b * .66 }, base: { 30: b * .76, 60: b * .62, 120: b * .58 } }; });
+      return demo().map((d, i) => { const b = d.best * 1.04, w = api ? api.want(d.key) : 70, v = lag[d.key] = (lag[d.key] || 60) + (w * (.97 + (i * 7 % 5) * .012) - (lag[d.key] || 60)) * (1 - Math.exp(-dt * 2.4)); return { key: d.key, look: d.look, bike: d.bike, wear: d.wear, h: d.h, live: true, cad: Math.max(0, v * (1 + .025 * Math.sin(t / 700 + i * 2))), atk: api ? api._.place.atk : 100, rec: { 5: b, 10: b * .96, 30: b * .84, 60: b * .66 }, base: { 30: b * .76, 60: b * .62, 120: b * .58 } }; });
     }
     function riders() {
       if (demo) return pretend(); const t = Date.now();

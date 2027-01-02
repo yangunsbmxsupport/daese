@@ -97,8 +97,66 @@
     g.lineWidth = .045; g.strokeStyle = OUT; g.stroke(); g.fillStyle = 'rgb(255,205,50)'; g.fill();
     g.fillStyle = 'rgb(255,61,154)'; for (const x of [-.08, 0, .08]) { g.beginPath(); g.arc(x, -1.885, .02, 0, 7); g.fill(); }
   }
+  // ---------- 산 옷가지가 티 나게 (등급 1·2·3, 비쌀수록 눈에 띄어요) ----------
+  // look.wear는 '헬멧·옷·장갑·신발' 등급 네 자리예요 (live/gear.js의 wear). 아이가 고른 색과 무늬는 그대로 두고 그 위에 얹어요.
+  // 1 포인트 색 덧댐, 2 짙은 옆판과 반사 줄, 3 카본 판과 빛나는 줄. 금색과 은색은 배지로 받는 색이라 안 써요
+  const wearOf = L => { const w = L.wear || ''; return [+w[0] || 0, +w[1] || 0, +w[2] || 0, +w[3] || 0]; };
+  /** 바탕색 위에서 눈에 띄는 색: 고른 무늬 색이 잘 보이면 그대로, 비슷하면 하양이나 검정 */
+  const trim = (base, want) => Math.abs(base[0] - want[0]) + Math.abs(base[1] - want[1]) + Math.abs(base[2] - want[2]) > 190 ? want : lum(base) > .5 ? [30, 31, 40] : [250, 250, 252];
+  /** 빛나는 줄의 색: 어두운 색은 하얀 빛으로 */
+  const lit = c => lum(c) < .2 ? [225, 240, 255] : mixC(c, WHITE, .12);
+  /** 지금 길을 따라 빛나는 줄. w = 가운데 굵기. 작게 그릴 때는 두 겹만 (여럿이 달려도 가볍게) */
+  const GLOW = [[4.6, .3, 0], [2.3, .95, .08], [.8, 1, .8]], GLOW2 = [[4.2, .42, 0], [1.9, 1, .16]], GLOW1 = [[2.6, 1, .3]]; let few = false;
+  function glowLine(g, w, c, tiny) { const q = lit(c); for (const [k, a, m] of !few ? GLOW : tiny ? GLOW1 : GLOW2) { g.lineWidth = w * k; g.strokeStyle = rgb(mixC(q, WHITE, m), a); g.stroke(); } }
+  const both = (g, f) => { for (const sd of [-1, 1]) { g.save(); g.scale(sd, 1); f(sd); g.restore(); } };
+  const shape = (g, p) => { g.beginPath(); g.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.closePath(); };
+  /** 옷 몸통 (등이나 가슴 자리, 오려 둔 안쪽에). late: 그늘을 입힌 뒤에 얹는 줄 */
+  function wearTop(g, t, A, B, late) {
+    if (!t) return; const C = trim(A, B), D = t === 3 ? [26, 27, 34] : mixC(A, BLACK, lum(A) > .3 ? .55 : .0), DK = t === 2 && lum(A) <= .3 ? mixC(A, WHITE, .3) : D;
+    const side = () => { g.beginPath(); g.moveTo(.3, -1.27); g.lineTo(.225, -1.27); g.quadraticCurveTo(.13, -1.17, .105, -.97); g.lineTo(.3, -.97); g.closePath(); }, yoke = () => { g.beginPath(); g.moveTo(.06, -1.52); g.lineTo(.13, -1.4); g.quadraticCurveTo(.17, -1.33, .31, -1.3); g.lineTo(.31, -1.52); g.closePath(); };
+    if (!late) both(g, () => {
+      if (t > 1) { side(); g.fillStyle = rgb(DK); g.fill(); } yoke(); g.fillStyle = rgb(t === 3 ? D : C); g.fill();
+    });
+    if (!late || t < 2) return; g.beginPath(); for (const s of [-1, 1]) { g.moveTo(s * .06, -1.52); g.lineTo(s * .13, -1.4); g.quadraticCurveTo(s * .17, -1.33, s * .31, -1.3); g.moveTo(s * .235, -1.28); g.quadraticCurveTo(s * .13, -1.17, s * .105, -.97); }
+    if (t === 3) glowLine(g, .02, trim(D, B)); else { g.lineWidth = .02; g.strokeStyle = 'rgb(246,249,255)'; g.stroke(); }
+  }
+  /** 헬멧 (뒤통수 자리, 오려 둔 안쪽에) */
+  function wearHel(g, t, A, B, late) {
+    if (!t) return; const C = trim(A, B), D = [26, 27, 34], wing = () => { g.beginPath(); g.moveTo(.24, -1.8); g.quadraticCurveTo(.13, -1.68, .1, -1.4); g.lineTo(.24, -1.4); g.closePath(); };
+    if (!late) both(g, () => {
+      if (t === 1) { shape(g, [.24, -1.6, .15, -1.53, .1, -1.4, .24, -1.4]); g.fillStyle = rgb(C); } else { wing(); g.fillStyle = rgb(t === 3 ? D : C); } g.fill();
+    });
+    if (!late || t < 2) return; g.beginPath(); for (const s of [-1, 1]) { g.moveTo(s * .205, -1.76); g.quadraticCurveTo(s * .13, -1.66, s * .1, -1.4); }
+    if (t === 3) glowLine(g, .02, trim(D, B)); else { g.lineWidth = .02; g.strokeStyle = 'rgb(246,249,255)'; g.stroke(); }
+  }
+  /** 헬멧 챙 (머리 너머로 보여요). 2 조금 크고 반사 테, 3 더 크고 빛나는 테 */
+  function wearPeak(g, t, A, B) {
+    if (t < 2) return; const D = [26, 27, 34], w = t === 3 ? .235 : .2, h = t === 3 ? -1.925 : -1.895, m = t === 3 ? -2.005 : -1.965, rim = () => { g.beginPath(); g.moveTo(-.165, -1.74); g.lineTo(-w, h); g.quadraticCurveTo(0, m, w, h); g.lineTo(.165, -1.74); };
+    rim(); g.closePath(); g.lineWidth = W0 * 2; g.strokeStyle = OUT; g.stroke(); g.fillStyle = rgb(t === 3 ? D : trim(A, B)); g.fill();
+    g.beginPath(); for (const x of [-.09, 0, .09]) { g.moveTo(x * .8, -1.85); g.lineTo(x, (h + m) / 2 + .05); } g.lineWidth = .022; g.strokeStyle = t === 3 ? 'rgb(74,77,92)' : 'rgba(0,0,0,.45)'; g.stroke();
+    rim(); if (t === 3) glowLine(g, .02, trim(D, B)); else { g.lineWidth = .02; g.strokeStyle = 'rgb(246,249,255)'; g.stroke(); }
+  }
+  /** 어깨 덮개: 위팔 맨 위. 2 포인트 색과 반사 줄, 3 카본 판과 빛나는 줄 */
+  function wearCap(g, t, ax, ay, bx, by, r, A, B) {
+    if (t < 2) return; const D = [26, 27, 34], n = t === 3 ? 1.5 : 1.22, l = t === 3 ? r * 1.75 : r * 1.25; g.save(); g.translate(ax, ay); g.rotate(Math.atan2(by - ay, bx - ax) - Math.PI / 2);
+    g.beginPath(); g.moveTo(-r * n, l); g.quadraticCurveTo(-r * n, -r * .9, 0, -r * (n - .1)); g.quadraticCurveTo(r * n, -r * .9, r * n, l); g.quadraticCurveTo(0, l * .72, -r * n, l); g.closePath(); g.lineWidth = W0 * 1.6; g.strokeStyle = OUT; g.stroke(); g.fillStyle = rgb(t === 3 ? D : trim(A, B)); g.fill();
+    g.beginPath(); g.moveTo(-r * n * .92, l * .86); g.quadraticCurveTo(0, l * .56, r * n * .92, l * .86); if (t === 3) glowLine(g, .022, trim(D, B)); else { g.lineWidth = .018; g.strokeStyle = lum(trim(A, B)) > .8 ? 'rgb(60,64,78)' : 'rgb(246,249,255)'; g.stroke(); } g.restore();
+  }
+  /** 장갑 손목과 소매 끝의 띠: a에서 b로 가는 팔의 u 자리에. r = 팔 굵기 */
+  function wearCuff(g, t, ax, ay, bx, by, u, r, A, B) {
+    if (!t) return; const C = trim(A, B), w = r * [0, 2.25, 2.6, 2.9][t], h = r * [0, .5, .85, 1.1][t]; g.save(); g.translate(mix(ax, bx, u), mix(ay, by, u)); g.rotate(Math.atan2(by - ay, bx - ax) - Math.PI / 2);
+    rr(g, -w / 2, -h / 2, w, h, r * .25); if (!few) { g.lineWidth = W0 * 1.4; g.strokeStyle = OUT; g.stroke(); } g.fillStyle = rgb(t === 3 ? [26, 27, 34] : C); g.fill(); if (t > 1) { g.beginPath(); g.moveTo(-w * .46, 0); g.lineTo(w * .46, 0); if (t === 2) { g.lineWidth = h * .3; g.strokeStyle = lum(C) > .8 ? 'rgb(60,64,78)' : 'rgb(246,249,255)'; g.stroke(); } else glowLine(g, h * .24, trim([26, 27, 34], B), true); } g.restore();
+  }
+  /** 신발 뒤꿈치. (x, y) = 밑창 윗선 가운데 */
+  function wearShoe(g, t, x, y, A, B) {
+    if (!t) return; const C = trim(A, B); g.save(); g.translate(x, y);
+    if (t === 1) { rr(g, -.017, -.085, .034, .078, .008); g.fillStyle = rgb(C); g.fill(); }
+    else { shape(g, [-.044, -.11, .044, -.11, .036, -.012, -.036, -.012]); g.fillStyle = rgb(t === 3 ? [26, 27, 34] : C); g.fill(); if (!few) { g.lineWidth = .012; g.strokeStyle = OUT; g.stroke(); } g.beginPath(); if (t === 2) { g.moveTo(-.036, -.062); g.lineTo(.036, -.062); g.lineWidth = .018; g.strokeStyle = lum(C) > .8 ? 'rgb(60,64,78)' : 'rgb(246,249,255)'; g.stroke(); } else { g.moveTo(-.05, .008); g.lineTo(.05, .008); g.moveTo(0, -.095); g.lineTo(0, -.03); glowLine(g, .02, trim([26, 27, 34], B), true); } }
+    g.restore();
+  }
   function draw(g, o) {
-    const L = o.look, c = k => PAL[L[k]][1], col = c('top'), slv = c('sl'), hel = c('hel'), pan = c('pan'), pc = c('pc'), TC = rgb(c('tc')), HT = rgb(c('hc'));
+    const M0 = g.getTransform ? g.getTransform() : null; few = !!M0 && Math.hypot(M0.a, M0.b) < 130;
+    const L = o.look, [wM, wT, wG, wS] = wearOf(L), c = k => PAL[L[k]][1], col = c('top'), slv = c('sl'), hel = c('hel'), pan = c('pan'), pc = c('pc'), TC = rgb(c('tc')), HT = rgb(c('hc'));
     const H = o.h || 1, HW = 1 + (H - 1) * .6, HIP0 = 1 + (H - 1) * .62;   // 키: 자전거와 바퀴는 누구나 같은 크기이고 몸만 커지고 작아져요 (통째로 줄이면 뒤에 선 것처럼 보여요)
     // man 0~1: 매뉴얼 (엉덩이를 뒷바퀴 위로 낮게 빼고 팔을 펴서 앞바퀴를 무릎 높이까지만 들어요), sq 0~1: 펌핑 (꼭대기에서 몸을 접고 내려가며 펴요)
     // push 0~1: 피니시 밀기 (앞바퀴는 똑바로 두고, 몸을 깊이 숙이며 엉덩이를 뒤로 낮게 빼고 팔을 쭉 펴서 자전거를 앞으로 밀어요)
@@ -122,8 +180,8 @@
       const sx = sd * .215 * HW + sway, sy = -HIP - .385 * TS * H - lift * .5, hx = sd * .385 * BW - tilt * 1.06, hy = BY - .015 + sd * tilt * .32;
       const ex = mix(sd * (.43 + .05 * sq) * mix(1, HW, .6) + sway * .6, (sx + hx) / 2 + sd * .05, Math.max(mn, pu)), ey = mix(mix(sy, hy, .3), (sy + hy) / 2 + .03, Math.max(mn, pu));   // 팔꿈치를 옆으로 벌려요
       part(ex, ey, hx, hy, .06 * HW, .046 * HW, slv, L.slp === 3 ? [[.3, .034], [.55, .034]] : L.slp === 4 ? SB : null, SC, .14);
-      part(mix(ex, hx, .72), mix(ey, hy, .72), hx, hy + .012, .054, .056, GL);
-      part(sx, sy, ex, ey, .083 * HW, .066 * HW, slv, SB, SC);
+      part(mix(ex, hx, .72), mix(ey, hy, .72), hx, hy + .012, .054, .056, GL); wearCuff(g, wG, ex, ey, hx, hy, .7, .052, GL, GL);
+      part(sx, sy, ex, ey, .083 * HW, .066 * HW, slv, SB, SC); wearCuff(g, wT, sx, sy, ex, ey, .86, .06 * HW, slv, c('tc')); wearCap(g, wT, sx, sy, ex, ey, .083 * HW, slv, c('tc'));
     }
     // 다리: 옆에서 본 실제 다리 길이로 무릎 자리를 셈해서, 무릎이 자전거 옆에 붙어 위아래로 곧게 움직여요
     const TH = .435 * H, SHN = .435 * H, hipH = HIP + lift * .3, PB = L.pp === 2 ? [[.24, .042], [.44, .042]] : L.pp === 3 ? [[.1, .048], [.36, .048], [.62, .048], [.88, .048]] : L.pp === 4 ? [[.12, .085]] : null;
@@ -138,7 +196,7 @@
       part(hx, -hipH + .03, kx, ky, .098 * HW, .07 * HW, cc, L.pp === 1 ? sd * .6 : null, pc, .1);                               // 허벅지: 무늬는 늘 보이는 종아리에만 넣어요 (무릎이 앞으로 가면 짧아 보여요)
       part(kx, ky, ax, ay, .069 * HW, .043 * HW, cc, L.pp === 1 ? sd * .6 : PB, pc);                  // 종아리
       // 신발: 뒤꿈치와 밑창
-      const S = c('sho'), sy = ay + .072; part(ax, ay + .012, ax, sy - .028, .043, .047, S); g.fillStyle = OUT; rr(g, ax - .064, sy - .012, .128, .04, .012); g.fill(); g.fillStyle = rgb(c('shc')); rr(g, ax - .052, sy - .006, .104, .025, .008); g.fill();
+      const S = c('sho'), sy = ay + .072; part(ax, ay + .012, ax, sy - .028, .043, .047, S); g.fillStyle = OUT; rr(g, ax - .064, sy - .012, .128, .04, .012); g.fill(); g.fillStyle = rgb(c('shc')); rr(g, ax - .052, sy - .006, .104, .025, .008); g.fill(); wearShoe(g, wS, ax, sy, S, c('shc'));
     }
     // 자전거 뒤쪽: 프레임, 안장, 뒷바퀴. 앞으로 밀면 자전거가 몸보다 앞으로 나가요
     bike(() => {
@@ -156,16 +214,17 @@
     { const k = .9 * (1 + (H - 1) * .25); g.save(); g.translate(sway * .4, -HIP - .33 * TS * H); g.scale(k, k); g.translate(0, 1.46); }
     g.fillStyle = OUT; g.beginPath(); g.moveTo(-.15, -1.78); g.lineTo(-.185, -1.885); g.quadraticCurveTo(0, -1.95, .185, -1.885); g.lineTo(.15, -1.78); g.closePath(); g.fill();
     g.fillStyle = HT; g.beginPath(); g.moveTo(-.13, -1.79); g.lineTo(-.165, -1.874); g.quadraticCurveTo(0, -1.932, .165, -1.874); g.lineTo(.13, -1.79); g.closePath(); g.fill();
+    wearPeak(g, wM, hel, c('hc'));
     const hl = () => { g.beginPath(); g.moveTo(-.135, -1.46); g.bezierCurveTo(-.2, -1.5, -.215, -1.6, -.205, -1.68); g.bezierCurveTo(-.19, -1.82, -.09, -1.86, 0, -1.86); g.bezierCurveTo(.09, -1.86, .19, -1.82, .205, -1.68); g.bezierCurveTo(.215, -1.6, .2, -1.5, .135, -1.46); g.quadraticCurveTo(0, -1.425, -.135, -1.46); g.closePath(); };
     hl(); g.lineWidth = W0 * 2.1; g.strokeStyle = OUT; g.stroke(); g.fillStyle = rgb(hel); g.fill();
     g.save(); hl(); g.clip();
     // 뒤통수: 점이나 얼굴 높이의 넓은 띠를 넣으면 얼굴처럼 보여서 안 넣어요
     g.fillStyle = HT;
-    helMark(g, L.hp);
+    helMark(g, L.hp); wearHel(g, wM, hel, c('hc'));
     { const gr = g.createRadialGradient(-.07, -1.74, .02, 0, -1.66, .25); gr.addColorStop(0, 'rgba(255,255,255,.34)'); gr.addColorStop(.3, 'rgba(255,255,255,.04)'); gr.addColorStop(.62, 'rgba(0,0,0,.1)'); gr.addColorStop(1, 'rgba(0,0,0,.52)'); g.fillStyle = gr; g.fillRect(-.24, -1.9, .48, .5); }
     g.strokeStyle = 'rgb(18,18,24)'; g.lineWidth = .032; g.beginPath(); g.moveTo(-.24, -1.69); g.quadraticCurveTo(0, -1.72, .24, -1.69); g.stroke();
     if (L.hp === 7) { star(g, 0, -1.685, .112); g.lineWidth = .026; g.strokeStyle = rgb(hel); g.stroke(); g.fillStyle = HT; g.fill(); }   // 별: 등에 가리지 않게 고글 끈 위에 크게
-    g.fillStyle = 'rgba(0,0,0,.34)'; g.beginPath(); g.moveTo(-.24, -1.5); g.quadraticCurveTo(0, -1.45, .24, -1.5); g.lineTo(.24, -1.4); g.lineTo(-.24, -1.4); g.closePath(); g.fill();
+    g.fillStyle = 'rgba(0,0,0,.34)'; g.beginPath(); g.moveTo(-.24, -1.5); g.quadraticCurveTo(0, -1.45, .24, -1.5); g.lineTo(.24, -1.4); g.lineTo(-.24, -1.4); g.closePath(); g.fill(); wearHel(g, wM, hel, c('hc'), true);
     g.restore();
     if (L.hat) crown(g);
     g.restore(); g.restore();
@@ -180,8 +239,8 @@
     const back = () => { g.beginPath(); g.moveTo(-.163, -1.03); g.bezierCurveTo(-.18, -1.14, -.262, -1.24, -.272, -1.345); g.bezierCurveTo(-.272, -1.43, -.17, -1.462, -.08, -1.475); g.lineTo(.08, -1.475); g.bezierCurveTo(.17, -1.462, .272, -1.43, .272, -1.345); g.bezierCurveTo(.262, -1.24, .18, -1.14, .163, -1.03); g.quadraticCurveTo(0, -.985, -.163, -1.03); g.closePath(); };
     back(); g.lineWidth = W0 * 2; g.strokeStyle = OUT; g.stroke(); g.fillStyle = rgb(col); g.fill();
     g.save(); back(); g.clip(); g.fillStyle = TC;
-    topMark(g, L.tp, clamp(HW / (H * TS), 1, 1.6));
-    { const gr = g.createLinearGradient(-.27, 0, .27, 0); gr.addColorStop(0, 'rgba(0,0,0,.36)'); gr.addColorStop(.26, 'rgba(0,0,0,0)'); gr.addColorStop(.36, 'rgba(255,255,255,.12)'); gr.addColorStop(.5, 'rgba(0,0,0,.05)'); gr.addColorStop(.72, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.42)'); g.fillStyle = gr; g.fillRect(-.3, -1.5, .6, .54); g.fillStyle = 'rgba(0,0,0,.2)'; g.beginPath(); g.ellipse(0, -1.47, .17, .05, 0, 0, 7); g.fill(); g.fillRect(-.3, -1.045, .6, .016); }
+    topMark(g, L.tp, clamp(HW / (H * TS), 1, 1.6)); wearTop(g, wT, col, c('tc'));
+    { const gr = g.createLinearGradient(-.27, 0, .27, 0); gr.addColorStop(0, 'rgba(0,0,0,.36)'); gr.addColorStop(.26, 'rgba(0,0,0,0)'); gr.addColorStop(.36, 'rgba(255,255,255,.12)'); gr.addColorStop(.5, 'rgba(0,0,0,.05)'); gr.addColorStop(.72, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.42)'); g.fillStyle = gr; g.fillRect(-.3, -1.5, .6, .54); g.fillStyle = 'rgba(0,0,0,.2)'; g.beginPath(); g.ellipse(0, -1.47, .17, .05, 0, 0, 7); g.fill(); g.fillRect(-.3, -1.045, .6, .016); } wearTop(g, wT, col, c('tc'), true);
     g.restore(); g.restore(); g.restore();
   }
 
@@ -214,7 +273,7 @@
 .rdE button em{display:inline-block;margin-left:5px;padding:2px 5px;border-radius:6px;background:rgb(255,61,154);color:rgb(0,0,0);font:800 11px/1.1 "Noto Sans KR",sans-serif}.rdE .rdS button{position:relative}.rdE .rdS em{position:absolute;right:-4px;top:-5px;margin:0;padding:2px 3px;font-size:9px}.rdE .rdT em{width:8px;height:8px;padding:0;border-radius:50%;margin-left:3px;vertical-align:top}
 .rdB{position:absolute;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;padding:14px 14px calc(14px + var(--sb,0px));background:rgba(0,0,0,.72)}.rdB.rdB{background:rgba(0,0,0,.72);width:auto;max-height:none;border-radius:0}.rdB canvas{position:static;inset:auto;display:block;width:min(300px,100%);height:auto;aspect-ratio:600/300;margin:0 auto 4px;border-radius:12px;background:rgb(84,90,110)}.rdB>div{width:min(420px,100%);max-height:100%;overflow:auto;background:rgb(18,18,22);color:rgb(244,244,244);border-radius:20px;padding:20px;text-align:center;font:16px/1.45 "Noto Sans KR",system-ui,sans-serif}.rdB i{display:block;font:normal 54px/1.1 sans-serif}.rdB h2{margin:8px 0 4px;font:400 25px/1.25 "Black Han Sans","Noto Sans KR",sans-serif;color:inherit}.rdB p{margin:0 0 16px;color:rgb(190,190,196)}.rdB button{display:block;width:100%;min-height:52px;margin-top:8px;border-radius:14px;border:1px solid rgb(80,80,80);background:rgb(40,40,46);color:rgb(244,244,244);font:700 17px/1.1 "Noto Sans KR",sans-serif;cursor:pointer}.rdB .go{background:rgb(255,61,154);border-color:rgb(255,61,154);color:rgb(0,0,0)}.rdB button:disabled{opacity:.4}.rdB input{display:block;width:100%;height:72px;margin:0 0 10px;padding:0 0 0 .5em;border-radius:14px;border:2px solid rgb(90,90,98);background:rgb(0,0,0);color:rgb(255,255,255);font:800 44px/1 "Barlow Condensed","Noto Sans KR",sans-serif;letter-spacing:.5em;text-align:center}.rdB input:focus{outline:0;border-color:rgb(255,255,255)}.rdB input.hide{-webkit-text-security:disc}.rdB .bad{min-height:23px;margin:0 0 6px;color:rgb(255,210,60);font-weight:700}
 .rdF{flex:none;display:flex;gap:8px;flex-wrap:wrap}.rdF i{flex:1}.rdE .rdF .go{background:rgb(255,61,154);border-color:rgb(255,61,154);color:rgb(0,0,0);padding:0 20px}.rdE button:disabled{opacity:.35}
-.rdK{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;background:rgba(10,11,18,.82)}.rdK p{flex:1 1 auto;margin:0;min-width:0}.rdE .rdK p b{display:block;color:rgb(255,255,255);font:700 17px/1.2 "Noto Sans KR",sans-serif}.rdK p span{font-size:13px;color:rgb(190,190,196)}.rdE .rdK button{flex:0 0 auto;background:rgb(244,244,244);color:rgb(0,0,0);border-color:rgb(244,244,244)}.rdE .rdK button:disabled{opacity:1;background:rgb(58,60,70);border-color:rgb(58,60,70);color:rgb(214,214,220)}
+.rdQ{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:8px;justify-content:space-between;padding:6px;pointer-events:none;color:rgb(150,214,255);font-size:14px;line-height:1.3;word-break:keep-all}.rdQ span{min-width:0;padding:7px 10px;border-radius:10px;background:rgba(10,11,18,.82)}.rdQ.nar span{max-width:33%}.rdE .rdQ button{flex:none;pointer-events:auto;min-height:36px;font-size:14px;padding:0 10px}.rdK{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;gap:8px;padding:8px 10px;background:rgba(10,11,18,.82)}.rdK p{flex:1 1 0;word-break:keep-all;margin:0;min-width:0}.rdE .rdK p b{display:block;color:rgb(255,255,255);font:700 16px/1.2 "Noto Sans KR",sans-serif}.rdK p span{font-size:13px;color:rgb(190,190,196)}.rdE .rdK button{flex:0 0 auto;background:rgb(244,244,244);color:rgb(0,0,0);border-color:rgb(244,244,244)}.rdE .rdK button:disabled{opacity:1;background:rgb(58,60,70);border-color:rgb(58,60,70);color:rgb(214,214,220)}
 .rdE svg{width:.72em;height:.96em;margin-right:.28em;vertical-align:-.1em;color:rgb(84,190,255)}.rdC p{margin:0 0 8px;font-size:13px;color:rgb(166,166,166)}.rdC .rdD{margin:0;font-size:16px;color:rgb(244,244,244)}.rdD b{font:800 28px/1.1 "Barlow Condensed","Noto Sans KR",sans-serif}
 .rdG{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:8px;margin-bottom:10px}.rdE .rdG button{display:flex;flex-direction:column;align-items:stretch;gap:2px;padding:6px 8px 8px;text-align:left;font-weight:400;border:2px solid rgb(60,60,68)}.rdE .rdG button.on{border-color:rgb(255,255,255)}.rdE .rdG canvas{position:static;inset:auto;display:block;width:100%;height:auto;aspect-ratio:300/176;border-radius:8px;background:rgb(84,90,110)}.rdG b{margin-top:5px;font:700 17px/1.2 "Noto Sans KR",sans-serif}.rdG span{font-size:13px;line-height:1.25;color:rgb(190,190,196)}.rdG dl,.rdX dl{display:grid;grid-template-columns:auto 1fr;gap:1px 8px;margin:4px 0;font-size:13px;line-height:1.35}.rdG dt,.rdX dt{color:rgb(190,190,196)}.rdG dd,.rdX dd{margin:0;letter-spacing:.04em;color:rgb(255,217,26);white-space:nowrap}.rdG s,.rdX s{text-decoration:none;color:rgb(84,84,94)}.rdE .rdG em{margin:auto 0 0;padding:0;background:none;color:rgb(244,244,244);font:700 15px/1.2 "Noto Sans KR",sans-serif}.rdE .rdG em.now,.rdE .rdX em.now{color:rgb(120,200,255)}
 .rdX{border:2px solid rgb(60,60,68);border-radius:12px;padding:10px 12px 4px;margin-bottom:10px}.rdX1{display:flex;align-items:center;justify-content:space-between;gap:10px}.rdX em{font:700 17px/1.2 "Noto Sans KR",sans-serif;white-space:nowrap}.rdX label{display:block;margin:0 0 6px;font:700 15px/1.2 "Noto Sans KR",sans-serif}.rdX input{-webkit-appearance:none;appearance:none;display:block;width:100%;height:40px;margin:2px 0 0;padding:0;border:0;background:none;touch-action:pan-y;cursor:pointer}.rdX input::-webkit-slider-runnable-track{height:16px;border-radius:8px;background:RAINBOW}.rdX input::-moz-range-track{height:16px;border-radius:8px;background:RAINBOW}.rdX input::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;margin-top:-7px;border-radius:50%;background:rgb(255,255,255);border:3px solid rgb(18,18,22);box-shadow:0 0 0 2px rgb(255,255,255)}.rdX input::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:rgb(255,255,255);border:3px solid rgb(18,18,22)}.rdX input:focus{outline:0}.rdX input:focus-visible{outline:2px solid rgb(255,255,255);border-radius:8px}
@@ -231,8 +290,8 @@
   /** host 안에 꾸미기 창을 그려요. o.bikes(없어도 돼요): { of(key) → { own, use, got, left, ready }, buy(key, 자전거, 번호, 새로) → Promise, ride(key, 자전거), pin 비밀번호를 묻는지 }. o: { keys 이니셜들, key 처음 아이, look(key) 지금 모습, size(key) 키 배율, set(key, 줄) 저장, pick(key)?, move(key, ±1)?, close() } */
   function editor(host, o) {
     css(); host.style.containerType = 'inline-size';
-    let key = o.key, part = 0, L = Object.assign({}, o.look(key)), undo = [], raf = 0, last = 0, ph = 0, done = false, see = null, kind = 'a', ofs = 0, more = false;
-    host.innerHTML = `<div class="rdE" role="dialog" aria-label="캐릭터 꾸미기"><div class="rdH"><h2>캐릭터 꾸미기</h2></div><div class="rdWho"${o.keys.length > 1 ? '' : ' hidden'}></div><div class="rdM"><div class="rdP"><canvas aria-hidden="true"></canvas><div class="rdK" hidden></div></div><div class="rdC"></div></div><div class="rdF"><button type="button" data-a="rnd">마음대로</button><button type="button" data-a="undo">되돌리기</button><i></i><button type="button" class="go" data-a="ok">다 됐어요</button></div></div>`;
+    let key = o.key, part = 0, L = Object.assign({}, o.look(key)), undo = [], raf = 0, last = 0, ph = 0, done = false, see = null, kind = 'a', ofs = 0, more = false, tryOn = {}, tip = '', low = 0;   // tryOn: 미리보기로 고른 것 { b 자전거, w·c·h·m·t·g·s }. 꾸미기를 닫거나 다른 아이로 바꾸면 사라지고, 사거나 저장되지 않아요
+    host.innerHTML = `<div class="rdE" role="dialog" aria-label="캐릭터 꾸미기"><div class="rdH"><h2>캐릭터 꾸미기</h2></div><div class="rdWho"${o.keys.length > 1 ? '' : ' hidden'}></div><div class="rdM"><div class="rdP"><canvas aria-hidden="true"></canvas><div class="rdQ" hidden></div><div class="rdK" hidden></div></div><div class="rdC"></div></div><div class="rdF"><button type="button" data-a="rnd">마음대로</button><button type="button" data-a="undo">되돌리기</button><i></i><button type="button" class="go" data-a="ok">다 됐어요</button></div></div>`;
     const el = host.firstChild, q = s => el.querySelector(s), cv = q('canvas'), g = cv.getContext('2d'), who = q('.rdWho'), cc = q('.rdC');
     // o.badges(이니셜): 한 번이라도 받은 배지 이름들. o.fresh(이니셜): 그 가운데 꾸미기 창에서 아직 안 본 것 (NEW). o.seen(이니셜): 봤다고 남기기
     let fresh = new Set();
@@ -246,27 +305,38 @@
     const GR = window.DaeseGear, item = id => GR && GR.get(id) || BS.get(id, PAL[L.bik][1], L), isP = k => !!(k && k.s), slot = id => GR ? GR.slotOf(id) : '',
       pay = (k, back) => GR && k.id ? GR.cost(k.id, back) : { full: k.price, pay: k.price }, backs = (k, b) => GR && k.id && b.parts ? b.own.filter(x => slot(x) === slot(k.id)).sort((x, y) => GR.tier(y) - GR.tier(x)) : [], least = (k, b) => pay(k, backs(k, b)[0]).pay,   // backs: 반납할 수 있는 것, 비싼 것부터
       wearing = () => o.badges && o.badges(key) || [];
-    /** 지금 자전거(또는 고른 자전거)에 끼운 부품까지 얹어서 */
-    const dress = (k, b, p) => GR ? Object.assign({}, k, { fit: Object.assign(GR.fits(Object.assign({}, b, { use: k.id })), p ? { [p.s]: p } : null) }) : k;
-    const kindOf = id => { const k = BS.get(id); return k.x ? 'x' : k.carbon ? 'c' : 'a'; }, ride = k => BS && BS.get(bk(k).use, PAL[L.bik][1], L), isBike = () => PARTS[part][1] === 'bike', wornAt = () => GR && { glv: 'g', hel: 'm', top: 't', sho: 's' }[PARTS[part][1]] || '', onShop = () => !!BS && (isBike() || !!wornAt() && isP(item(see))), slotNow = () => kind[0] === 'p' ? kind[1] : '', DROP = '<svg viewBox="0 0 12 16" aria-hidden="true"><path d="M6 0C6 0 0 7 0 10.5A5.5 5.5 0 0 0 6 16A5.5 5.5 0 0 0 12 10.5C12 7 6 0 6 0Z" fill="currentColor"/></svg>';
+    /** 미리보기로 고른 것까지 다 끼고 입은 모습. 공격력과 사기는 이것이 아니라 늘 진짜 가진 것(bk)으로 셈해요 */
+    const virt = k => { const b = bk(k), P = Object.keys(tryOn).filter(s => s !== 'b'); return Object.assign({}, b, { use: 'b' in tryOn ? tryOn.b : b.use, own: (b.own || []).concat(P.map(s => tryOn[s])), fit: P.reduce((f, s) => Object.assign(f, { [s]: tryOn[s] }), Object.assign({}, b.fit)) }); };
+    /** 지금 자전거(미리보기면 그 자전거)에 끼운 부품까지 얹어서 */
+    const dress = v => { const k = BS.get(v.use, PAL[L.bik][1], L); return GR ? Object.assign({}, k, { fit: GR.fits(v) }) : k; };
+    /** 고른 것을 미리보기에 남겨요. 이미 쓰는 것이면 미리보기에서 빼요. 오로라 전용 부품은 오로라에만 껴져서 자전거도 맞춰 줘요 */
+    function wearTry(id) {
+      const k = item(id), b = bk(key), s = isP(k) ? k.s : 'b'; tip = ''; if (on1(k, b)) delete tryOn[s]; else tryOn[s] = id;
+      if (k.x && isP(k) && tryOn[s] && virt(key).use !== BS.AUR) { if (b.use === BS.AUR) delete tryOn.b; else tryOn.b = BS.AUR; tip = '오로라에 끼운 모습이에요'; }
+      if (s === 'b' && virt(key).use !== BS.AUR) { const X = ['w', 'c', 'h'].filter(q => tryOn[q] && item(tryOn[q]).x); X.forEach(q => delete tryOn[q]); if (X.length) tip = '오로라 전용 부품은 뺐어요'; }
+    }
+    /** 산 것이나 이제 쓰는 것은 미리보기에서 빼요 */
+    const tidy = () => { const b = bk(key); for (const s of Object.keys(tryOn)) if (on1(item(tryOn[s]), b)) delete tryOn[s]; };
+    const kindOf = id => { const k = BS.get(id); return k.x ? 'x' : k.carbon ? 'c' : 'a'; }, isBike = () => PARTS[part][1] === 'bike', BIKEP = 'wch', wornAt = () => GR && { glv: 'g', hel: 'm', top: 't', sho: 's' }[PARTS[part][1]] || '', onShop = () => !!BS && (isBike() || !!wornAt() && isP(item(see))), slotNow = () => kind[0] === 'p' ? kind[1] : '', DROP = '<svg viewBox="0 0 12 16" aria-hidden="true"><path d="M6 0C6 0 0 7 0 10.5A5.5 5.5 0 0 0 6 16A5.5 5.5 0 0 0 12 10.5C12 7 6 0 6 0Z" fill="currentColor"/></svg>';
     const stars = k => `<dl>${BS.STAT.map((t, i) => `<dt>${t}</dt><dd aria-label="별 ${k.stars[i]}개">${'★'.repeat(k.stars[i])}<s>${'★'.repeat(5 - k.stars[i])}</s></dd>`).join('')}</dl>`;
     const TELL = { m: ['헬멧', '은', '쓰기'], t: ['옷', '은', '입기'], g: ['장갑', '은', '끼기'], s: ['신발', '은', '신기'] },   // 입는 것: 이름, 토씨, 단추 말
       sells = (s, b) => b.parts && (!TELL[s] || s === 'g' || (b.slots || '').includes(s)),   // 기록장이 아직 모르는 칸은 구경만 해요
       given = s => GR && GR.gifts(wearing())[s] || 0;   // 배지로 받은 옷이나 헬멧의 공격력
     const on1 = (k, b) => isP(k) ? (GR.fits(b)[k.s] || {}).id === k.id : b.use === k.id;
     const word = (k, b) => { if (on1(k, b)) return isP(k) ? '쓰는 중' : '타는 중'; if (!k.id || b.own.includes(k.id)) return isP(k) ? TELL[k.s] ? '내 것' : '내 부품' : '내 자전거'; const m = least(k, b), f = pay(k).full; return DROP + N(f) + (m && m < f ? `<small>반납하면 ${N(m)}</small>` : ''); };
-    /** 상점에서 처음 골라져 있는 것: 부품 칸이면 지금 쓰는 부품, 아니면 타는 자전거. 입는 것은 누르기 전까지 캐릭터를 보여 줘요 */
+    /** 칸을 열 때 골라져 있는 것: 미리보기로 고른 것, 없으면 지금 쓰는 것 */
     function aim() {
-      if (!BS || wornAt()) { see = ''; return; } const b = bk(key), s = slotNow(); if (isBike() && s && GR) { see = (GR.fits(b)[s] || GR.LIST.find(k => k.s === s)).id; return; } see = b.use; kind = kindOf(see);
+      if (!BS) { see = ''; return; } const w = wornAt(); if (w) { see = tryOn[w] || ''; return; }
+      const v = virt(key), s = slotNow(); if (isBike() && s && GR) { see = (GR.fits(v)[s] || { id: v.use }).id; return; } see = v.use; kind = kindOf(see);
     }
     /** 땀방울과 내 공격력 한 줄 */
     const wallet = b => { const s = GR && GR.sum(b, wearing()); return `<p class="rdD rdO">${b.ready ? `<span>${DROP}<b>${N(b.left)}</b> 땀방울</span>` : ''}${s ? `<span>공격력 <b>${N(s.all)}</b></span>` : ''}</p>`; };
-    /** 자전거와 부품이 윗줄, 입는 것이 아랫줄: 어디서 공격력이 얼마나 붙었는지 보이고, 누르면 바로 그 칸을 골라요 */
-    const strip = b => { if (!GR) return ''; const s = GR.sum(b, wearing()), now = slotNow(); return `<div class="rdU">${[['', '자전거']].concat(GR.SLOTS).map(([k, n]) => `<button type="button" data-kind="${k ? 'p' + k : 'b'}" class="${now === k ? 'on' : ''}" aria-pressed="${now === k}">${n}<b class="${k && !s[k] ? 'z' : ''}">${k ? '+' + s[k] : s.bike}</b></button>`).join('')}</div>`; };
+    /** 자전거와 부품 세 칸 (입는 것은 저마다의 칸에서 사요): 어디서 공격력이 얼마나 붙었는지 보이고, 누르면 바로 그 칸을 골라요 */
+    const strip = b => { if (!GR) return ''; const s = GR.sum(b, wearing()), now = slotNow(), on = [...GR.WORN].reduce((a, k) => a + s[k], 0); return `<div class="rdU">${[['', '자전거']].concat(GR.SLOTS.filter(x => BIKEP.includes(x[0]))).map(([k, n]) => `<button type="button" data-kind="${k ? 'p' + k : 'b'}" class="${now === k ? 'on' : ''}" aria-pressed="${now === k}">${n}<b class="${k && !s[k] ? 'z' : ''}">${k ? '+' + s[k] : s.bike}</b></button>`).join('')}</div>${on ? `<p>공격력 ${N(s.all)}에는 입은 것 +${on}도 들어 있어요.</p>` : ''}`; };
     /** 다음 대륙에는 무엇이면 되는지 한 줄. 누르면 대륙마다 알맞은 공격력이 펴져요 */
     function power(b) {
       if (!GR) return ''; const s = GR.sum(b, wearing()), nx = GR.NEED.findIndex(x => x[1] > s.all), x = GR.NEED[nx]; let tip = '모든 대륙에 알맞은 공격력이에요';
-      if (x) { const t = [0, 1, 2, 3, 4, 5].find(t => t > GR.tier(b.use) && GR.BIKE[t] + s.all - s.bike >= x[1]); const room = GR.room(s, x => sells(x, b)), gap = x[1] - s.all; tip = nx === GR.NEED.length - 1 ? (s.bike === GR.BIKE[5] ? '전용 부품 세 가지를 다 끼우면 파리예요' : '파리에는 오로라와 전용 부품이 필요해요') : gap <= room ? `${gap} 더 올리면 ${x[0]}에 닿아요` : t ? `땀방울 ${N(BS.PRICE[t])}짜리 자전거면 ${x[0]}에 닿아요` : `${x[0]}까지 ${gap} 남았어요`; }
+      if (x) { const t = [0, 1, 2, 3, 4, 5].find(t => t > GR.tier(b.use) && GR.BIKE[t] + s.all - s.bike >= x[1]); const room = GR.room(s, x => sells(x, b)), part3 = GR.room(s, x => BIKEP.includes(x) && sells(x, b)), gap = x[1] - s.all; tip = nx === GR.NEED.length - 1 ? (s.bike === GR.BIKE[5] ? '전용 부품 세 가지를 다 끼우면 파리예요' : '파리에는 오로라와 전용 부품이 필요해요') : gap <= room ? `${gap <= part3 ? '부품으로' : '부품이나 입는 것으로'} ${gap} 더 올리면 ${x[0]}에 닿아요` : t ? `땀방울 ${N(BS.PRICE[t])}짜리 자전거면 ${x[0]}에 닿아요` : `${x[0]}까지 ${gap} 남았어요`; }
       return `<button type="button" class="rdV" data-a="need" aria-expanded="${more}">${tip}<span>대륙별 ${more ? '▴' : '▾'}</span></button>${more ? `<div class="rdA"><ol>${GR.NEED.map((n, i) => `<li class="${s.all >= n[1] ? 'ok' : i === nx ? 'nx' : ''}">${n[0]}<b>${N(n[1])}</b></li>`).join('')}</ol><p>공격력은 모글 왕국에서만 써요. 모자라도 팀이 함께 때리니까 같이 갈 수 있어요.</p></div>` : ''}`;
     }
     const atkRow = k => GR ? `<dt>공격력</dt><dd class="n">${isP(k) ? '+' + k.atk : GR.BIKE[GR.tier(k.id)]}</dd>` : '';
@@ -280,20 +350,25 @@
       if (!BS) return '<p>자전거를 받지 못했어요. 인터넷을 확인하고 다시 열어 주세요</p>';
       const b = bk(key), L1 = BS.LIST.filter(k => !k.x && k.carbon === (kind === 'c')).sort((x, y) => b.own.includes(y.id) - b.own.includes(x.id) || x.price - y.price), list = kind === 'a' ? [BS.get('', PAL[L.bik][1])].concat(L1) : L1;
       const s = GR ? slotNow() : '', say = b.ready ? '땀방울은 페달을 오래 돌릴수록 모여요. 1분에 10개쯤이에요.' : '땀방울 상점은 곧 열려요. 지금은 구경만 할 수 있어요.', tab = (k, n) => `<button type="button" data-kind="${k}" class="${kind === k ? 'on' : ''}">${n}</button>`;
-      return `${wallet(b)}${b.ready ? '' : `<p>${say}</p>`}${strip(b)}${power(b)}${s ? `<div class="rdG">${cards(b, s)}</div>${TELL[s] ? `<p>${TELL[s][0]} 색은 위 ${TELL[s][0]} 칸에서 마음대로 바꿔요.</p>${gave(s)}` : '<p>오로라 전용 부품은 오로라를 탈 때만 힘을 내요.</p>'}` : `<div class="rdT rdAC">${tab('a', '알루미늄')}${tab('c', '카본')}${BS.has(BS.AUR) ? tab('x', '오로라') : ''}</div>${kind === 'x' ? aurora(b) : `<div class="rdG">${list.map(k => `<button type="button" data-b="${k.id}" class="${see === k.id ? 'on' : ''}" aria-pressed="${see === k.id}"><canvas width="300" height="176" aria-hidden="true"></canvas><b>${esc(k.brand)}</b><span>${esc(k.model)}</span>${stars(k).replace('</dl>', atkRow(k) + '</dl>')}<em class="${b.use === k.id ? 'now' : ''}">${word(k, b)}</em></button>`).join('')}</div>`}`}<p>${b.ready ? say : ''}${GR && b.parts ? `<br>살 때 가진 ${s ? '것을' : '자전거를'} 반납하면 그 값만큼 덜 내요.` : ''}${s ? '' : `<br>무게 별이 많으면 ${BS.ZONE[0]}. 단단함은 ${BS.ZONE[1]}. 안정감은 ${BS.ZONE[2]}. 별 하나 차이는 아주 작아요. 단단함과 안정감은 게임에서 정한 점수예요.`}</p>`;
+      return `${wallet(b)}${b.ready ? '' : `<p>${say}</p>`}${strip(b)}${power(b)}${s ? `<div class="rdG">${cards(b, s)}</div><p>오로라 전용 부품은 오로라를 탈 때만 힘을 내요.</p>` : `<div class="rdT rdAC">${tab('a', '알루미늄')}${tab('c', '카본')}${BS.has(BS.AUR) ? tab('x', '오로라') : ''}</div>${kind === 'x' ? aurora(b) : `<div class="rdG">${list.map(k => `<button type="button" data-b="${k.id}" class="${see === k.id ? 'on' : ''}" aria-pressed="${see === k.id}"><canvas width="300" height="176" aria-hidden="true"></canvas><b>${esc(k.brand)}</b><span>${esc(k.model)}</span>${stars(k).replace('</dl>', atkRow(k) + '</dl>')}<em class="${b.use === k.id ? 'now' : ''}">${word(k, b)}</em></button>`).join('')}</div>`}`}<p>${b.ready ? say : ''}${GR && b.parts ? `<br>살 때 가진 ${s ? '것을' : '자전거를'} 반납하면 그 값만큼 덜 내요.` : ''}${s ? '' : `<br>무게 별이 많으면 ${BS.ZONE[0]}. 단단함은 ${BS.ZONE[1]}. 안정감은 ${BS.ZONE[2]}. 별 하나 차이는 아주 작아요. 단단함과 안정감은 게임에서 정한 점수예요.`}</p>`;
     }
     /** 오로라: 별과 빛 색 막대 둘 */
     function aurora(b) {
       const k = BS.get(BS.AUR, null, L), own = b.own.includes(k.id), bar = (c, n) => `<label>${n}<input type="range" min="0" max="${BS.HUES}" step="1" value="${L[c]}" data-g="${c}" aria-label="${n}"></label>`;
       return `<div class="rdX">${bar('gf', '프레임 빛 색')}${bar('gw', '바퀴 빛 색')}<div class="rdX1">${stars(k).replace('</dl>', atkRow(k) + '</dl>')}<em class="${b.use === k.id ? 'now' : ''}">${word(k, b)}</em></div><p>${own ? '막대를 밀면 빛 색이 바뀌어요.' : '색은 사기 전에도 바꿔 볼 수 있어요.'} 어떤 색을 골라도 밝게 빛나요.</p></div>`;
     }
+    /** 미리보기 중이라고 알려 주는 줄 (그림 위쪽에): 안 산 것이 몇 개인지와, 한 번에 내 것으로 돌아가는 단추 */
+    function note() {
+      const d = q('.rdQ'), T = Object.values(tryOn), own = bk(key).own, n = T.filter(id => id && !own.includes(id)).length; d.hidden = !T.length; d.classList.toggle('nar', !isBike()); d.innerHTML = T.length ? `<span>${tip || (n ? `안 산 것 ${n}개 미리보기` : '미리보기')}</span><button type="button" data-a="mine">내 것으로</button>` : '';
+    }
     /** 고른 자전거 이름과 단추 (미리보기 위에) */
     function desk() {
+      note();
       const d = q('.rdK'); d.hidden = !onShop(); if (d.hidden) { d.innerHTML = ''; return; }
       const b = bk(key), k = item(see), own = !k.id || b.own.includes(k.id), lack = least(k, b) - b.left, go = backs(k, b).length ? '사기' : `${DROP}${N(pay(k).full)} 내고 사기`;
       if (isP(k)) {
         const on = on1(k, b), no = k.x && b.use !== BS.AUR, need = k.x && !b.own.includes(BS.AUR), shut = !b.ready || !sells(k.s, b);
-        d.innerHTML = `<p><b>${esc(k.brand)} ${esc(k.model)}</b><span>${esc(k.mat)}, 공격력 +${k.atk}</span></p><button type="button" data-a="${own ? 'ride' : 'buy'}"${on || no && own || need || (!own && (lack > 0 || shut)) ? ' disabled' : ''}>${on ? '쓰는 중' : need ? '오로라를 먼저 사야 해요' : own ? (no ? '오로라를 탈 때 쓸 수 있어요' : TELL[k.s] ? `이 ${TELL[k.s][0]} ${TELL[k.s][2]}` : '이 부품 끼우기') : shut ? '곧 열려요' : lack > 0 ? `${DROP}${N(lack)} 더 모으면 돼요` : go}</button>`; return;
+        d.innerHTML = `<p><b>${esc(k.brand)} ${esc(k.model)}</b><span>${esc(k.mat)}, 공격력\u00a0+${k.atk}</span></p><button type="button" data-a="${own ? 'ride' : 'buy'}"${on || no && own || need || (!own && (lack > 0 || shut)) ? ' disabled' : ''}>${on ? '쓰는 중' : need ? '오로라부터 사요' : own ? (no ? '오로라 탈 때만 써요' : TELL[k.s] ? `이 ${TELL[k.s][0]} ${TELL[k.s][2]}` : '이 부품 끼우기') : shut ? '곧 열려요' : lack > 0 ? `${DROP}${N(lack)} 더 모으면 돼요` : go}</button>`; return;
       }
       d.innerHTML = `<p><b>${esc(k.brand)}${k.x ? '' : ' ' + esc(k.model)}</b><span>${k.x ? esc(k.model) : k.carbon ? '카본' : '알루미늄'}${k.g ? `, 프레임 ${N(k.g)} g` : ''}</span></p><button type="button" data-a="${own ? 'ride' : 'buy'}"${b.use === k.id || (!own && (lack > 0 || !b.ready)) ? ' disabled' : ''}>${b.use === k.id ? '타는 중' : own ? '이 자전거 타기' : !b.ready ? '곧 열려요' : lack > 0 ? `${DROP}${N(lack)} 더 모으면 돼요` : go}</button>`;
     }
@@ -316,26 +391,27 @@
     const nm = (k, h, N) => `<h3>${h}</h3><div class="rdN">${N.map((n, i) => !state(k, i) ? '' : `<button type="button" ${at(k, i)}>${n}${GR && (GR.WEAR[k] || {})[i] ? `<em>공격력 +${GR.WEAR[k][i]}</em>` : ''}${tag(k, i)}</button>`).join('')}</div>`;
     const anyX = () => EXTRA.some(x => x[2].some((n, i) => i && state(x[0], i)));
     function paint() {
-      const p = PARTS[part];
+      tidy(); const p = PARTS[part];
       who.innerHTML = o.keys.map(k => `<button type="button" data-k="${esc(k)}" class="${k === key ? 'on' : ''}">${esc(k)}</button>`).join('');
       const tx = (cc.querySelector('.rdT') || {}).scrollLeft || 0;
       cc.innerHTML = `<div class="rdT">${PARTS.map((x, i) => x[1] === 'sp' && !anyX() ? '' : `<button type="button" data-p="${i}" class="${i === part ? 'on' : ''}">${x[0]}${partNew(x) ? '<em></em>' : ''}</button>`).join('')}</div>`
-        + (p[1] === 'bike' ? shop() : p[1] === 'sp' ? EXTRA.map(x => nm(x[0], x[1], x[2])).join('') : (wornAt() ? worn(wornAt()) : '') + sw(p[1], BS && wornAt() ? `${p[0]} 색. 어떤 ${p[0]}을 사도 이 색으로 보여요` : p[0] + ' 색')
+        + (p[1] === 'bike' ? shop() : p[1] === 'sp' ? EXTRA.map(x => nm(x[0], x[1], x[2])).join('') : (wornAt() ? worn(wornAt()) : '') + sw(p[1], BS && wornAt() ? `${p[0]} 색. ${p[0]}을 사도 이 색은 그대로예요` : p[0] + ' 색')
         + (p[2] ? nm(p[2], '무늬', p[4]) + (L[p[2]] || p[2] === 'hp' ? sw(p[3], p[5]) : '') : p[3] ? sw(p[3], p[5]) : ''));
       cc.querySelector('.rdT').scrollLeft = tx;
       q('[data-a="undo"]').disabled = !undo.length; desk();
       if (BS) cc.querySelectorAll('.rdG canvas').forEach(c => { const g2 = c.getContext('2d'); if (!g2) return; const k = item(c.parentNode.dataset.b); if (isP(k)) GR.pic(g2, k, 6, 5, 288, 166, L); else BS.fit(g2, k, 6, 4, 288, 168, true); });
 
     }
-    function put(n, back) { if (!back) { undo.push(L); if (undo.length > 30) undo.shift(); } L = n; if (wornAt()) see = ''; o.set(key, pack(L)); paint(); }
+    function put(n, back) { if (!back) { undo.push(L); if (undo.length > 30) undo.shift(); } L = n; o.set(key, pack(L)); paint(); }
     el.onclick = e => {
       const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
-      if (d.k) { if (o.may && !o.may(d.k)) { close(); o.ask(d.k); return; } key = d.k; if (PARTS[part][1] === 'sp') part = 0; if (o.pick) o.pick(key); L = Object.assign({}, o.look(key)); undo = []; meet(); if (isBike()) { aim(); } else see = ''; const x = who.scrollLeft; paint(); who.scrollLeft = x; }
-      else if (d.p) { part = +d.p; if (isBike()) kind = 'b'; aim(); paint(); cc.scrollTop = 0; }
-      else if (d.kind) { const old = kind; kind = d.kind; if (kind === 'x') see = BS.AUR; else if (kind === 'b' || kind[0] === 'p') { aim(); } else if (old !== kind) see = kindOf(bk(key).use) === kind ? bk(key).use : kind === 'a' ? '' : BS.LIST.find(k => k.carbon && !k.x).id; const x = old[0] === 'p' || kind[0] === 'p'; paint(); if (x) cc.scrollTop = 0; }
-      else if (d.b != null) { see = d.b; const y = cc.scrollTop; paint(); cc.scrollTop = y; }
+      if (d.k) { if (o.may && !o.may(d.k)) { close(); o.ask(d.k); return; } key = d.k; tryOn = {}; tip = ''; if (PARTS[part][1] === 'sp') part = 0; if (o.pick) o.pick(key); L = Object.assign({}, o.look(key)); undo = []; meet(); if (isBike()) { aim(); } else see = ''; const x = who.scrollLeft; paint(); who.scrollLeft = x; }
+      else if (d.p) { part = +d.p; tip = ''; if (isBike()) kind = 'b'; aim(); paint(); cc.scrollTop = 0; }
+      else if (d.kind) { const old = kind; kind = d.kind; tip = ''; if (kind === 'x') { see = BS.AUR; wearTry(see); } else if (kind === 'b' || kind[0] === 'p') { aim(); } else see = virt(key).use; const x = old[0] === 'p' || kind[0] === 'p'; paint(); if (x) cc.scrollTop = 0; }
+      else if (d.b != null) { const s = slot(d.b); if (s && tryOn[s] === d.b) { delete tryOn[s]; tip = ''; aim(); } else { see = d.b; wearTry(see); } const y = cc.scrollTop; paint(); cc.scrollTop = y; }
       else if (d.a === 'ride') { o.bikes && o.bikes.ride(key, see); const y = cc.scrollTop; paint(); cc.scrollTop = y; if (o.changed) o.changed(); }
       else if (d.a === 'buy') buy(see);
+      else if (d.a === 'mine') { tryOn = {}; tip = ''; aim(); const y = cc.scrollTop; paint(); cc.scrollTop = y; }
       else if (d.a === 'need') { more = !more; const y = cc.scrollTop; paint(); cc.scrollTop = y; }
       else if (d.c) {
         const v = +d.v, n = { [d.c]: v }; if (L[d.c] === v) return;
@@ -360,16 +436,22 @@
       raf = requestAnimationFrame(frame); const dt = clamp((ms - last) / 1000, 0, .1); last = ms; ph = (ph + dt * 7) % 6.2832;
       const r = cv.parentNode.getBoundingClientRect(), dp = Math.min(2, window.devicePixelRatio || 1), w = Math.round(r.width * dp), h = Math.round(r.height * dp); if (!w || !h) return;
       if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
-      if (onShop()) {   // 상점에서는 옆에서 본 자전거를, 입는 것을 골랐으면 그것을 크게. 이름과 단추 자리는 비워 둬요
-        const sk = item(see), b0 = bk(key), sb = isP(sk) ? BS.get(sk.x ? BS.AUR : b0.use, PAL[L.bik][1], L) : sk, nt = sb.id === BS.AUR, top = 8 * dp, bot = (q('.rdK').offsetHeight + 6) * dp, sky = g.createLinearGradient(0, 0, 0, h); sky.addColorStop(0, nt ? 'rgb(18,20,40)' : 'rgb(104,112,136)'); sky.addColorStop(1, nt ? 'rgb(34,36,58)' : 'rgb(62,68,86)'); g.fillStyle = sky; g.fillRect(0, 0, w, h); ofs += dt * 2.2;
-        if (isP(sk) && GR.WORN.includes(sk.s)) GR.pic(g, sk, 14 * dp, top + 6 * dp, w - 28 * dp, Math.max(20, h - top - bot - 12 * dp), L); else BS.fit(g, dress(sb, b0, isP(sk) ? sk : null), 10 * dp, top, w - 20 * dp, Math.max(20, h - top - bot), false, ofs); return;
+      const v = virt(key), qh = q('.rdQ').offsetHeight, kh = q('.rdK').offsetHeight;   // 알림 줄과 이름 단추 자리는 비워 둬요
+      if (isBike() && BS) {   // 자전거 칸에서는 옆에서 본 자전거를
+        const sb = dress(v), nt = sb.id === BS.AUR, top = (8 + qh) * dp, bot = (kh + 6) * dp, sky = g.createLinearGradient(0, 0, 0, h); sky.addColorStop(0, nt ? 'rgb(18,20,40)' : 'rgb(104,112,136)'); sky.addColorStop(1, nt ? 'rgb(34,36,58)' : 'rgb(62,68,86)'); g.fillStyle = sky; g.fillRect(0, 0, w, h); ofs += dt * 2.2;
+        BS.fit(g, sb, 10 * dp, top, w - 20 * dp, Math.max(20, h - top - bot), false, ofs); return;
       }
-      const H = h * .62, sz = mix(1.08, clamp(o.size ? o.size(key) : 1, .74, 1.3), .4), foot = h - 14 * dp, sc = Math.min((foot - 10 * dp) / (L.hat ? 2.25 : 2.05), w / 1.15), sky = g.createLinearGradient(0, 0, 0, H);
+      low += (kh - low) * Math.min(1, dt * 12); if (Math.abs(kh - low) < .5) low = kh; const look = Object.assign({}, L, { wear: GR ? GR.wear(v) : '' }), H = h * .62 - low * dp * .6, sz = mix(1.08, clamp(o.size ? o.size(key) : 1, .74, 1.3), .4), M = L.hat || GR && (GR.fits(v).m || {}).t === 3 ? 2.25 : 2.05, foot = h - (14 + low) * dp, sc = Math.min((foot - 10 * dp) / M, w / 1.15), sky = g.createLinearGradient(0, 0, 0, H);
       sky.addColorStop(0, 'rgb(20,22,52)'); sky.addColorStop(1, 'rgb(70,62,128)'); g.fillStyle = sky; g.fillRect(0, 0, w, H); g.fillStyle = 'rgb(150,112,78)'; g.fillRect(0, H, w, h - H);
-      g.fillStyle = 'rgba(0,0,0,.4)'; g.beginPath(); g.ellipse(w / 2, foot, sc * .4, sc * .08, 0, 0, 7); g.fill();
-      if (L.fx) trail(g, { fx: L.fx, t: ms / 1000, x: w / 2, y: foot, sc: sc * sz, k: 1 });
-      const rb = ride(key); if (rb && rb.gb) streak(g, { x: w / 2, y: foot, sc: sc * sz, k: .5, c: rb.gb });
-      g.save(); g.translate(w / 2, foot); g.scale(sc * sz, sc * sz); draw(g, { look: L, bike: rb, ph, cad: 95, roll: ph, air: false }); g.restore();
+      const zm = wornAt(), near = zm === 'g' || zm === 's', R = near ? Math.min(w * .17, (foot - 52 * dp) * .42) : 0, cx = R > 20 * dp ? w * .58 : w / 2;   // 장갑과 신발은 작아서, 옆에 동그랗게 크게도 보여 줘요
+      g.fillStyle = 'rgba(0,0,0,.4)'; g.beginPath(); g.ellipse(cx, foot, sc * .4, sc * .08, 0, 0, 7); g.fill();
+      if (L.fx) trail(g, { fx: L.fx, t: ms / 1000, x: cx, y: foot, sc: sc * sz, k: 1 });
+      const rb = BS && BS.get(v.use, PAL[L.bik][1], L); if (rb && rb.gb) streak(g, { x: cx, y: foot, sc: sc * sz, k: .5, c: rb.gb });
+      g.save(); g.translate(cx, foot); g.scale(sc * sz, sc * sz); draw(g, { look, bike: rb, ph, cad: 95, roll: ph, air: false }); g.restore();
+      if (R <= 20 * dp) return;
+      const X = R + 8 * dp, Y = foot - R + 4 * dp, z = R / (zm === 'g' ? .19 : .3);
+      g.save(); g.beginPath(); g.arc(X, Y, R, 0, 7); g.fillStyle = 'rgb(84,80,132)'; g.fill(); g.clip(); g.translate(X, Y); g.scale(z, z); g.translate(zm === 'g' ? .385 : 0, zm === 'g' ? .93 : .25); draw(g, { look, bike: rb, ph, cad: 95, roll: ph, air: false }); g.restore();
+      g.beginPath(); g.arc(X, Y, R, 0, 7); g.lineWidth = 2 * dp; g.strokeStyle = 'rgb(244,244,244)'; g.stroke();
     }
     if (o.part === 'bike') part = PARTS.findIndex(x => x[1] === 'bike'); meet(); kind = 'b'; aim(); paint(); raf = requestAnimationFrame(frame);
     const onB = () => { if (!document.contains(el)) { window.removeEventListener('daese-bikes', onB); return; } if (isBike() || wornAt()) { const y = cc.scrollTop; paint(); cc.scrollTop = y; } }; window.addEventListener('daese-bikes', onB);   // 기록장에서 땀방울이 새로 왔어요
@@ -416,5 +498,5 @@
     el.onclick = e => { const b = e.target.closest('button'); if (!b && e.target !== el) return; el.remove(); if (b && b.dataset.a === 'go') o.open(); };
     host.appendChild(el); return !!l;
   }
-  window.DaeseRider = { tube, crown, topMark, helMark, star, gift, lock, draw, trail, streak, LOCKS, lockOf, PAL, TOPS, HELS, KITS, KEYS, pack, parse, base, random, editor, rgb, mixC, lum, inkOn, rr, SKIN };
+  window.DaeseRider = { tube, crown, topMark, wearOf, wearTop, wearHel, wearPeak, wearCuff, wearCap, wearShoe, trim, glowLine, helMark, star, gift, lock, draw, trail, streak, LOCKS, lockOf, PAL, TOPS, HELS, KITS, KEYS, pack, parse, base, random, editor, rgb, mixC, lum, inkOn, rr, SKIN };
 })();
