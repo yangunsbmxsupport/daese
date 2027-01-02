@@ -1,6 +1,6 @@
 /* 땀방울 상점의 부품(휠·크랭크·핸들바)과 옷가지(헬멧·옷·장갑·신발), 장비 공격력이에요 (live/rider.js, live/bikes.js와 같이 받아요).
    - 공격력은 모글 왕국에서만 써요. 경기 화면의 빠르기와 훈련 기록에는 아무 영향이 없어요.
-   - 헬멧·옷·장갑·신발은 어떤 것을 사도 꾸미기에서 고른 색으로 보여요. 색 고르기는 공짜예요.
+   - 헬멧·옷·장갑·신발은 꾸미기에서 고른 색 그대로 보이고, 산 것은 등급만큼 티가 나요 (rider.js의 wear*). 색 고르기는 공짜예요.
    - 이름은 실제로 팔리는 물건이에요. 로고는 안 쓰고 색과 모양은 우리가 지어요. 오로라 전용 부품은 우리가 지어낸 거예요.
    - 아이디는 '칸-이름-등급'이에요. 등급 숫자로 값이 정해지고 기록장(Code.gs)도 같은 표를 써요. 한 번 올린 아이디는 바꾸거나 지우지 말아요 (산 아이가 있어요).
    - 색은 모두 rgb 숫자로 적어요. */
@@ -34,6 +34,8 @@
     const id = own.includes(f) && !(BY[f].x && !au) ? f : best; return id ? BY[id] : null;
   }
   const fits = b => { const o = {}; for (const [s] of SLOTS) o[s] = fitted(b, s); return o; };
+  /** 경기 캐릭터에 그릴 등급 네 자리: 헬멧·옷·장갑·신발 (0이면 안 산 것). live/rider.js가 look.wear로 받아요 */
+  const wear = b => { const f = fits(b || {}); return [...WORN].map(s => f[s] ? f[s].t : 0).join(''); };
   /** 배지로 연 헬멧(m)과 옷(t)의 공격력. 안 받았으면 0 */
   function gifts(badges) {
     const o = { m: 0, t: 0 }, R = window.DaeseRider; if (R) for (const l of R.LOCKS) { const v = (WEAR[l[0]] || {})[l[1]], s = l[0] === 'hp' ? 'm' : 't'; if (v && (badges || []).includes(l[2])) o[s] = Math.max(o[s], v); } return o;
@@ -238,5 +240,5 @@
     else { if (L) { const [a, b] = duo(L, 'glv', p.b); p = Object.assign({}, p, { a, b }); } g.save(); g.translate(99, 45); g.rotate(.16); g.scale(-1.24, 1.24); glove(g, p, true); g.restore(); g.save(); g.translate(54, 46); g.rotate(-.1); g.scale(1.3, 1.3); glove(g, p); g.restore(); }
     g.restore();
   }
-  window.DaeseGear = { BIKE, SLOTS, LIST, PRICE, NEED, BONUS, BASE, WEAR, WORN, room, gifts, get: id => BY[id] || null, tier, slotOf, fits, sum, atk, cost, pic };
+  window.DaeseGear = { BIKE, SLOTS, LIST, PRICE, NEED, BONUS, BASE, WEAR, WORN, room, gifts, get: id => BY[id] || null, tier, slotOf, fits, wear, sum, atk, cost, pic };
 })();
