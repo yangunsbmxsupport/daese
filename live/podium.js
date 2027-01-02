@@ -134,6 +134,7 @@
         const ok = r => t >= T0 + won.indexOf(r) * STEP + STEP * .62, lift = ease((t - all) / .5);
         // 메달 걸어 주는 어른: 오른쪽에서 걸어와 아이 뒤에 서서, 머리 위로 목에 걸어 줘요 (얼굴을 안 가려요)
         const spot = r => ({ x: AT[r.rank], y: -BLOCK[r.rank] - Math.max(0, headTop(1.06) - headTop(r.h) + .3) }), out = { x: W / sc / 2 + .6, y: 0 };
+        const hand = (v, r) => { if (v.med) medal(g, cx + v.med.x * sc, y0 + v.med.y * sc, v.med.r * sc, r.rank, v.med.w); at(v.x, v.y, 1, () => giverArms(g, v)); };
         let gv = null;
         if (won.length && t > .2 && t < all + 2.6) {
           // 걷기: 들어오기, 옆 아이 뒤로 옮기기, 다 걸어 주고 나가기
@@ -144,7 +145,7 @@
             const m = { x: gv.x, y: u > .46 ? mix(y1, y2, dn) : mix(gv.y - 1.08, y1, up), r, w: wd }; if (on1) gv.med = m; gv.reach = on1 ? 1 : 1 - ease((u - .62) / .12);
             const wide = on1 ? wd : mix(.125, .3, ease((u - .62) / .08)); gv.hands = [-1, 1].map(sd => [m.x - gv.x + sd * wide * r, (on1 ? m.y : y2) - gv.y]);
           }
-          at(gv.x, gv.y, 1, () => { if (!gv.hands) giverArms(g, gv); giver(g, gv); });
+          gv.front = now && u >= .3; at(gv.x, gv.y, 1, () => giver(g, gv)); if (!gv.front) hand(gv, now);   // 걷는 동안은 팔도 아이들 뒤에
         }
         // 시상대
         for (const n of [2, 3, 1]) {
@@ -157,7 +158,7 @@
         const person = (r, x, y, k, j, medl) => at(x, y, k, () => stand(g, { look: r.look, h: r.h, up: medl == null ? lift : Math.max(lift, medl), clap: medl != null && !won.includes(r) ? t + j * .37 : t > T0 && medl == null ? t + j * .37 : won.includes(r) && now && now !== r && !ok(r) ? t + j * .37 : null, ph: t + j * 1.3, glad: party || (medl || 0) > .2 || (medl == null && t > T0), med: won.includes(r) && ok(r) ? r.rank : 0, bow: r === now ? ease((u - .3) / .14) - ease((u - .62) / .12) : 0, hop: party ? Math.max(0, Math.sin(t * 6 + j * 1.7)) * .09 * lift : 0 }));
         for (const r of won) { const tk = T0 + won.indexOf(r) * STEP + STEP * .66; person(r, AT[r.rank], -BLOCK[r.rank], 1, won.indexOf(r), ease((t - tk) / .25) * (1 - (t < all ? ease((t - tk - STEP * .34) / .3) : 0))); }
         spots.forEach((s, j) => person(s.r, s.x, s.y, s.k, j + 3, null));
-        if (gv && gv.hands) { if (gv.med) medal(g, cx + gv.med.x * sc, y0 + gv.med.y * sc, gv.med.r * sc, now.rank, gv.med.w); at(gv.x, gv.y, 1, () => giverArms(g, gv)); }
+        if (gv && gv.front) hand(gv, now);
         // 이름과 잘한 것
         const lab = (r, x, y, wd, big, sub, col, fit) => { const px = sc * big; fs(px, NUM, 800); const q = Math.min(wd, g.measureText(r.key).width + px * .5), X = cx + x * sc, Y = y0 + y * sc; rr(g, X - q / 2, Y, q, px * 1.14, px * .2); g.fillStyle = 'rgb(28,30,40)'; g.fill(); g.fillStyle = rgb(r.col); g.fillRect(X - q / 2 + px * .15, Y + px * 1.04, q - px * .3, px * .1); txt(r.key, X, Y + px * .89, px, 'rgb(255,255,255)', NUM, 800, wd - px * .3); txt(sub, X, Y + px * 1.14 + sc * .19, sc * (big > .25 ? .175 : .14 * fit), col, '"Noto Sans KR",sans-serif', 700, wd); };
         for (const r of won) lab(r, AT[r.rank], .07, sc * 1.02, .27, `${r.fin.toFixed(1)}초`, ok(r) ? rgb(METAL[r.rank]) : 'rgb(225,228,240)');
