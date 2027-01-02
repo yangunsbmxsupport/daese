@@ -131,5 +131,25 @@
     return n;
   }
 
-  Object.assign(A.now, { more, air }); window.DaeseKingdomWorld = { T, PROF, add: (id, th) => { T[id] = th; }, has: id => id === 'gc' || !!T[id], boss, shot, mapKit, tube, blob, soft, pathOf, OUT, BLACK, WHITE };
+  // ---------- 스테이지를 짧게 적는 틀: 이름, 구간, 하늘, 모글 크기, 숫자들. 할 일(say)은 여기서 한 가지 말투로 만들어요 ----------
+  const long = s => s >= 60 && s % 60 === 0 ? `${s / 60}분` : `${s}초`, hd = p => p >= .9 ? 3 : p >= .8 ? 2 : 1, pulse = (as, name, c, sky, amp, p, cnt, dur, gap, say, o) => Object.assign({ name, c, sky, amp, k: 'pulse', as, D: 5, p, cnt, ok: cnt - 1, gap, dur, hard: hd(p), say: `${say} ${dur}초 빠르게`, more: '캐릭터가 알아서 넘어요' }, o);
+  const ST = {
+    /** 조금씩 올리기: list 단계마다의 세기, sec 한 단계 */
+    up: (name, c, sky, amp, list, sec, o) => Object.assign({ name, c, sky, amp, k: 'steps', D: 10, list, sec, hard: hd(list[list.length - 1]), say: `${sec}초마다 조금씩 더 빠르게` }, o),
+    /** 같은 속도로 버티기 */
+    keep: (name, c, sky, amp, p, need, tol, o) => Object.assign({ name, c, sky, amp, k: 'band', p, tol: tol || 10, need, lim: need + 30, hard: need > 40 ? 2 : 1, say: `같은 속도로 ${need}초 그대로` }, o),
+    /** 빠르게 올려서 D초 */
+    go: (name, c, sky, amp, D, p, o) => Object.assign({ name, c, sky, amp, k: 'avg', D: D > 45 ? 60 : 30, p, win: D, hard: hd(p), say: `빠르게 올린 뒤 ${long(D)} 그대로` }, o),
+    /** 빠르게와 천천히 번갈아 */
+    sig: (name, c, sky, amp, p, cnt, sec, o) => Object.assign({ name, c, sky, amp, k: 'lights', D: 5, p, lo: .5, cnt, sec, ramp: 3, hard: hd(p), say: `${sec}초 빠르게, ${sec}초 천천히` }, o),
+    /** 밀려오는 것 뚫기: what '모래바람이' */
+    gust: (name, c, sky, amp, p, cnt, what, did, o) => pulse('gust', name, c, sky, amp, p, cnt, 7, 14, `${what} 오면`, Object.assign({ more: undefined, did }, o)),
+    jump: (name, c, sky, amp, p, cnt, gap, o) => pulse('jump', name, c, sky, amp, p, cnt, 5, gap, '큰 모글이 오면', o),
+    ghost: (name, c, sky, amp, p, o) => Object.assign({ name, c, sky, amp, k: 'ghost', D: 60, p, win: 60, hard: hd(p), say: '그림자보다 빠르게 1분' }, o),
+    me: (name, c, sky, amp, p, o) => Object.assign({ name, c, sky, amp, k: 'ghost', me: 1, D: 60, p, win: 60, hard: 3, say: '어제의 나보다 빠르게 1분' }, o),
+    relay: (name, c, sky, amp, p, cnt, sec, o) => Object.assign({ name, c, sky, amp, k: 'swap', D: 10, p, cnt, sec, ramp: 3, hard: 2, say: '우리 팀 차례엔 빠르게, 아니면 천천히' }, o),
+    slip: (name, c, sky, amp, D, p, o) => Object.assign({ name, c, sky, amp, k: 'slip', D: D > 45 ? 60 : 30, p, win: D, hard: 3, say: `빠르게 올린 뒤 ${long(D)} 그대로`, more: '갑자기 느려지면 미끄러져요' }, o)
+  };
+
+  Object.assign(A.now, { more, air }); window.DaeseKingdomWorld = { ST, T, PROF, add: (id, th) => { T[id] = th; }, has: id => id === 'gc' || !!T[id], boss, shot, mapKit, tube, blob, soft, pathOf, OUT, BLACK, WHITE };
 })();

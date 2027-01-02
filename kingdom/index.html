@@ -36,18 +36,21 @@ body{height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidd
 <button id="ped" hidden>누르고<br>있으면<br>페달</button>
 <script src="../live/rider.js?v=1"></script>
 <script src="../live/kingdom-art.js?v=2"></script>
-<script src="../live/kingdom-world.js?v=1"></script>
-<script src="../live/kingdom-kr.js?v=1"></script>
-<script src="../live/kingdom-places.js?v=1"></script>
-<script src="../live/kingdom.js?v=3"></script>
+<script src="../live/kingdom-world.js?v=3"></script>
+<script src="../live/kingdom-kr.js?v=2"></script>
+<script src="../live/kingdom-as.js?v=1"></script>
+<script src="../live/kingdom-drill.js?v=1"></script>
+<script src="../live/kingdom-legs.js?v=1"></script>
+<script src="../live/kingdom-places.js?v=3"></script>
+<script src="../live/kingdom.js?v=5"></script>
 <script>
 /* 센서 없이 눌러 보는 미리 보기예요. 아이들도 기록도 모두 지어낸 것이고 아무것도 저장하지 않아요 */
 (function () {
   const P = new URLSearchParams(location.search), $ = id => document.getElementById(id), NAMES = ['HGD', 'KCS', 'LYH', 'CDW', 'JSB', 'OHJ', 'BGT', 'SMK', 'YNR', 'GTH', 'NEU'], B5 = [170, 158, 182, 149, 176, 163, 190, 154, 168, 180, 146];
   let n = +P.get('n') || 8, auto = P.get('auto') !== '0', hold = false; const weak = +P.get('k') || 1;
-  const KIDS = NAMES.map((key, i) => { const b = B5[i], at = DaeseKingdom.PLACES.find(p => p.id === P.get('place')) || DaeseKingdom.PLACES[0]; return { key, role: i % 6, look: DaeseRider.base(i), h: 128 + (i * 7) % 34, cad: 0, atk: P.has('gear') ? [100, 140, 190, 100, 260, 120, 100, 160, 110, 130, 100][i] : at.atk, rec: { 5: b, 10: b * .96, 30: b * .82, 60: b * .63 } }; });
+  const KIDS = NAMES.map((key, i) => { const b = B5[i], at = DaeseKingdom.PLACES.find(p => p.id === P.get('place')) || DaeseKingdom.PLACES[0]; return { key, role: i % 6, look: DaeseRider.base(i), h: 128 + (i * 7) % 34, cad: 0, atk: P.has('gear') ? [100, 140, 190, 100, 260, 120, 100, 160, 110, 130, 100][i] : at.atk, rec: { 5: b, 10: b * .96, 30: b * .82, 60: b * .63 }, base: { 30: b * .74, 60: b * .59, 120: b * .55 } }; });
   let adm = P.has('adm'); const LV = {}, places = {}; for (const p of DaeseKingdom.PLACES) places[p.id] = { done: P.has('done') ? +P.get('done') : 9, won: false, tries: +P.get('tries') || 0, best: +P.get('best') || 0 };   // 미리 보기는 모든 곳이 열려 있어요
-  const api = DaeseKingdom.mount($('kg'), { oops: e => window.kgOops(String(e && e.message || e)), admin: () => adm, levels: () => LV, saveLevel: (id, v) => { if (v) LV[id] = v; else delete LV[id]; }, riders: () => { const L = KIDS.slice(0, n), q = window.kingdom; if (q && !P.has('gear')) for (const k of L) k.atk = q._.place.atk; return L; }, openAll: true, place: P.get('place'), progress: { places, seen: { pro: P.has('go') || P.has('place') } } }); window.kingdom = api;
+  const api = DaeseKingdom.mount($('kg'), { oops: e => window.kgOops(String(e && e.message || e)), admin: () => adm, levels: () => LV, saveLevel: (id, v) => { if (v) LV[id] = v; else delete LV[id]; }, riders: () => { const L = KIDS.slice(0, n), q = window.kingdom; if (q && !P.has('gear')) for (const k of L) k.atk = q._.place.atk; return L; }, openAll: true, seed: P.has('seed') ? +P.get('seed') : undefined, place: P.get('place'), progress: { places, seen: { pro: P.has('go') || P.has('place') } } }); window.kingdom = api;
   let lag = {};
   function pedal(dt) { KIDS.slice(0, n).forEach((d, i) => { let w = api.want(d.key); if (i === 0 && !auto) { const m = api._.M; w = hold ? d.rec[5] * 1.03 : 0; void m; d.cad += (w - d.cad) * (1 - Math.exp(-dt * (hold ? .9 : .55))); return; } const q = lag[d.key] = (lag[d.key] || 0) + (w * weak - (lag[d.key] || 0)) * (1 - Math.exp(-dt * 2.4)); d.cad = Math.max(0, q * (1 + .03 * Math.sin(performance.now() / 700 + i * 2)) + (Math.random() - .5) * 3); }); }
   setInterval(() => pedal(.1), 100);

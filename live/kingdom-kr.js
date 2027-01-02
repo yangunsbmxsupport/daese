@@ -112,7 +112,7 @@
       { name: '돌다리 리듬', c: '강화 2구간', sky: 'dusk', amp: .6, k: 'band', p: .62, tol: 10, need: 40, lim: 70, hard: 2, say: '같은 속도로 40초 그대로' },
       { name: '노을 이어달리기', c: '강화 2구간', sky: 'dusk', amp: .75, k: 'swap', D: 10, p: .82, cnt: 6, sec: 9, ramp: 3, hard: 2, say: '우리 팀 차례엔 빠르게, 아니면 천천히' },
       { name: '고인돌 계단', c: '강화 2구간', sky: 'dusk', amp: .8, k: 'steps', D: 10, list: [.5, .6, .7, .8, .9], sec: 11, hard: 2, say: '11초마다 조금씩 더 빠르게' },
-      { name: '진흙탕 질주', c: '강화 3구간', sky: 'rain', amp: .85, k: 'slip', D: 60, p: .87, win: 60, hard: 3, say: '빠르게 올린 뒤 1분 그대로', more: '갑자기 느려지면 미끄러져요' },
+      { name: '진흙탕 질주', c: '강화 3구간', sky: 'rain', amp: .85, k: 'slip', D: 30, p: .85, win: 30, hard: 3, say: '빠르게 올린 뒤 30초 그대로', more: '갑자기 느려지면 미끄러져요' },
       { name: '노을 그림자', c: '강화 3구간', sky: 'dusk', amp: .85, k: 'ghost', D: 60, p: .93, win: 60, hard: 3, say: '그림자보다 빠르게 1분' },
       { name: '마지막 점프', c: '강화 3구간', sky: 'night', amp: .5, k: 'pulse', as: 'jump', D: 5, p: .9, cnt: 7, ok: 6, gap: 12, dur: 5, hard: 3, say: '큰 모글이 오면 5초 빠르게', more: '캐릭터가 알아서 넘어요' }
     ],
@@ -173,7 +173,7 @@
       { name: '솔숲 그림자', c: '양양 2구간', sky: 'day', amp: .8, k: 'ghost', D: 60, p: .92, win: 60, hard: 2, say: '그림자보다 빠르게 1분' },
       { name: '절벽 오르기', c: '양양 2구간', sky: 'wind', amp: .85, k: 'steps', D: 10, list: [.55, .65, .75, .85, .92], sec: 11, hard: 3, say: '11초마다 조금씩 더 빠르게' },
       { name: '날아라 더블 점프', c: '양양 3구간', sky: 'day', amp: .5, k: 'pulse', as: 'jump', D: 5, p: .9, cnt: 7, ok: 6, gap: 11, dur: 5, hard: 3, say: '큰 모글이 오면 5초 빠르게', more: '캐릭터가 알아서 넘어요' },
-      { name: '폭우 속 해변', c: '양양 3구간', sky: 'rain', amp: .9, k: 'slip', D: 60, p: .9, win: 60, hard: 3, say: '빠르게 올린 뒤 1분 그대로', more: '갑자기 느려지면 미끄러져요' },
+      { name: '폭우 속 해변', c: '양양 3구간', sky: 'rain', amp: .9, k: 'slip', D: 30, p: .84, win: 40, hard: 3, say: '빠르게 올린 뒤 40초 그대로', more: '갑자기 느려지면 미끄러져요' },
       { name: '어제의 나', c: '양양 3구간', sky: 'night', amp: .95, k: 'ghost', me: 1, D: 60, p: .96, win: 60, hard: 3, say: '어제의 나보다 빠르게 1분' }
     ],
     rock: { name: '날아오는 물덩이', say: '물덩이가 오면 5초 빠르게', more: '캐릭터가 알아서 넘어요' }, noun: '물덩이를', list: ['warm', 'band', 'swap', 'rocks', 'sneak', 'tug', 'save', 'sneak', 'blast', 'lights', 'all90', 'save', 'sneak', 'rocks', 'blast'], more: ['band', 'rocks', 'sneak', 'save', 'swap'],
