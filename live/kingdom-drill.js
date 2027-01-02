@@ -26,11 +26,19 @@
     const a = trim(L.map(r => +r.b30)), b = trim(L.map(r => +r.b60)), two = L.filter(r => +r.b120 > 20).map(r => +r.b120), guess = L.filter(r => +r.min <= 15 && +r.avg > 20).map(r => (+r.avg + +r.b60) / 2);
     return { 30: a, 60: b, 120: two.length ? trim(two) : guess.length ? Math.min(b, trim(guess)) : b * .93, n: L.length };
   }
-  /** 기록이 모자란 아이: 있는 길이로 나머지를 어림해요. 하나도 없으면 null (첫 번은 재는 판이 돼요) */
+  /** 기록이 모자란 아이: 있는 길이로 나머지를 어림해요. 하나도 없으면 null (먼저 byAge로 나이에 맞춰 정하고, 나이도 모르면 첫 번이 재는 판이 돼요) */
   function fillBase(d) {
     const b = Object.assign({}, d.base || {}), r = d.rec || {}; for (const k of [30, 60]) if (!(b[k] > 0) && r[k] > 0) b[k] = r[k] * .87;
-    if (!(b[30] > 0)) { if (b[60] > 0) b[30] = b[60] / .8; else if (b[120] > 0) b[30] = b[120] / .76; else return null; } if (!(b[60] > 0)) b[60] = b[30] * .8; if (!(b[120] > 0)) b[120] = b[60] * .95; return { 30: +b[30], 60: +b[60], 120: +b[120] };
+    if (!(b[30] > 0)) { if (b[60] > 0) b[30] = b[60] / .8; else if (b[120] > 0) b[30] = b[120] / .76; else return null; } if (!(b[60] > 0)) b[60] = b[30] * .8; if (!(b[120] > 0)) b[120] = b[60] * .95; return { 30: +b[30], 60: +b[60], 120: +b[120], age: b.age || 0 };   // age: 나이로 어림한 시작 값. '처음보다 30%' 칭찬은 자기 기록이 생긴 뒤에만 해요
   }
+  /** 기록이 하나도 없는 아이는 나이로 시작 값을 정해요: 나이가 가장 가까운 아이들 가운데 느린 절반의 평균 (처음부터 너무 높지 않게).
+      kids: [{ age, base, n 기록 수 }]. 기록이 두 번 이상인 아이만 봐요. 자기 기록이 한 번이라도 생기면 baseOf가 먼저예요. 나이를 모르거나 견줄 아이가 없으면 null */
+  function byAge(age, kids) {
+    const L = (kids || []).filter(k => k && k.base && +k.age > 0 && (k.n == null || k.n >= 2)); if (!(+age > 0) || !L.length) return null; const d = Math.min(...L.map(k => Math.abs(k.age - age)));
+    const near = L.filter(k => Math.abs(k.age - age) <= d + .01).sort((a, b) => a.base[30] - b.base[30]), low = near.slice(0, Math.ceil(near.length / 2)), o = { age: 1 }; for (const l of LEN) o[l] = mean(low.map(k => k.base[l])); return o;
+  }
+  /** 대회 연령 부문의 나이. 'Boys 7,8(통합): Boys 8(초2)' → 8, 'Boys 5,6' → 5.5 */
+  const ageOf = s => { const m = String(s || '').replace(/\(.*?\)/g, '').split(':').pop().match(/\d+/g); return m ? mean(m.map(Number)) : 0; };
   /** 파리까지 올릴 몫. 이미 빠른 아이는 조금만 (30초 평균 150까지 30%, 170이면 20%, 190부터 10%) */
   const growOf = (base, grow) => { const v = base[30]; return grow / 100 * (v <= 150 ? 1 : v >= 190 ? 1 / 3 : v <= 170 ? 1 - (v - 150) / 60 : 2 / 3 - (v - 170) / 60); };
   /** i번째(0~32) 보스에서 이 아이의 목표. now 요즘 평균. 요즘 평균보다 너무 멀면 장비가 채워 줄 수 있는 데까지만 올려요 */
@@ -50,5 +58,5 @@
     let pool = L.reduce((a, k) => a + clamp(k.q - 1, 0, .2), 0); const want = k => Math.min(c.share / 100, Math.max(0, 1 - k.q - k.g)), miss = L.reduce((a, k) => a + want(k), 0), part = miss > 0 ? Math.min(1, pool / miss) : 0;
     for (const k of L) { k.s = want(k) * part; const v = k.q + k.g + k.s; k.f = v >= .9999 ? 1 + clamp(k.q - k.e, 0, .2) * .8 : Math.max(.1, 1 - 4 * (1 - v)); } return L;
   }
-  window.DaeseKingdomDrill = { SET, LEN, WARM, COOL, LEAD, FADE, CAP, area0, baseOf, fillBase, growOf, target, paris, plan, restOf, total, score, trim };
+  window.DaeseKingdomDrill = { SET, LEN, WARM, COOL, LEAD, FADE, CAP, area0, baseOf, byAge, ageOf, fillBase, growOf, target, paris, plan, restOf, total, score, trim };
 })();
