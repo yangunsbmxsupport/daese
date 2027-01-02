@@ -55,7 +55,7 @@
     const SB = L.slp === 1 ? [[.5, .06]] : L.slp === 2 ? [[.3, .035], [.62, .035]] : L.slp === 3 ? [[.3, .036], [.55, .036], [.8, .036], [1.05, .036]] : L.slp === 4 ? '|' : null;
     const cl = o.clap == null ? 0 : 1 - up, open = Math.abs(Math.sin((o.clap || 0) * 7)), wav = Math.sin((o.ph || 0) * 5) * .05 * up;
     for (const sd of [-1, 1]) {
-      const sx = sd * .222 * HW, sy = sh + .005, hx = mix(mix(sd * .33 * HW, sd * (.03 + .11 * open), cl), sd * .42 * HW + wav, up), hy = mix(mix(hip + .03 * H, sh + .2 * H, cl), sh - .43 * H, up);
+      const sx = sd * .222 * HW, sy = sh + .005, hx = mix(mix(sd * .33 * HW, sd * (.03 + .11 * open), cl), sd * .42 * HW + wav, up), hy = mix(mix(hip + .11 * H, sh + .2 * H, cl), sh - .43 * H, up);
       arm(g, sx, sy, hx, hy, .28 * H, .26 * H, sd, HW, slv, SB, SC, GL);
     }
     // 헬멧 앞모습: 얼굴 자리를 열어서 웃는 눈이 보여요
@@ -89,7 +89,7 @@
   }
   function giverArms(g, o) {
     const { H, HW, hip, sh } = body(1.06), J = [255, 61, 154];
-    for (const sd of [-1, 1]) { const rest = [sd * .32, hip + .02], to = o.hands ? o.hands[sd > 0 ? 1 : 0] : rest, x = mix(rest[0], to[0], o.reach), y = mix(rest[1], to[1], o.reach); arm(g, sd * .22 * HW, sh, x, y, .33 * H, .31 * H, sd, HW, J, null, J, FACE); }
+    for (const sd of [-1, 1]) { const rest = [sd * .32, hip + .14], to = o.hands ? o.hands[sd > 0 ? 1 : 0] : rest, x = mix(rest[0], to[0], o.reach), y = mix(rest[1], to[1], o.reach); arm(g, sd * .22 * HW, sh, x, y, .33 * H, .31 * H, sd, HW, J, null, J, FACE); }
   }
 
   /** 아이마다 잘한 것 하나 */
@@ -114,8 +114,8 @@
       },
       draw(g, W, H) {
         // 넓은 화면은 양옆에, 세로로 긴 화면은 앞줄에 서요. 더 크게 보이는 쪽을 골라요
-        const nL = Math.ceil(rest.length / 2), side = Math.max(nL, 1), w1 = 3.3 + side * 2 * .5, sA = Math.min(H / 4.25, W / w1), sB = Math.min(H / 6.1, W / Math.max(3.4, rest.length * .5 + .2)), row = rest.length > 0 && sB > sA * 1.08, sc = row ? sB : sA;
-        const labH = .66, y0 = row ? H - (H - sc * 6.1) * .5 - sc * 2.5 : H - sc * (labH + .08) - (H - sc * 4.25) * .35, cx = W / 2, gap = row ? Math.min(.62, (W / sc - .2) / Math.max(1, rest.length)) : Math.min(.66, (W / sc / 2 - 1.62) / side), fs = (px, f, w) => { g.font = `${w || 400} ${px}px ${f}`; };
+        const nL = Math.ceil(rest.length / 2), side = Math.max(nL, 1), w1 = 3.3 + side * 2 * .5, sA = Math.min(H / 4.25, W / w1), sB = Math.min(H / 6.65, W / Math.max(3.4, rest.length * .5 + .2)), row = rest.length > 0 && sB > sA * 1.08, sc = row ? sB : sA;
+        const labH = .66, y0 = row ? (H - sc * 6.65) * .5 + sc * 3.48 : H - sc * (labH + .08) - (H - sc * 4.25) * .35, cx = W / 2, gap = row ? Math.min(.62, (W / sc - .2) / Math.max(1, rest.length)) : Math.min(.66, (W / sc / 2 - 1.62) / side), fs = (px, f, w) => { g.font = `${w || 400} ${px}px ${f}`; };
         const txt = (s, x, y, px, col, f, w, max) => { fs(px, f || HAN, w); const q = g.measureText(s).width; if (max && q > max) { px *= max / q; fs(px, f || HAN, w); } g.fillStyle = col; g.fillText(s, x, y); return Math.min(q, max || q); };
         g.textAlign = 'center'; g.textBaseline = 'alphabetic';
         // 밤하늘과 조명, 관중석
@@ -154,7 +154,7 @@
           txt(String(n), X, y + h * sc * .5 + sc * (.07 + h * .2), sc * (.2 + h * .55), lit ? rgb(mixC(m, WHITE, .3)) : 'rgb(150,156,182)', NUM, 800);
         }
         // 아이들: 바깥쪽부터
-        const spots = rest.map((r, j) => row ? { r, x: (j - (rest.length - 1) / 2) * gap, y: 2.0, k: .88 } : { r, x: (j < nL ? -1 : 1) * (1.72 + gap * (.5 + (j < nL ? nL - 1 - j : j - nL)) - .1), y: 0, k: .88 });
+        const spots = rest.map((r, j) => row ? { r, x: (j - (rest.length - 1) / 2) * gap, y: 2.5, k: .88 } : { r, x: (j < nL ? -1 : 1) * (1.72 + gap * (.5 + (j < nL ? nL - 1 - j : j - nL)) - .1), y: 0, k: .88 });
         const person = (r, x, y, k, j, medl) => at(x, y, k, () => stand(g, { look: r.look, h: r.h, up: medl == null ? lift : Math.max(lift, medl), clap: medl != null && !won.includes(r) ? t + j * .37 : t > T0 && medl == null ? t + j * .37 : won.includes(r) && now && now !== r && !ok(r) ? t + j * .37 : null, ph: t + j * 1.3, glad: party || (medl || 0) > .2 || (medl == null && t > T0), med: won.includes(r) && ok(r) ? r.rank : 0, bow: r === now ? ease((u - .3) / .14) - ease((u - .62) / .12) : 0, hop: party ? Math.max(0, Math.sin(t * 6 + j * 1.7)) * .09 * lift : 0 }));
         for (const r of won) { const tk = T0 + won.indexOf(r) * STEP + STEP * .66; person(r, AT[r.rank], -BLOCK[r.rank], 1, won.indexOf(r), ease((t - tk) / .25) * (1 - (t < all ? ease((t - tk - STEP * .34) / .3) : 0))); }
         spots.forEach((s, j) => person(s.r, s.x, s.y, s.k, j + 3, null));

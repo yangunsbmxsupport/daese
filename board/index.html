@@ -453,7 +453,7 @@ const V = { apps: [], app: '', rider: '', metric: '', shown: 30, demo: false, mo
 
 // ---------- 대회 기록 (연맹 경기실적에서 가져와 races.json에 넣어 둔 것. 기록장과 따로예요) ----------
 const isRaceName = n => /^대회 /.test(n);
-const PLAY = '로라 경기';   // 경기 화면에서 달린 기록 (어림한 속도로 달린 게임). 훈련 기록에서 보기만 하고 배지·포도송이·공식 훈련·요약에는 안 세요
+const PLAY = '로라 경기';   // 경기 화면에서 달린 기록 (어림한 속도로 달린 게임). 훈련 배지·포도송이·공식 훈련·요약에는 안 세고, '경기 화면' 배지로만 따로 세요
 const notTrain = n => n === PLAY || isRaceName(n);
 const RES = '대회 결과'; // 대회별 결과 화면 (탭 이름)
 const isRace = () => isRaceName(V.app) || V.app === RES;
@@ -2104,6 +2104,19 @@ const BADGES = [
   { e: '🔄', n: '셔틀런 1000번', g: '도전', why: '셔틀런 왕복 모두 1000번 넘게 (20m·15m 합쳐서)' },
   { e: '🦾', n: '웨이트 완주', g: '도전', why: '하루에 웨이트 7종목을 모두 함' },
   { e: '🎥', n: '자세 연구가', g: '도전', why: '자세 영상 분석 5번 넘게' },
+  // 경기 화면 (live/#race). 대회에서 받은 진짜 메달과 헷갈리지 않게 이름에 '로라'를 붙여요. 메달은 세 명 넘게 달렸을 때만 (시상대와 같은 기준)
+  { e: '🟡', n: '로라 금메달', g: '경기 화면', why: '경기 화면에서 세 명 넘게 달려 1위' },
+  { e: '⚪', n: '로라 은메달', g: '경기 화면', why: '경기 화면에서 세 명 넘게 달려 2위' },
+  { e: '🟤', n: '로라 동메달', g: '경기 화면', why: '경기 화면에서 세 명 넘게 달려 3위' },
+  { e: '🎲', n: '로라 메달 삼총사', g: '경기 화면', why: '로라 금·은·동메달을 모두 받음' },
+  { e: '💎', n: '로라 메달 30개', g: '경기 화면', why: '로라 메달 30개 넘게' },
+  { e: '🧲', n: '로라 메달 10개', g: '경기 화면', why: '로라 메달 10개 넘게' },
+  { e: '🚲', n: '로라 첫 완주', g: '경기 화면', why: '경기 화면에서 처음으로 피니시까지 달림' },
+  { e: '🐎', n: '로라 완주 50번', g: '경기 화면', why: '경기 화면에서 50번 넘게 완주' },
+  { e: '🎟️', n: '로라 완주 10번', g: '경기 화면', why: '경기 화면에서 10번 넘게 완주' },
+  { e: '⏫', n: '로라 기록 단축', g: '경기 화면', why: '경기 화면 같은 경기장에서 내 기록을 깸' },
+  { e: '🌍', n: '로라 세계 일주', g: '경기 화면', why: '경기 화면 경기장을 모두 완주' },
+  { e: '✈️', n: '로라 여행자', g: '경기 화면', why: '경기 화면 경기장 3곳 넘게 완주' },
   // 퀴즈 (게임방 퀴즈는 공부라서 배지가 돼요. 게임 기록은 숨은 비밀에만)
   { e: '🧠', n: '퀴즈 왕', g: '퀴즈', why: '선수 대기실 퀴즈를 50문제 넘게 푼 아이 중 정답률 1위' },
   { e: '💫', n: '연속 정답 30', g: '퀴즈', why: '퀴즈 30문제 연달아 맞힘' },
@@ -2373,6 +2386,23 @@ function badgeMap() {
     }
     for (const r of firstAt.keys()) wasB(r, '새싹');   // 누구나 처음 2주는 새싹이었어요
   }
+  // 경기 화면: 로라 경기 탭 한 줄이 완주 한 번이에요. 등수는 기록ID 끝 숫자(race-시각-등수)에서, 몇 명이 달렸는지는 '같이 달린 선수(명)'에서 봐요
+  { const a = V.apps.find(x => x.name === PLAY), mine = new Map();
+    if (a) for (const o of a.recs) {   // 시간 순서라서 앞 기록과 바로 견줄 수 있어요
+      if (adult(o.rider)) continue;
+      const P = PLAY_TRACKS.find(p => num(o.v[p + ' 기록(초)']) && o.v[p + ' 기록(초)'] > 0); if (!P) continue;
+      if (!mine.has(o.rider)) mine.set(o.rider, { n: 0, best: new Map(), medal: [0, 0, 0] });
+      const M = mine.get(o.rider), sec = o.v[P + ' 기록(초)'], b = M.best.get(P), id = /^race-.+-(\d+)$/.exec(String(o.id || '')), rk = id ? +id[1] : 0;
+      M.n++; if (b != null && sec < b) give(o.rider, '로라 기록 단축'); if (b == null || sec < b) M.best.set(P, sec);
+      if (rk >= 1 && rk <= 3 && o.v['같이 달린 선수(명)'] >= 3) M.medal[rk - 1]++;
+    }
+    for (const [r, M] of mine) {
+      const all3 = M.medal[0] + M.medal[1] + M.medal[2];
+      give(r, '로라 첫 완주'); if (M.n >= 10) give(r, '로라 완주 10번'); if (M.n >= 50) give(r, '로라 완주 50번');
+      if (M.best.size >= 3) give(r, '로라 여행자'); if (M.best.size >= PLAY_TRACKS.length) give(r, '로라 세계 일주');
+      ['로라 금메달', '로라 은메달', '로라 동메달'].forEach((n, i) => { if (M.medal[i]) give(r, n); });
+      if (M.medal.every(Boolean)) give(r, '로라 메달 삼총사'); if (all3 >= 10) give(r, '로라 메달 10개'); if (all3 >= 30) give(r, '로라 메달 30개');
+    } }
   // 퀴즈: 기록장 퀴즈 탭 (아이마다 하루 한 줄, 그날까지 센 값). 퀴즈 왕은 그날그날 1위였으면 한 번 받은 배지로 남아요
   if (!V.demo && D.quizTab) {
     const gone = D.left ? D.left() : [], qr = D.quizTab().filter(o => o.rider && !gone.includes(o.rider) && !adult(o.rider) && o.n >= 0 && (!asOfT || new Date(o.at) < asOfT)).map(o => Object.assign({}, o, { k: dayKey(new Date(o.at)) })).sort((x, y) => x.k < y.k ? -1 : x.k > y.k ? 1 : x.n - y.n);
@@ -2779,6 +2809,10 @@ function demoData() {
   const play = sheet(PLAY, META[PLAY].cols, (f, wk) => {
     const i = Math.floor(rnd() * 2) ? 5 : 1; return { [PLAY_TRACKS[i] + ' 기록(초)']: r1([42, 40, 39, 41, 47, 47, 52][i] / (.75 + f * .25) - wk * .3 + rnd() * 2), '최고 케이던스(rpm)': Math.round(118 + 14 * f + rnd() * 10), '트랙 길이(m)': [350, 320, 310, 330, 400, 400, 450][i], '게이트 힐(m)': i === 5 ? 8 : 5, '같이 달린 선수(명)': 8 };
   }, 5, 0.4);
+  {   // 예시 등수: 같은 주에 같은 경기장을 달린 아이들끼리 빠른 차례로 (진짜 기록처럼 기록ID 끝이 등수)
+    const by = {}; play.rows.forEach(x => { const c = x.findIndex((v, i) => i > 2 && v !== ''), k = x[2].slice(-1) + 'x' + c; (by[k] = by[k] || []).push([x[c], x]); });
+    for (const k in by) by[k].sort((p, q) => p[0] - q[0]).forEach(([, x], i) => { x[2] = `race-${k}-${i + 1}`; });
+  }
   // 예시 셔틀런: 20m 왕복 수와 그때 단계·속도 (실제 20m 시각표대로)
   const SH = [7, 8, 8, 9, 9, 10, 10, 11, 11, 11, 12, 12, 13, 13, 13, 14, 14, 15, 15, 16, 16];
   const shut = sheet('셔틀런', META['셔틀런'].cols, (f, wk) => {
