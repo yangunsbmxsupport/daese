@@ -89,8 +89,8 @@
 .kgTop h2{margin:0;font:400 clamp(21px,3.4vw,34px)/1.15 ${HAN};display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
 .kgTop h2 small{font:700 14px ${NOTO};color:rgb(168,174,196)}
 .kgW{display:flex;gap:6px;overflow-x:auto;margin-top:8px;padding-bottom:2px;scrollbar-width:none}.kgW::-webkit-scrollbar{display:none}
-.kgW span{flex:none;display:flex;align-items:center;gap:5px;height:32px;padding:0 11px;border-radius:16px;background:rgba(255,255,255,.08);color:rgb(150,156,178);font:700 13px ${NOTO}}
-.kgW span.on{background:rgb(255,255,255);color:rgb(0,0,0)}
+.kg .kgW button{flex:none;min-height:38px;padding:0 13px;border-radius:19px;background:rgba(255,255,255,.1);color:rgb(178,184,204);font-size:14px}
+.kg .kgW button.on{background:rgb(255,255,255);color:rgb(0,0,0)}
 .kgA{position:relative;flex:1;min-height:0}
 .kgN{position:absolute;width:66px;height:66px;margin:-33px 0 0 -33px;padding:0!important;border-radius:50%!important;border:4px solid rgb(20,22,36)!important;background:rgb(74,78,104)!important;color:rgb(206,210,228)!important;font:800 30px/1 ${NUM}!important;box-shadow:0 5px 0 rgba(0,0,0,.45)}
 .kgN.ok{background:rgb(255,255,255)!important;color:rgb(20,22,36)!important}
@@ -110,6 +110,7 @@
 .kgR h3{margin:0 0 6px;font:400 clamp(30px,6vw,48px)/1.12 ${HAN};color:${PINK}}.kgR h3.w{color:rgb(255,255,255)}
 .kgR p{margin:6px 0;font-size:17px;line-height:1.5}.kgR p.d{color:rgb(168,174,196);font-size:15px}
 .kgR ul{list-style:none;margin:12px 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:7px;text-align:left}.kgR li{display:flex;align-items:center;gap:9px;padding:8px 11px;border-radius:13px;background:rgb(34,36,58);font-size:15px;line-height:1.3}.kgR li b{font:800 20px/1 ${NUM}}.kgR li canvas{position:static;width:28px;height:28px;flex:none}
+.kgL{list-style:none;margin:10px 0 0;padding:0;text-align:left}.kgL li{padding:9px 4px;border-top:1px solid rgb(52,54,82);display:grid;grid-template-columns:1fr auto;gap:0 12px;align-items:baseline}.kgL b{font-size:17px}.kgL li.on b{color:${PINK}}.kgL span{grid-row:2;font-size:14px;color:rgb(168,174,196)}.kgL em{font-style:normal;font-size:15px;text-align:right}.kgL i{font-style:normal;font-weight:700;color:${SKYB}}
 .kgB{display:flex;gap:9px;justify-content:center;margin-top:14px;flex-wrap:wrap}.kgB button{flex:1 1 130px;max-width:260px}
 @media (max-height:480px){.kgTop{padding:5px 12px}.kgW{display:none}.kgC{padding:7px 14px}.kgN{width:52px;height:52px;margin:-26px 0 0 -26px;font-size:24px!important}.kgN.boss{width:70px;height:70px;margin:-35px 0 0 -35px;font-size:18px!important}.kgN i{top:calc(100% + 2px);font-size:12px}}
 @media (prefers-reduced-motion:reduce){.kgN.now{animation:none}}`;
@@ -404,7 +405,8 @@
     // ---------- 지도 ----------
     const nodeAt = (i, w, h) => { const wide = w > h * 1.15, cols = wide ? 5 : 3, row = Math.floor(i / cols), c = i % cols, rows = Math.ceil(10 / cols), fx = row % 2 ? cols - 1 - c : c; if (i === 9 && !wide) return [w * .5, h * .88]; return [w * (wide ? .11 + fx * .195 : .18 + fx * .32), h * (wide ? .27 + row * .44 : .12 + row * (.76 / (rows - .6)))+ (wide ? (fx % 2 ? h * .05 : -h * .03) : (fx === 1 ? h * .025 : 0))]; };
     function map() {
-      mode = 'map'; MP.hidden = false; PL.hidden = true; RS.hidden = true; M = B = null; pull(); q('.kgTop h2').innerHTML = `${esc(place.name)}<small>${esc(place.land)} · 우리 팀 ${prog.done}/9</small>`; q('.kgW').innerHTML = REGIONS.map(r => { const L = PLACES.filter(p => p.r === r.id), at = L.indexOf(place); return `<span class="${at < 0 ? '' : 'on'}">${esc(r.name)} ${at < 0 ? L.length + '곳' : `${at + 1}/${L.length}`}</span>`; }).join('');
+      mode = 'map'; MP.hidden = false; PL.hidden = true; RS.hidden = true; M = B = null; pull(); q('.kgTop h2').innerHTML = `${esc(place.name)}<small>${esc(place.land)} · 우리 팀 ${prog.done}/9</small>`; q('.kgW').innerHTML = REGIONS.map(r => { const L = PLACES.filter(p => p.r === r.id), at = L.indexOf(place); return `<button type="button" data-r="${r.id}" class="${at < 0 ? '' : 'on'}">${esc(r.name)} ${at < 0 ? L.length + '곳' : `${at + 1}/${L.length}`}</button>`; }).join('');
+      root.querySelectorAll('.kgW button').forEach(b => b.onclick = () => region(b.dataset.r));
       const a = q('.kgA'); a.querySelectorAll('button').forEach(b => b.remove()); const r = a.getBoundingClientRect(), now = Math.min(prog.done, 9);
       for (let i = 0; i < 10; i++) { const b = document.createElement('button'), [x, y] = nodeAt(i, r.width, r.height), boss = i === 9; b.type = 'button'; b.className = 'kgN' + (boss ? ' boss' : '') + (i < prog.done || (boss && prog.won) ? ' ok' : i === now ? ' now' : ''); b.style.left = x + 'px'; b.style.top = y + 'px'; b.innerHTML = `${boss ? '보스' : i + 1}<i>${boss ? esc(place.boss) : esc(STG[i].name)}</i>`; b.onclick = () => card(i); a.appendChild(b); }
       mapDraw(r.width, r.height); card(sel == null ? now : sel);
@@ -437,6 +439,11 @@
       const m = M.m, i = M.ix, ok = M.done === 'ok', fin = M.o.final, who = rode(), real = who.length >= MIN, first = i >= prog.done; mode = 'end'; if (ok) { snd.ok(); if (first && real) prog.done = i + 1; } else snd.no(); if (opt.save) opt.save({ type: 'stage', place: place.id, n: i + 1, win: ok, real, first, riders: who });
       const near = m.k === 'pulse' ? `${fin}번 성공했어요. ${m.ok}번이면 돼요` : m.k === 'steps' ? `${fin}단계까지 올라갔어요` : m.k === 'band' ? `${Math.round(M.acc)}초를 채웠어요. ${m.need}초면 돼요` : `팀 평균 ${Math.round((fin || 0) * 100)}%. ${Math.round(m.p * 100)}%면 돼요`, B2 = (a, b) => `<div class="kgB"><button type="button" data-a="map">지도</button><button type="button" class="kgP" data-a="${a}">${b}</button></div>`;
       box(ok && real ? `<h3>${m.n}번 클리어!</h3><p>${esc(m.name)} · 함께 탄 ${who.length}명</p>${first ? `<p>땀방울 +${pay('stage')}</p>` : ''}<p class="d">${i < 8 ? `${i + 2}번 ${esc(josa(STG[i + 1].name, '이', '가'))} 열렸어요` : `${esc(place.who)} ${esc(josa(place.boss, '이', '가'))} 기다려요`}</p>${B2('next', i < 8 ? '다음 스테이지' : '보스 보기')}` : ok ? `<h3>연습 성공!</h3><p>${esc(m.name)}, 이 느낌 그대로면 돼요</p><p class="d">아이 ${MIN}명이 함께 타는 날 진짜로 깨요. 오늘은 ${who.length}명이 탔어요</p>${B2('again', '한 번 더')}` : `<h3 class="w">아깝다!</h3><p>${near}</p><p class="d">호흡을 고르고 다시 도전해요</p>${B2('again', '다시')}`); arm(a => { if (a === 'again') stage(i); else if (a === 'next') { sel = i + 1; map(); } else { sel = null; map(); } });
+    }
+    /** 그 대륙의 경기장과 보스 목록 */
+    function region(id) {
+      const r = REGIONS.find(x => x.id === id), L = PLACES.filter(p => p.r === id), lo = Math.min(...L.map(p => p.atk)), hi = Math.max(...L.map(p => p.atk));
+      box(`<h3 class="w">${esc(r.name)}</h3><p class="d">알맞은 장비 공격력 ${lo}${hi > lo ? `~${hi}` : ''}</p><ol class="kgL">${L.map(p => `<li${p === place ? ' class="on"' : ''}><b>${esc(p.name)}</b><span>${esc(p.land)}${p.old ? ' · 옛 대회 코스' : ''}</span><em>${p.king ? '<i>대륙 대왕</i> ' : ''}${esc(p.who)} ${esc(p.boss)}</em></li>`).join('')}</ol><div class="kgB"><button type="button" class="kgP">닫기</button></div>`); arm(() => { });
     }
     function bossResult(win, L, b) {
       mode = 'end'; PL.hidden = true; MP.hidden = false; B = M = null; if (win) snd.ok(); const li = L.map((r, i) => `<li><canvas data-e="${r.role}" width="56" height="56"></canvas><span><b>${esc(r.key)}</b> ${esc(ROLES[r.role].name)}<br>${esc(praise(r, i))}</span></li>`).join(''), E2 = `<ul>${li}</ul><div class="kgB"><button type="button" class="kgP" data-a="map">지도</button></div>`, left = `${esc(place.boss)}의 체력이 ${Math.max(1, Math.round(b.hp * 100))}% 남았어요`, more = b.up >= .01 ? `<p class="u">지난번보다 ${Math.round(b.up * 100)}% 더 깎았어요!</p>` : '';
