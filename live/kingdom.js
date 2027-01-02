@@ -24,7 +24,7 @@
   const BMIN = Math.max(1, +(window.DAESE_TEAM || {}).kingdomBossMin || 1);   // 보스는 적은 인원도 도전할 수 있어요. 때리는 사람이 적은 만큼 더 어려워요
   /** 보스전 셈: 아이마다 때린 힘 = 자기 장비 공격력 × 이번 미션에서 굴린 정도(자기 기록 기준, 최대 1.15). 모두 더한 만큼 보스 체력이 줄어요.
       보스 체력 = 그곳 기준 공격력(PLACES의 atk) × 기준 인원 men × HP.
-      체력은 8명(men)이 기준이고, 아이 한 명이 늘거나 줄 때마다 3%(per)씩 커지거나 작아져요 (7명 97%, 11명 109%).
+      체력은 8명(men)이 기준이고, 아이 한 명이 늘거나 줄 때마다 국내는 3%, 아시아부터는 8%(per)씩 커지거나 작아져요 (국내 11명 109%, 아시아 11명 124%).
       장비가 아주 약한 아이도 그곳 기준의 30%(low)는 때려요. 체력이 늘어나는 몫(24%)보다 커서, 누가 와도 팀에 도움이 돼요.
       곳마다 더 어렵거나 쉽게 하려면 live/kingdom-places.js의 hp 배수를 바꿔요.
       못 이긴 도전도 헛되지 않아요. 끝까지 탄 도전마다 약점을 하나 찾아 다음 공격이 learn만큼 세져요 (최대 learnMax번).
@@ -423,7 +423,7 @@ s.kgS{text-decoration:none;color:rgb(255,206,84);letter-spacing:1px}s.kgS u{text
     /** 아이 이름표 아래 짧은 막대: 자기 목표에 닿으면 분홍. 숫자는 적지 않아요 */
     function ivBar(r, x, y, w, h) { const v = clamp(r.q5 || 0, 0, 1), on = v >= .97; g.fillStyle = 'rgba(8,9,20,.82)'; rr(g, x - w / 2, y, w, h, h / 2); g.fill(); g.fillStyle = on ? PINK : 'rgb(226,230,246)'; rr(g, x - w / 2 + 1, y + 1, Math.max(h - 2, (w - 2) * v), h - 2, h / 2); g.fill(); }
     /** 인터벌 보스전에서 아이마다 잘한 점 하나 */
-    function ivPraise(r, i) { const s = r.sets || [], hit = s.filter(x => x.q >= .985), big2 = r.base && !r.fresh && s.find(x => x.rpm >= DR.paris(r.base, x.L, B0.set)), sec = s.reduce((a, x) => a + x.L, 0); if (big2) return '처음 기록보다 30% 빨라졌어요!'; if (r.fresh) return '첫 기록을 쟀어요. 다음부터 내 목표가 생겨요'; if (hit.length && hit.length === s.length) return `내 목표를 ${s.length}번 모두 해냈어요`; if (hit.length) return `내 목표를 ${hit.length}번 해냈어요`; return sec ? [`인터벌 ${s.length}번을 끝까지 탔어요`, `빠르게 ${lenT(sec)}를 끝까지 버텼어요`, '필살기에 힘을 보탰어요'][i % 3] : '오늘 함께했어요'; }
+    function ivPraise(r, i) { const s = r.sets || [], hit = s.filter(x => x.q >= .985), big2 = r.base && !r.base.age && !r.fresh && s.find(x => x.rpm >= DR.paris(r.base, x.L, B0.set)), sec = s.reduce((a, x) => a + x.L, 0); if (big2) return '처음 기록보다 30% 빨라졌어요!'; if (r.fresh) return '첫 기록을 쟀어요. 다음부터 내 목표가 생겨요'; if (hit.length && hit.length === s.length) return `내 목표를 ${s.length}번 모두 해냈어요`; if (hit.length) return `내 목표를 ${hit.length}번 해냈어요`; return sec ? [`인터벌 ${s.length}번을 끝까지 탔어요`, `빠르게 ${lenT(sec)}를 끝까지 버텼어요`, '필살기에 힘을 보탰어요'][i % 3] : '오늘 함께했어요'; }
     let B0 = null;
 
     /** 세 명 뽑기: 모두 한 번씩 뽑힐 때까지 같은 아이가 또 뽑히지 않아요. 적게 온 날은 수를 줄여요 */
