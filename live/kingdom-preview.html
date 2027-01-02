@@ -25,7 +25,7 @@ body{height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidd
 </style>
 </head>
 <body>
-<div id="bar"><b>미리 보기</b><button data-n="1">혼자</button><button data-n="4">4명</button><button data-n="7">7명</button><button data-n="11">11명</button><button id="auto">저절로 타기</button><button id="pro">이야기 처음부터</button></div>
+<div id="bar"><b>미리 보기</b><button data-n="5">5명</button><button data-n="8">8명</button><button data-n="11">11명</button><button id="auto">저절로 타기</button><button id="pro">이야기 처음부터</button></div>
 <div id="kg"></div>
 <button id="ped" hidden>누르고<br>있으면<br>페달</button>
 <script src="rider.js"></script>
@@ -35,8 +35,8 @@ body{height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidd
 /* 센서 없이 눌러 보는 미리 보기예요. 아이들도 기록도 모두 지어낸 것이고 아무것도 저장하지 않아요 */
 (function () {
   const P = new URLSearchParams(location.search), $ = id => document.getElementById(id), NAMES = ['HGD', 'KCS', 'LYH', 'CDW', 'JSB', 'OHJ', 'BGT', 'SMK', 'YNR', 'GTH', 'NEU'], B5 = [170, 158, 182, 149, 176, 163, 190, 154, 168, 180, 146];
-  let n = +P.get('n') || 7, auto = P.get('auto') !== '0', hold = false; const weak = +P.get('k') || 1;
-  const KIDS = NAMES.map((key, i) => { const b = B5[i]; return { key, role: i % 6, look: DaeseRider.base(i), h: 128 + (i * 7) % 34, cad: 0, rec: { 5: b, 10: b * .96, 30: b * .82, 60: b * .63 } }; });
+  let n = +P.get('n') || 8, auto = P.get('auto') !== '0', hold = false; const weak = +P.get('k') || 1;
+  const KIDS = NAMES.map((key, i) => { const b = B5[i]; return { key, role: i % 6, look: DaeseRider.base(i), h: 128 + (i * 7) % 34, cad: 0, atk: P.has('gear') ? [100, 140, 190, 100, 260, 120, 100, 160, 110, 130, 100][i] : 100, rec: { 5: b, 10: b * .96, 30: b * .82, 60: b * .63 } }; });
   const api = DaeseKingdom.mount($('kg'), { riders: () => KIDS.slice(0, n), progress: { done: P.has('done') ? +P.get('done') : 9, seen: { pro: P.has('go') } } }); window.kingdom = api;
   let lag = {};
   function pedal(dt) { KIDS.slice(0, n).forEach((d, i) => { let w = api.want(d.key); if (i === 0 && !auto) { const m = api._.M; w = hold ? d.rec[5] * 1.03 : 0; void m; d.cad += (w - d.cad) * (1 - Math.exp(-dt * (hold ? .9 : .55))); return; } const q = lag[d.key] = (lag[d.key] || 0) + (w * weak - (lag[d.key] || 0)) * (1 - Math.exp(-dt * 2.4)); d.cad = Math.max(0, q * (1 + .03 * Math.sin(performance.now() / 700 + i * 2)) + (Math.random() - .5) * 3); }); }
@@ -48,7 +48,7 @@ body{height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidd
   addEventListener('keydown', e => { if (e.code === 'Space') { hold = true; e.preventDefault(); } }); addEventListener('keyup', e => { if (e.code === 'Space') hold = false; });
   api.show(); ui(); setInterval(ui, 300);
   // 점검용: ?go=3&t=12 는 3번 스테이지를 12초 지난 모습, go=boss는 보스전, go=end는 보스를 깬 이야기
-  const go = P.get('go'), T = +P.get('t') || 0; if (go) { if (go === 'boss') api._.boss(); else if (go === 'end') api._.story(api._.ENDING.gc); else if (go === 'pro') api._.story(api._.PROLOGUE); else api._.stage(+go - 1); if (P.get('m')) { api._.B.gauge = +P.get('g') || 2; api._.next(P.get('m')); } for (let s = 0; s < T; s += .05) { pedal(.05); api._.step(.05); } }
+  const go = P.get('go'), T = +P.get('t') || 0; if (go) { if (go === 'boss') api._.boss(); else if (go === 'end') api._.story(api._.ENDING.gc); else if (go === 'pro') api._.story(api._.PROLOGUE); else api._.stage(+go - 1); if (P.get('m')) { for (let s = 0; s < 4; s += .05) { pedal(.05); api._.step(.05); } api._.B.gauge = +P.get('g') || 2; api._.next(P.get('m')); } for (let s = 0; s < T; s += .05) { pedal(.05); api._.step(.05); } }
 })();
 </script>
 </body>
