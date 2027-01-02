@@ -577,9 +577,10 @@ function lookMove_(from, to) {
 // 산 자전거만 스크립트 속성 'bike_이니셜' {own: {자전거: 산 값}, use: 타는 자전거}에 남겨요. 기록이 지워져 모자라게 돼도 산 자전거는 안 뺏어요.
 // 자전거 이름은 '브랜드-재질등급'(예: meybo-c4)이고 값은 끝 숫자(등급)로 정해요. 그래서 새 자전거는 live/bikes.js만 고치면 되고 다시 배포하지 않아요.
 const BIKE_KEY = 'bike_', BIKE_PRICE = [0, 2500, 4500, 8500, 13000, 26000];   // 다섯째는 회사 자전거가 아닌 우리가 만든 빛나는 자전거 (오로라 aurora-x5)
-// 부품: 아이디는 '칸-이름-등급' (w 휠, c 크랭크, h 핸들바, g 장갑). 끼운 것은 fit {칸: 아이디}에 남겨요. 5등급은 오로라 전용이라 오로라를 산 아이만 사요. 값은 live/gear.js의 PRICE와 같아야 해요
-const PART_RE = /^([wch]-[a-z0-9]{2,12}-[1-35]|g-[a-z0-9]{2,12}-[1-3])$/;
+// 부품: 아이디는 '칸-이름-등급' (w 휠, c 크랭크, h 핸들바, g 장갑, m 헬멧, t 옷, s 신발). 끼운 것은 fit {칸: 아이디}에 남겨요. 5등급은 오로라 전용이라 오로라를 산 아이만 사요. 값은 live/gear.js의 PRICE와 같아야 해요
+const PART_RE = /^([wch]-[a-z0-9]{2,12}-[1-35]|[gmts]-[a-z0-9]{2,12}-[1-3])$/;
 const PART_PRICE = { w: [0, 300, 600, 1200, 0, 2000], c: [0, 250, 500, 900, 0, 1500], h: [0, 200, 400, 700, 0, 1000], g: [0, 150, 300, 500] };
+PART_PRICE.m = PART_PRICE.t = PART_PRICE.s = PART_PRICE.g;   // 헬멧·옷·신발은 장갑과 같은 값
 const SWEAT_MIN = 10, SWEAT_RACE = 10, SWEAT_RACES = 10;   // 페달을 돌린 1분에 10방울(하루 한도 없음), 경기 완주 10방울(하루 10번까지)
 /** 기록에서 센 땀방울 {이니셜: 모두 모은 수} */
 function sweat_() {
@@ -613,7 +614,7 @@ function sweatAll_() { return cached_('sweat', sweat_); }
 function bikeOut_(rider, sw, saved) {
   const b = saved || propJson_(BIKE_KEY + rider), own = b.own || {}, ids = Object.keys(own), got = (sw || sweatAll_())[rider] || 0;
   const fit = {}; Object.keys(b.fit || {}).forEach(s => { if (own[b.fit[s]] != null) fit[s] = b.fit[s]; });
-  return { own: ids, use: own[b.use] != null ? b.use : '', fit: fit, parts: true, got: got, left: Math.max(0, got - ids.reduce((a, k) => a + (+own[k] || 0), 0)) };
+  return { own: ids, use: own[b.use] != null ? b.use : '', fit: fit, parts: true, slots: 'wchgmts', got: got, left: Math.max(0, got - ids.reduce((a, k) => a + (+own[k] || 0), 0)) };
 }
 /** 모두의 자전거와 땀방울. 여기서 잘못돼도 아이 정보는 그대로 나가게 해요 */
 function bikes_() {
