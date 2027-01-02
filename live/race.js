@@ -421,7 +421,7 @@
     name();
     if (opt.solo) q('.rcFit').onclick = () => fit(R[0]);
     if (ME) ME.onclick = () => { if (mode === 'idle') opt.pickMe(); };
-    const sndWord = () => '달리는 소리 · 시상식 소리 ' + (RS.on ? '켜짐' : '꺼짐');
+    const sndWord = () => '달리기·시상식 소리 ' + (RS.on ? '켜짐' : '꺼짐');
     PK.onclick = () => {
       if (mode !== 'idle') return;
       const maps = TRACKS.map(d => { const m = course(d).map; return `<svg viewBox="-8 -8 ${(m.w + 16).toFixed(0)} ${(m.h + 16).toFixed(0)}" aria-hidden="true"><polyline points="${m.p.filter((_, i) => i % 3 === 0).map(a => a[0].toFixed(0) + ',' + a[1].toFixed(0)).join(' ')}" fill="none" stroke="rgb(214,160,110)" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/></svg>`; });
