@@ -645,7 +645,9 @@
       // 길: 앞에서 뒤로 점을 잡고, 뒤에서 앞으로 칠해요
       const near = -11 / k, far = 62 / k, S0 = Math.floor(base + near), pts = [];
       // 휘는 정도는 늘 같은 눈금에서 사다리꼴로 더해요 (눈금이 바뀌면 멀리 있는 화살표가 떨려요)
-      let hd = 0, xo = 0, ls = base; const cv = .06 + .03 / k, adv = to => { while (ls < to - 1e-9) { const e = Math.min(to, Math.floor(ls + 1e-9) + 1), dz = (e - ls) * k, h0 = hd; hd = clamp(hd + (C.turnAt(ls) + C.turnAt(e)) / 2 * cv * dz, -1.5, 1.5); xo += (h0 + hd) / 2 * dz; ls = e; } }; const hb = C.ground(base), dip = (s, z) => z < 0 ? Math.max(0, C.ground(s) - hb + z / ZC * (camH - hb) * .85) : 0;   // 지나온 비탈과 모글이 맨 뒤 아이를 가리지 않게 낮춰 그려요
+      let hd = 0, xo = 0, ls = base; const cv = .06 + .03 / k, adv = to => { while (ls < to - 1e-9) { const e = Math.min(to, Math.floor(ls + 1e-9) + 1), dz = (e - ls) * k, h0 = hd; hd = clamp(hd + (C.turnAt(ls) + C.turnAt(e)) / 2 * cv * dz, -1.5, 1.5); xo += (h0 + hd) / 2 * dz; ls = e; } };
+      // 지나온 비탈은 맨 뒤 아이를 가리지 않게 낮춰 그려요. 지나온 모글은 그 자리에 가만히 두고, 많이 벌어져서 멀리 보일 때만 4m에 걸쳐 조금 낮춰요 (맨 뒤 아이의 높이를 따라가게 하면 모글이 오르내려 보여요)
+      const low = clamp(hc * .85 * 4.5 * k / ZC, .4, 1), dip = (s, z) => z < 0 ? Math.max(0, C.hill(s) - C.hill(base) + z / ZC * hc * .85) + C.bump(s) * (1 - low) * smooth((base - s) / 4) : 0;
       const keys = C.marks.map(m => m[0]).concat(C.gap ? C.gap.grass : []).filter(x => x > S0 && x < base + 60 && Math.abs(x - Math.round(x)) > .05).sort((a, b) => a - b); let ki = 0;
       for (let s = S0, grid = S0; s < base + far;) {
         const z = (s - base) * k, T = C.turnAt(s);
