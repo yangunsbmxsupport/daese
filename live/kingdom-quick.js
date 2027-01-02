@@ -8,6 +8,7 @@
 .kq button,.kq select{flex:none;min-height:40px;margin:0;padding:0 11px;border:0;border-radius:11px;background:rgb(44,46,68);color:rgb(226,228,242);font:700 14px "Noto Sans KR",sans-serif;white-space:nowrap;cursor:pointer;touch-action:manipulation}
 .kq button.on{background:rgb(255,255,255);color:rgb(10,10,20)}.kq button:disabled{opacity:.35;cursor:default}.kq .go{background:rgb(84,214,255);color:rgb(8,10,24)}.kq .kqS{margin-left:auto}.kq select{flex:0 1 auto;min-width:0;max-width:250px;padding:0 8px;text-overflow:ellipsis}
 .kq .kqP{display:flex}.kq .kqN{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:0 1 auto;color:rgb(226,228,242)}
+@media (max-width:479.9px),(max-height:480px){.kq .kqA{position:absolute;left:0;right:0;bottom:100%;padding:8px;background:rgb(20,21,34);border-top:1px solid rgb(58,60,88)}.kgN .kgS{display:none!important}}
 @media (max-width:479.9px){.kq button{padding:0 9px}.kq .kqP{width:100%}.kq .kqP select{flex:1 1 0}.kq .kqN{display:none}}`;
   const STEP = 1 / 60, TEAM = { slow: .78, mid: 1, fast: 1.1 };
 
