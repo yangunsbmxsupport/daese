@@ -199,14 +199,14 @@
 
   // ---------- 캐릭터 꾸미기 ----------
   const CSS = `
-.rdE.rdE{color-scheme:dark;width:min(820px,100%);max-height:100%;overflow:hidden;display:flex;flex-direction:column;gap:10px;background:rgb(18,18,22);color:rgb(244,244,244);border-radius:18px;padding:14px;font:15px/1.35 "Noto Sans KR",system-ui,sans-serif;text-align:left}
-.rdE *{box-sizing:border-box}.rdE button{font:700 15px/1.1 "Noto Sans KR",sans-serif;cursor:pointer;color:rgb(244,244,244);background:rgb(40,40,46);border:1px solid rgb(80,80,80);border-radius:12px;min-height:44px;padding:0 12px;margin:0;width:auto}
+.rdE.rdE{color-scheme:dark;width:min(820px,100%);max-height:100%;overflow:hidden;display:flex;flex-direction:column;gap:10px;background:rgb(18,18,22);color:rgb(244,244,244);border-radius:18px;padding:14px;font:15px/1.35 "Noto Sans KR",system-ui,sans-serif;text-align:left;touch-action:manipulation}
+.rdE *{box-sizing:border-box}.rdH,.rdP,.rdF{touch-action:pinch-zoom}html:has(.rdE){overflow:hidden}.rdE button{font:700 15px/1.1 "Noto Sans KR",sans-serif;cursor:pointer;color:rgb(244,244,244);background:rgb(40,40,46);border:1px solid rgb(80,80,80);border-radius:12px;min-height:44px;padding:0 12px;margin:0;width:auto}
 .rdE [hidden]{display:none!important}
 .rdH{flex:none;display:flex;align-items:center;gap:8px}.rdH h2{flex:1;margin:0;font:400 24px/1.1 "Black Han Sans","Noto Sans KR",sans-serif;color:inherit}
 .rdWho{flex:none;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}.rdE .rdWho button{flex:none;min-height:40px;font:800 19px/1 "Barlow Condensed","Noto Sans KR",sans-serif}.rdE .rdWho button.on{background:rgb(244,244,244);color:rgb(0,0,0);border-color:rgb(244,244,244)}
 .rdM{flex:0 1 460px;min-height:0;display:grid;grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(190px,38%) 1fr;gap:12px}
 .rdP{position:relative;min-height:0;border-radius:14px;overflow:hidden;background:rgb(44,40,88)}.rdP canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-.rdC{min-height:0;overflow-y:auto;min-width:0;padding:0 5px 5px}
+.rdC{min-height:0;overflow-y:auto;overscroll-behavior:contain;min-width:0;padding:0 5px 5px}.rdC>.rdT:first-child{position:sticky;top:0;z-index:2;background:rgb(18,18,22)}
 .rdT{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;border-bottom:2px solid rgb(60,60,68);margin-bottom:10px}.rdE .rdT button{flex:1 0 auto;min-width:0;padding:0 5px;background:none;border:0;border-bottom:3px solid transparent;border-radius:0;margin:0;color:rgb(166,166,166);font-size:16px;white-space:nowrap}.rdE .rdT button.on{color:rgb(255,255,255);border-bottom-color:rgb(255,255,255)}
 .rdC h3{margin:10px 0 6px;font:700 14px/1.2 "Noto Sans KR",sans-serif;color:rgb(166,166,166)}
 .rdN{display:flex;flex-wrap:wrap;gap:6px}.rdE .rdN button{padding:0 11px}.rdE .rdN button.on{background:rgb(244,244,244);color:rgb(0,0,0);border-color:rgb(244,244,244)}
@@ -218,7 +218,7 @@
 .rdE svg{width:.72em;height:.96em;margin-right:.28em;vertical-align:-.1em;color:rgb(84,190,255)}.rdC p{margin:0 0 8px;font-size:13px;color:rgb(166,166,166)}.rdC .rdD{margin:0;font-size:16px;color:rgb(244,244,244)}.rdD b{font:800 28px/1.1 "Barlow Condensed","Noto Sans KR",sans-serif}
 .rdG{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:8px;margin-bottom:10px}.rdE .rdG button{display:flex;flex-direction:column;align-items:stretch;gap:2px;padding:6px 8px 8px;text-align:left;font-weight:400;border:2px solid rgb(60,60,68)}.rdE .rdG button.on{border-color:rgb(255,255,255)}.rdE .rdG canvas{position:static;inset:auto;display:block;width:100%;height:auto;aspect-ratio:300/176;border-radius:8px;background:rgb(84,90,110)}.rdG b{margin-top:5px;font:700 17px/1.2 "Noto Sans KR",sans-serif}.rdG span{font-size:13px;line-height:1.25;color:rgb(190,190,196)}.rdG dl,.rdX dl{display:grid;grid-template-columns:auto 1fr;gap:1px 8px;margin:4px 0;font-size:13px;line-height:1.35}.rdG dt,.rdX dt{color:rgb(190,190,196)}.rdG dd,.rdX dd{margin:0;letter-spacing:.04em;color:rgb(255,217,26);white-space:nowrap}.rdG s,.rdX s{text-decoration:none;color:rgb(84,84,94)}.rdE .rdG em{margin:auto 0 0;padding:0;background:none;color:rgb(244,244,244);font:700 15px/1.2 "Noto Sans KR",sans-serif}.rdE .rdG em.now,.rdE .rdX em.now{color:rgb(120,200,255)}
 .rdX{border:2px solid rgb(60,60,68);border-radius:12px;padding:10px 12px 4px;margin-bottom:10px}.rdX1{display:flex;align-items:center;justify-content:space-between;gap:10px}.rdX em{font:700 17px/1.2 "Noto Sans KR",sans-serif;white-space:nowrap}.rdX label{display:block;margin:0 0 6px;font:700 15px/1.2 "Noto Sans KR",sans-serif}.rdX input{-webkit-appearance:none;appearance:none;display:block;width:100%;height:40px;margin:2px 0 0;padding:0;border:0;background:none;touch-action:pan-y;cursor:pointer}.rdX input::-webkit-slider-runnable-track{height:16px;border-radius:8px;background:RAINBOW}.rdX input::-moz-range-track{height:16px;border-radius:8px;background:RAINBOW}.rdX input::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;margin-top:-7px;border-radius:50%;background:rgb(255,255,255);border:3px solid rgb(18,18,22);box-shadow:0 0 0 2px rgb(255,255,255)}.rdX input::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:rgb(255,255,255);border:3px solid rgb(18,18,22)}.rdX input:focus{outline:0}.rdX input:focus-visible{outline:2px solid rgb(255,255,255);border-radius:8px}
-@media (min-height:481px){@container (max-width:640px){.rdE.rdE{height:100%;padding:12px}.rdM{flex:1 1 0;grid-template-columns:none;grid-template-rows:minmax(150px,1fr) auto}.rdC{max-height:46vh}.rdE .rdF button{padding:0 11px}}}
+@media (min-height:481px){@container (max-width:640px){.rdE.rdE{height:100%;padding:12px}.rdM{flex:1 1 0;grid-template-columns:none;grid-template-rows:minmax(150px,42fr) minmax(0,58fr)}.rdE .rdF button{padding:0 11px}}}
 @media (max-height:480px){.rdB canvas{display:none}.rdE.rdE{height:100%;padding:8px;gap:6px}.rdM{flex:1 1 0}.rdH h2{font-size:19px}.rdE button{min-height:36px}.rdE .rdWho button{min-height:34px}.rdE .rdS button{max-height:36px}}`;
   // [탭, 색 칸, 무늬 칸, 둘째 색 칸, 무늬 이름들, 둘째 색 이름, 색 칸 이름]
   const PARTS = [['옷', 'top', 'tp', 'tc', TOPS, '무늬 색'], ['소매', 'sl', 'slp', 'slc', SLPS, '무늬 색'], ['바지', 'pan', 'pp', 'pc', PANS, '무늬 색'], ['헬멧', 'hel', 'hp', 'hc', HELS, '무늬와 챙 색'], ['장갑', 'glv'], ['신발', 'sho', '', 'shc', null, '밑창 색'], ['자전거', 'bike'], ['특별', 'sp']];
@@ -272,9 +272,11 @@
     function paint() {
       const p = PARTS[part];
       who.innerHTML = o.keys.map(k => `<button type="button" data-k="${esc(k)}" class="${k === key ? 'on' : ''}">${esc(k)}</button>`).join('');
+      const tx = (cc.querySelector('.rdT') || {}).scrollLeft || 0;
       cc.innerHTML = `<div class="rdT">${PARTS.map((x, i) => x[1] === 'sp' && !anyX() ? '' : `<button type="button" data-p="${i}" class="${i === part ? 'on' : ''}">${x[0]}${partNew(x) ? '<em></em>' : ''}</button>`).join('')}</div>`
         + (p[1] === 'bike' ? shop() : p[1] === 'sp' ? EXTRA.map(x => nm(x[0], x[1], x[2])).join('') : sw(p[1], p[0] + ' 색')
         + (p[2] ? nm(p[2], '무늬', p[4]) + (L[p[2]] || p[2] === 'hp' ? sw(p[3], p[5]) : '') : p[3] ? sw(p[3], p[5]) : ''));
+      cc.querySelector('.rdT').scrollLeft = tx;
       q('[data-a="undo"]').disabled = !undo.length; desk();
       if (BS) cc.querySelectorAll('.rdG canvas').forEach(c => { const g2 = c.getContext('2d'); if (g2) BS.fit(g2, BS.get(c.parentNode.dataset.b, PAL[L.bik][1]), 6, 4, 288, 168, true); });
 
