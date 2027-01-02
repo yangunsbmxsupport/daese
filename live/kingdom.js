@@ -312,7 +312,7 @@
     function popDraw() { for (const p of pops) { const u = p.t / 1.3, px = Math.min(W * .07, H * .1) * p.z * (1 + .25 * (1 - smooth(u * 5))); g.globalAlpha = u > .7 ? (1 - u) / .3 : 1; edge(p.s, clamp(p.x, W * .2, W * .8), p.y - u * H * .07, px, p.c, 'center', W * .8); } g.globalAlpha = 1; pops = pops.filter(p => p.t < 1.3); }
 
     function drawStage() {
-      const m = M.m, v = V(m.sky), gust = m.as === 'gust' ? (M.gustA = mix(M.gustA || 0, M.hot ? 1 : .08, .06)) : 0; A.scenery(g, v); if (gust > .03 && th && th.gust) th.gust(g, v, gust); A.track(g, v);
+      const m = M.m, v = V(m.sky), gust = m.as === 'gust' ? (M.gustA = mix(M.gustA || 0, M.hot ? 1 : .08, .06)) : 0; A.scenery(g, v); A.track(g, v); if (gust > .03 && th && th.gust) th.gust(g, v, gust);
       // 코스 이름 표지판
       for (let i = Math.floor(cam / 60); i < (cam + W / S) / 60 + 1; i++) { const x = (i * 60 + 12 - cam) * S; if (x < -S * 3 || x > W + S * 3) continue; const y = G - S * .15; g.fillStyle = 'rgb(120,84,56)'; g.fillRect(x - S * .05, y - S * 1.5, S * .1, S * 1.5); g.fillStyle = 'rgb(246,240,222)'; rr(g, x - S * .85, y - S * 2.0, S * 1.7, S * .62, S * .1); g.fill(); txt(m.c, x, y - S * 1.68, S * .36, 'rgb(50,36,28)', 'center', null, S * 1.5); }
       const n = R.length, sp = R.map((r, i) => spot(i, n)); let order = R.map((r, i) => i).sort((a, b) => sp[a].lane - sp[b].lane);
