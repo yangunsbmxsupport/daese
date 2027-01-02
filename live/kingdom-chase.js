@@ -1,14 +1,14 @@
 /* 대세 모글 왕국의 뒤에서 쫓아오는 보스. 규칙 숫자와 곳마다 다른 쫓아오는 모습이 여기에 있어요.
    1) '빠르게' 구간에서만 쫓아오고 쉬는 시간에는 멈춰요
    2) 아이끼리 견주지 않아요. 그 아이의 요즘 평균(없으면 시작 값)의 몇 %보다 느리면 가까워져요 (SET.chase, 관리자 화면에서 바꿔요)
-   3) 잡히면 탈락이 아니라 배 속에 갇혀요. 빠르게 10초(NEED)를 채우면 나오고, 친구들이 보스를 한 번 때릴 때마다 HIT초씩 빨리 나와요
+   3) 잡히면 탈락이 아니라 배 속에 갇혀요. 빠르게 10초(NEED)를 채우면 나오고, 밖의 친구들이 목표만큼 공격하는 동안 1초에 HELP초씩 더 빨리 나와요
    4) 배 속에서 굴린 것도 그대로 기록되고 훈련이 돼요. 갇힌 동안만 때리는 힘이 조금 약해요 (WEAK)
    5) 배 속에는 한 번에 팀의 절반까지만 갇혀요. 밖에서 때려 줄 친구가 늘 남게
    6) 센서가 잠깐 끊기면 그 자리에 멈춰 있고, 길게 끊기면 쫓기지 않아요. 어른과 기록이 없는 아이도 안 쫓겨요 */
 (function () {
   'use strict';
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), TAU = Math.PI * 2, rgb = (c, a) => a == null ? `rgb(${c[0]},${c[1]},${c[2]})` : `rgba(${c[0]},${c[1]},${c[2]},${a})`, rnd = i => { const x = Math.sin(i * 127.1 + 11.7) * 43758.5; return x - Math.floor(x); };
-  const SET = { chase: 95, off: 70 }, NEED = 10, HIT = 3, WEAK = .8, SAFE = 4, NEAR = .5;
+  const SET = { chase: 95, off: 70 }, NEED = 10, HELP = .6, WEAK = .8, SAFE = 4, NEAR = .5;
   /** 곳마다: [구간 이름, 모습, 색] */
   const LIST = {
     ng: ['굴러오는 강철 바퀴', 'gear', [188, 200, 222]], tk: ['네온 추격전', 'bolt', [86, 236, 255]], zj: ['쏟아지는 눈사태', 'snow', [228, 240, 255]], th: ['폭풍 추격전', 'wind', [150, 190, 255]], ph: ['흘러오는 용암', 'lava', [255, 118, 40]], id: ['밀림의 추격자', 'leaf', [92, 206, 104]],
@@ -26,7 +26,7 @@
     const k = clamp((q - th) * 1.25, -.2, .25); c.d = clamp(c.d + (c.safe > 0 ? Math.max(0, k) : k) * dt, 0, 1); if (c.d <= 0) { c.in = 1; c.p = 0; c.n++; return 'eat'; } return '';
   }
   function out(r) { const c = r.ch; c.in = 0; c.p = 0; c.d = 1; c.safe = SAFE; }
-  const hit = r => { const c = r.ch; if (!c || !c.in) return false; c.p += HIT; if (c.p < NEED) return false; out(r); return true; };
+  const help = (r, s) => { const c = r.ch; if (!c || !c.in) return false; c.p += HELP * s; if (c.p < NEED) return false; out(r); return true; };
 
   /** 보스 발밑과 뒤를 채우는 모습. x 맨 앞 자리, y 바닥, S 1m 크기, lite 느린 기기 */
   function wake(g, k, c, t, x, y, S, lite) {
@@ -42,5 +42,5 @@
     else if (k === 'chain') { for (let i = 0; i < 3; i++) { const e = x + S * (.7 + .5 * Math.sin(t * 3.4 + i * 2)), m = Math.max(4, Math.round((e + S) / S / .55)); for (let j = 0; j < m; j++) { const px = e - j * S * .55, py = y - S * (.5 + i * .95) - Math.sin(j * .7 - t * 5 + i) * S * .2; g.strokeStyle = rgb(j % 2 ? c : c.map(v => v * .6)); g.lineWidth = S * .12; g.beginPath(); g.ellipse(px, py, S * .34, S * (j % 2 ? .18 : .08), .1, 0, TAU); g.stroke(); } } for (let i = 0; i < 6; i++) puff(i * 2, .5, 1.4, .35, .8); }
     g.restore();
   }
-  window.DaeseKingdomChase = { SET, LIST, NEED, HIT, WEAK, NEAR, on, fresh, step, out, hit, wake };
+  window.DaeseKingdomChase = { SET, LIST, NEED, HELP, WEAK, NEAR, on, fresh, step, out, help, wake };
 })();
