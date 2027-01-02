@@ -97,9 +97,9 @@
   const grab = u => fetch(u).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); });
   const crowdFile = () => crowdP || (crowdP = (window.DaeseCrowd ? Promise.resolve(window.DaeseCrowd()).then(a => [null, null, a])
     : Promise.all(CHEER.map(u => grab(u).catch(() => null))).then(l => { cheerReal = !!l[0]; return l[0] || l[1] ? l : grab(HERE + 'crowd.mp3?v=1').then(a => [null, null, a]); })).catch(e => { crowdP = null; throw e; }));
-  const WIND = .42, ROLL = 1;   // 달리는 소리 크기
+  const WIND = .42, ROLL = 1, TUNE = .8;   // 달리는 소리와 시상식 소리 크기
   const sig = (() => {
-    let ctx = null, master = null, roar = null, roll = null, gen = 0, nodes = [], timers = [];
+    let ctx = null, master = null, roar = null, roll = null, tune = null, gen = 0, nodes = [], timers = [];
     const set = () => { const d = { voice: 'en', rMin: .1, rMax: 2.7, vol: .9 }; try { return Object.assign(d, JSON.parse(localStorage.getItem('daese_rgate') || 'null') || {}); } catch (e) { return d; } };
     const DS = () => window.Daese && window.Daese.sound;
     function ensure() {
@@ -126,7 +126,7 @@
     }
     const nap = ms => new Promise(r => { timers.push(setTimeout(r, Math.max(0, ms))); });
     return {
-      stop() { this.crowd(0); this.ride(0); gen++; timers.forEach(clearTimeout); timers = []; nodes.forEach(n => { try { n.stop(); } catch (e) {} }); nodes = []; try { speechSynthesis.cancel(); } catch (e) {} if (DS()) DS().off(); },
+      stop() { this.crowd(0); this.ride(0); this.hush(); gen++; timers.forEach(clearTimeout); timers = []; nodes.forEach(n => { try { n.stop(); } catch (e) {} }); nodes = []; try { speechSynthesis.cancel(); } catch (e) {} if (DS()) DS().off(); },
       /** 버튼을 누른 순간에 불러요. onLight(1~4), 네 번째가 게이트 열림 */
       async run(onLight, onWord) {
         this.stop(); const g = gen, S = set();
@@ -195,7 +195,22 @@
         o.connect(g); g.connect(master); o.start(t); o.stop(t + .2);
       },
       /** 경기가 끝나면 함성과 종소리가 잦아든 뒤에 소리 장치를 쉬게 해요 */
-      rest() { this.crowd(0); this.ride(0); const g = gen; timers.push(setTimeout(() => { if (g === gen && DS()) DS().off(); }, 3000)); },
+      rest() { this.crowd(0); this.ride(0); this.hush(); const g = gen; timers.push(setTimeout(() => { if (g === gen && DS()) DS().off(); }, 3000)); },
+      /** 시상식 소리: 시작할 때 미리 만들어 둬요 (그림이 끊기지 않게 하나씩) */
+      tunes() {
+        if (!ctx || ctx.state !== 'running' || !DaesePodium.sound) { tune = null; return; }
+        const c = ctx, v = c.createGain(), o = tune = { ctx: c, v, b: {}, src: [] }; v.gain.value = TUNE; v.connect(master);
+        [3, 2, 1, 'all'].forEach((k, i) => timers.push(setTimeout(() => { if (tune === o) this.cook(k); }, 120 + i * 220)));
+      },
+      cook(k) { const o = tune; if (o.b[k]) return o.b[k]; const a = DaesePodium.sound(k, 32000), b = o.ctx.createBuffer(1, a.length, 32000); b.getChannelData(0).set(a); return o.b[k] = b; },
+      /** k: 메달 순위 1·2·3 또는 'all'. 메달은 함성이 커졌다가 잦아들고, 팡파르는 다 분 뒤에 함성이 가장 커져요 */
+      award(k) {
+        if (!tune || !ctx || tune.ctx !== ctx || ctx.state !== 'running') return;
+        const s = ctx.createBufferSource(), g = gen; s.buffer = this.cook(k); s.connect(tune.v); s.start(); tune.src.push(s);
+        const later = (ms, v) => timers.push(setTimeout(() => { if (g === gen && roar && tune) this.crowd(v); }, ms));
+        if (k === 'all') { later(0, .45); later(2900, 1); } else { later(150, .6); later(1500, .3); }
+      },
+      hush() { if (!tune) return; const o = tune; tune = null; try { o.v.gain.setTargetAtTime(0, o.ctx.currentTime, .15); o.src.forEach(x => x.stop(o.ctx.currentTime + .9)); } catch (e) {} },
       bell(n) { if (!ctx || ctx.state !== 'running') return; const t = ctx.currentTime; (n ? [880] : [784, 1047, 1319]).forEach((f, i) => tone(f, t + i * .11, .16, 'triangle', .35)); }
     };
   })();
@@ -282,7 +297,7 @@
       for (const [k, x] of seen) if (!on.has(k)) { if (now - x.at > AWAY) seen.delete(k); else list.push(Object.assign({}, x.d, { cad: 0, sp: x.d.sp == null ? null : 0, live: false })); }
       return mode === 'idle' ? list.filter(d => !(d.bye && d.mine)) : list;   // 이 기기 센서에서 뺀 아이는 바로 사라져요
     }
-    const SKEY = 'daese_race_sound', RS = { on: (() => { try { return localStorage.getItem(SKEY) !== 'off'; } catch (e) { return true; } })() };   // 달리는 소리(바람·바퀴)를 들을지
+    const SKEY = 'daese_race_sound', RS = { on: (() => { try { return localStorage.getItem(SKEY) !== 'off'; } catch (e) { return true; } })() };   // 달리는 소리(바람·바퀴)와 시상식 소리를 들을지
     const TKEY = 'daese_race_track', T0 = (() => { try { return localStorage.getItem(TKEY); } catch (e) { return null; } })();
     let all = [];
     // 폰에서 혼자 탈 때 나올 아이: 이 폰에서 지금 고른 아이 (opt.me, 첫 화면의 우리 아이와 같아요). 달리는 중에는 안 바뀌어요
@@ -406,7 +421,7 @@
     name();
     if (opt.solo) q('.rcFit').onclick = () => fit(R[0]);
     if (ME) ME.onclick = () => { if (mode === 'idle') opt.pickMe(); };
-    const sndWord = () => '달리는 소리 ' + (RS.on ? '켜짐' : '꺼짐');
+    const sndWord = () => '달리는 소리 · 시상식 소리 ' + (RS.on ? '켜짐' : '꺼짐');
     PK.onclick = () => {
       if (mode !== 'idle') return;
       const maps = TRACKS.map(d => { const m = course(d).map; return `<svg viewBox="-8 -8 ${(m.w + 16).toFixed(0)} ${(m.h + 16).toFixed(0)}" aria-hidden="true"><polyline points="${m.p.filter((_, i) => i % 3 === 0).map(a => a[0].toFixed(0) + ',' + a[1].toFixed(0)).join(' ')}" fill="none" stroke="rgb(214,160,110)" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/></svg>`; });
@@ -479,8 +494,8 @@
     function podium(o, king) {
       if (opt.solo || o.length < 3 || !o[0].fin || !window.DaesePodium) { result(); return; }
       const at0 = performance.now(); cells.hidden = true; q('.rcSkip').hidden = false; q('.rcSkip').onclick = () => { if (show && performance.now() - at0 > 600) result(); };
-      show = DaesePodium.make(R.map(r => ({ key: r.key, look: r.look, h: tall(r), col: r.col, rank: o.indexOf(r) + 1, fin: r.fin, jumps: r.jumps, mans: r.mans, gapped: r.gapped, king: r === king, top: r.top })), C.def.name, k => { sig.bell(k === 'medal' ? 1 : 0); sig.crowd(k === 'medal' ? .6 : 1); });
-      sig.ride(0); sig.crowd(.35);
+      show = DaesePodium.make(R.map(r => ({ key: r.key, look: r.look, h: tall(r), col: r.col, rank: o.indexOf(r) + 1, fin: r.fin, jumps: r.jumps, mans: r.mans, gapped: r.gapped, king: r === king, top: r.top })), C.def.name, (k, n) => { if (RS.on) sig.award(k === 'all' ? k : n); });
+      sig.ride(0); if (RS.on) { sig.crowd(.3); sig.tunes(); } else sig.crowd(0);
     }
     function result() { show = null; cells.hidden = false; q('.rcSkip').hidden = true; sig.rest(); at = performance.now(); box.hidden = false; }
 

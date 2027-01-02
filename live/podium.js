@@ -171,5 +171,41 @@
       }
     };
   }
-  window.DaesePodium = { make, stand, NAME };
+  // ---------- 시상식 소리: 소리 파일 없이 여기서 만들어요 (가락도 직접 지었어요) ----------
+  /** 메달 거는 '짠'(1·2·3위)과 마지막 팡파르('all')를 숫자 줄로 만들어요. sr 1초에 몇 칸 */
+  function sound(kind, sr) {
+    const all = kind === 'all', len = all ? 4.4 : kind === 1 ? 2.6 : 1.8, N = Math.round(len * sr), out = new Float32Array(N), hz = n => 440 * Math.pow(2, (n - 69) / 12);
+    /** 나팔: 톱니 물결 두 개를 살짝 어긋나게 겹치고, 불기 시작할 때 밝아졌다가 부드러워지게 */
+    const brass = (at, n, dur, vol) => {
+      const f = hz(n), a = Math.round(at * sr), L = Math.min(N - a, Math.round((dur + .3) * sr)); let p1 = .1, p2 = .6, y1 = 0, y2 = 0;
+      const saw = (p, d) => { let v = 2 * p - 1; if (p < d) { const x = p / d; v -= x + x - x * x - 1; } else if (p > 1 - d) { const x = (p - 1) / d; v -= x * x + x + x + 1; } return v; };
+      for (let i = 0; i < L; i++) {
+        const t = i / sr, vib = 1 + .004 * Math.sin(t * 34) * Math.min(1, Math.max(0, t - .25) * 4), d1 = f * 1.0025 * vib / sr, d2 = f * .9975 * vib / sr;
+        p1 += d1; if (p1 >= 1) p1--; p2 += d2; if (p2 >= 1) p2--;
+        const env = Math.min(1, t / .022) * (.72 + .28 * Math.exp(-t * 7)) * (t > dur ? Math.exp(-(t - dur) * 16) : 1), cut = Math.min(.9, 6.28 * (f * 1.6 + 2600 * Math.min(1, t / .04) * (.45 + .55 * Math.exp(-t * 5))) / sr), x = saw(p1, d1) + saw(p2, d2);
+        y1 += (x - y1) * cut; y2 += (y1 - y2) * cut; out[a + i] += y2 * env * vol * .5;
+      }
+    };
+    /** 반짝이는 종 */
+    const bell = (at, n, vol) => { const f = hz(n) * 6.28318 / sr, a = Math.round(at * sr), L = Math.min(N - a, Math.round(1.3 * sr)); for (let i = 0; i < L; i++) { const t = i / sr; out[a + i] += (Math.sin(f * i) * Math.exp(-t * 4.5) + .35 * Math.sin(f * 2.76 * i) * Math.exp(-t * 11)) * Math.min(1, t / .003) * vol; } };
+    /** 심벌즈 */
+    const cym = (at, vol, dec) => { const a = Math.round(at * sr); let q1 = 0, q2 = 0; for (let i = 0; a + i < N; i++) { const x = Math.random() * 2 - 1, h = x - q1, v = h - q2; q1 = x; q2 = h; out[a + i] += v * Math.exp(-i / sr * dec) * vol * .4; } };
+    /** 큰북 */
+    const drum = (at, n, vol) => { const a = Math.round(at * sr), L = Math.min(N - a, Math.round(.8 * sr)); let p = 0; for (let i = 0; i < L; i++) { const t = i / sr; p += hz(n) * (1 + .5 * Math.exp(-t * 30)) * 6.28318 / sr; out[a + i] += Math.sin(p) * Math.exp(-t * 6) * Math.min(1, t / .002) * vol; } };
+    const chord = (at, L, dur, vol) => L.forEach(n => brass(at, n, dur, vol / Math.sqrt(L.length)));
+    if (all) {
+      // 솔 도 미 레 미 파 솔, 그리고 파 솔 도
+      [[0, 67, 64, .18], [.2, 72, 67, .18], [.4, 76, 72, .34], [.78, 74, 71, .16], [.96, 76, 72, .34], [1.34, 77, 74, .18], [1.54, 79, 76, .5]].forEach(([t, a, b, d]) => { brass(t, a, d, .42); brass(t, b, d, .3); });
+      [[0, 48], [.4, 48], [.96, 43], [1.54, 48]].forEach(([t, n]) => { drum(t, n, .4); brass(t, n, .3, .3); });
+      chord(2.12, [53, 65, 69, 72, 77], .2, .9); chord(2.36, [55, 67, 71, 74, 79], .2, .9); chord(2.62, [48, 60, 67, 72, 76, 84], 1.15, 1.1);
+      drum(2.12, 41, .45); drum(2.36, 43, .45); drum(2.62, 48, .6); cym(1.54, .22, 3); cym(2.62, .4, 2); [84, 88, 91, 96].forEach((n, i) => bell(2.66 + i * .09, n, .14));
+    } else {
+      const L = { 3: [48, 60, 64, 67, 72], 2: [53, 65, 69, 72, 77], 1: [48, 60, 67, 72, 76, 79] }[kind], top = L[L.length - 1], g = kind === 1 ? .26 : .13;
+      if (kind === 1) { chord(0, [55, 67, 71, 74], .09, .7); chord(.13, [55, 67, 71, 74], .09, .75); } else chord(0, L.slice(1, 4), .08, .6);   // 1위는 '짜자잔', 2·3위는 '짜잔'
+      chord(g, L, kind === 1 ? 1.15 : .6, 1); drum(g, L[0], .5); cym(g, kind === 1 ? .34 : .2, kind === 1 ? 2.4 : 4); [0, 4, 7, 12].slice(0, kind === 1 ? 4 : 3).forEach((d, i) => bell(g + .05 + i * .08, top + (kind === 1 ? [5, 9, 12, 17][i] : d + 12), .13));
+    }
+    // 크기를 맞추고, 끝은 부드럽게
+    let m = 0; for (let i = 0; i < N; i++) { out[i] = Math.tanh(out[i] * 1.1); m = Math.max(m, Math.abs(out[i])); } const F = Math.round(.25 * sr); for (let i = 0; i < N; i++) out[i] *= .8 / (m || 1) * Math.min(1, (N - i) / F); return out;
+  }
+  window.DaesePodium = { make, stand, sound, NAME };
 })();
