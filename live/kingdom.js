@@ -86,7 +86,7 @@
   ] };
 
   const CSS = `
-.kg{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden;background:rgb(10,10,20);color:rgb(244,244,250);font-family:"Noto Sans KR",sans-serif;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.kg{position:relative;color-scheme:dark;flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden;background:rgb(10,10,20);color:rgb(244,244,250);font-family:"Noto Sans KR",sans-serif;user-select:none;-webkit-user-select:none;touch-action:manipulation}
 .kg *{box-sizing:border-box}.kg [hidden]{display:none!important}
 .kg canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .kg button{font:700 16px "Noto Sans KR",sans-serif;border:0;border-radius:14px;cursor:pointer;min-height:44px;padding:0 16px;background:rgb(38,40,60);color:rgb(255,255,255);white-space:nowrap}
