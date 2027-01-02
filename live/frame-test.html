@@ -1,4 +1,0 @@
-<!doctype html><meta charset="utf-8"><title>크기 시험</title><body style="margin:0;background:#555;display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start"><script>
-const q=new URLSearchParams(location.search);
-(q.get('s')||'360x860,390x860,430x860').split(',').forEach(s=>{const[w,h]=s.split('x');const f=document.createElement('iframe');f.src=q.get('u')+location.hash;f.style.cssText=`width:${w}px;height:${h}px;border:0;background:#000`;document.body.append(f)});
-</script>
