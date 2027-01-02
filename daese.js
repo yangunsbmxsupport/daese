@@ -603,6 +603,38 @@
   }
 
 
+  // ---------- 모글 왕국 결과 보관함 ----------
+  // 스테이지나 보스를 깬 결과는 먼저 이 기기에 넣어 두고 차례대로 보내요. 같은 결과가 두 번 가도 기록장이 한 번만 세요
+  const K_KG = 'daese_kg_out'; let kgOn = false;
+  const kgOut = () => readList(K_KG), kgSet = a => set(K_KG, a.length ? JSON.stringify(a.slice(-200)) : '');
+  /** 보관한 결과 보내기. 돌려주는 값: 기록장이 마지막으로 알려 준 왕국 진행 (못 보냈으면 null) */
+  async function kgFlush() {
+    if (kgOn || !API || !kgOut().length || !get(K_CODE)) return null;
+    kgOn = true; let got = null;
+    try {
+      for (const it of kgOut()) {
+        let drop = true;
+        try { const j = await call(Object.assign({ action: 'kingdomSave' }, it), true); got = j.kingdom || got; }
+        catch (e) {
+          if (e.kind === 'server' && (it.x || 0) < 15) { const a = kgOut(), o = a.find(y => y.id === it.id); if (o) { o.x = (o.x || 0) + 1; kgSet(a); } drop = false; }
+          else if (e.kind !== 'rider' && e.kind !== 'limit' && e.kind !== 'server') drop = false;   // 신호 없음, 팀 코드 바뀜, 기록장이 예전 버전: 그대로 두고 나중에 다시
+        }
+        if (!drop) break;
+        kgSet(kgOut().filter(y => y.id !== it.id));
+      }
+    } finally { kgOn = false; }
+    if (got) try { window.dispatchEvent(new CustomEvent('daese-kingdom', { detail: got })); } catch (e) {}
+    return got;
+  }
+  const kingdom = {
+    read: () => call({ action: 'kingdom' }).then(j => j.kingdom),
+    save(o) { const it = Object.assign({ id: newId(), at: new Date().toISOString() }, o), a = kgOut(); if (o.type === 'seen' && a.some(x => x.type === 'seen' && x.place === o.place)) return kgFlush(); a.push(it); kgSet(a); return kgFlush(); },
+    out: kgOut, flush: kgFlush,
+    /** 관리자: 난이도 바꾸기(key: 경기장 · '@지역' · '@all', null이면 처음 값), 진행 처음으로(경기장 또는 'all') */
+    level: (key, level) => call({ action: 'kingdomLevel', key, level, admin: adminGet() }, true).then(j => j.levels),
+    reset: p => call({ action: 'kingdomLevel', reset: p, admin: adminGet() }, true).then(j => j.kingdom)
+  };
+
   let flushing = false;
   const flushBad = {}, BUSY_MAX = 15;   // 기록장이 안 받은 까닭 (기록ID별) · 기록장이 바쁠 때 다시 보내 보는 횟수
   async function flush() {
@@ -649,8 +681,8 @@
       if (b) b.onclick = async () => { b.disabled = true; b.textContent = '보내는 중…'; const k = await flush(); if (!k && outbox().length) toast('아직 신호가 없어요. 잡히면 저절로 보내요.', 'bad'); drawOut(); };
     });
   }
-  window.addEventListener('online', () => flush());
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') flush(); });
+  window.addEventListener('online', () => { flush(); kgFlush(); }); setTimeout(kgFlush, 4000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { flush(); kgFlush(); } });
   setInterval(() => { if (outbox().length) flush(); }, 20000);
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => { drawOut(); setTimeout(flush, 1500); });
   else { setTimeout(drawOut, 0); setTimeout(flush, 1500); }
@@ -1540,6 +1572,8 @@
     profEdit,
     /** 캐릭터 꾸미기: look.of(이니셜), look.open(이니셜), look.set·may·has·check·badges·fresh·seen */
     look, loadJs, bikes,
+    /** 모글 왕국(스테이지와 보스): read() 팀 진행, save(결과), level·reset(관리자) */
+    kingdom,
     /** 관리자: 잊은 꾸미기 비밀번호 지우기 (모습은 그대로, 다음에 새로 정해요) */
     lookClear: r => call({ action: 'pinClear', rider: r, admin: adminGet() }, true),
     TIRES,

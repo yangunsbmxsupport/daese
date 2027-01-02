@@ -6,7 +6,7 @@
   'use strict';
   const D = window.Daese;
   const APP = '미터', SECS = [5, 10, 30, 60, 120], SHOW = SECS.slice(0, 4), MIN_SAVE = 10;
-  const label = s => s < 60 ? s + '초' : '1분';
+  const label = s => s < 60 ? s + '초' : s / 60 + '분';
   const COLS = { p: SHOW.map(s => label(s) + ' 최대 파워(W)'), c: SECS.map(s => label(s) + ' 최대 케이던스(rpm)') };
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 

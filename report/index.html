@@ -153,6 +153,17 @@ td.sp .spg{display:block;text-align:right;font-size:11px;line-height:1.2;color:#
 .sum b{color:var(--ink);font:800 18px var(--num);margin-right:2px}
 @media (max-width:480px){td.sp{display:none}th.sp{display:none}td.n{font-size:19px}td.av,th.av{display:none}td.k .avs{display:inline}}
 .note{color:var(--dim);font-size:12px;margin:8px 0 0}
+.kg3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.kg3 div{background:var(--tile2);border-radius:12px;padding:10px 12px}
+.kg3 span{display:block;font-size:13px;color:var(--dim)}
+.kg3 b{font:800 34px/1.1 var(--num);color:var(--acc)}
+.kg3 b small{font:700 13px "Noto Sans KR",sans-serif;margin-left:2px;color:var(--dim)}
+.kg3 i{display:block;height:8px;border-radius:4px;background:#333;overflow:hidden;margin:6px 0}
+.kg3 i u{display:block;height:100%;background:var(--acc);border-radius:4px}
+.kg3 em{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 8px;font-style:normal;font-size:13px;color:var(--dim)}
+.kg3 em s{text-decoration:none;color:#40d9ff;font-weight:700}
+.kgN{margin:8px 0 0;font-size:13px;color:var(--dim)}
+@media (max-width:380px){.kg3 div{padding:8px}.kg3 b{font-size:28px}}
 .rc{display:grid;gap:6px}
 .rc div{display:flex;gap:10px;align-items:baseline;background:var(--tile2);border-radius:10px;padding:8px 10px}
 .rc .dt{font:800 17px var(--num);color:var(--dim);flex:none}
@@ -222,6 +233,7 @@ header button.busy{animation:dsPulse 1.2s ease-in-out infinite}
  <section id="rep" hidden style="display:grid;gap:10px">
   <div class="hero"><span class="who" id="who"></span><span class="when" id="when"></span><span class="vs" id="vs"></span><button id="share" class="shr" title="이 리포트 주소 보내기">공유</button></div>
   <div class="tiles" id="tiles"></div>
+  <div class="card" id="kgCard" hidden><h2>모글 왕국 <small>파리까지</small></h2><div class="kg3" id="kg3"></div><p class="kgN">내 처음 평균에서 지금까지 온 길이에요. 내 아이 기기에서만 보여요.</p></div>
   <div class="card"><h2 id="calTitle"></h2><div id="cal"></div></div>
   <div class="card"><h2 id="toolTitle">도구별 훈련 횟수</h2><div class="tools" id="tools"></div></div>
   <div class="card" id="teamCard" hidden><h2 id="teamTitle">누가 많이 했나</h2><div class="sortSeg uline" id="sortSeg" role="group" aria-label="순위 기준"><button data-s="days" aria-pressed="true">훈련한 날</button><button data-s="recs" aria-pressed="false">기록 수</button><button data-s="pbs" aria-pressed="false">개인 최고 기록</button></div><div class="rank" id="rank"></div><p class="note">이름을 누르면 그 선수 리포트로 가요. 같은 숫자면 같은 순위예요.</p></div>
@@ -230,8 +242,8 @@ header button.busy{animation:dsPulse 1.2s ease-in-out infinite}
  </section>
  <p class="foot" id="foot"></p>
 </main>
-<script src="../team-config.js?v=5"></script>
-<script src="../daese.js?v=91"></script>
+<script src="../team-config.js?v=6"></script>
+<script src="../daese.js?v=93"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -309,8 +321,32 @@ function tidy(t, v) {
   if (t.derive) t.derive(v);
   return v;
 }
+// ---------- 모글 왕국: 시작 → 지금 → 파리 목표 (그 아이 기기와 관리자만) ----------
+const KG = { rows: [], base: null, wait: false };
+async function drawKing(R) {
+  const r = V.rider, mine = KG.rows.filter(x => x.rider === r && !isNaN(x.at)).sort((a, b) => b.at - a.at), ok = V.demo || ((D.kids().includes(r) || !!D.admin()) && mine.length && !D.isAdult(r));
+  $('kgCard').hidden = true;
+  if (!ok) return;
+  try {
+    if (!window.DaeseKingdomDrill) await D.loadJs('live/kingdom-drill.js?v=5');
+    if (!V.demo && !KG.base) KG.base = await D.kingdom.read();
+  } catch (e) { return; }   // 못 받으면 카드만 안 보여요
+  if (V.rider !== r) return;
+  const DR = window.DaeseKingdomDrill, cad = l => l + ' 최대 케이던스(rpm)', P = R.find(x => x.t.app === '미터');
+  const L = (P ? P.recs : []).slice().reverse().map(o => ({ min: +o.v['탄 시간(분)'] || 0, avg: +o.v['평균 케이던스(rpm)'] || 0, b30: +o.v[cad('30초')] || 0, b60: +o.v[cad('1분')] || 0, b120: +o.v[cad('2분')] || 0 }));
+  const G = mine.map(x => ({ 30: x.v('30초 구간(rpm)'), 60: x.v('1분 구간(rpm)'), 120: x.v('2분 구간(rpm)') })), s = ((KG.base || {}).base || {})[r];
+  const base = s && !(s[3] && DR.baseOf(L)) ? { 30: s[0], 60: s[1], 120: s[2] } : V.demo ? DR.baseOf(L.slice(-4)) : DR.baseOf(L), now = DR.nowOf(L, G);
+  if (!base) return;
+  const set = Object.assign({}, DR.SET.all, ((KG.base || {}).levels || {})['@all']);
+  $('kg3').innerHTML = DR.LEN.map(l => { const a = Math.round(base[l]), n = Math.round(Math.max(base[l], (now || base)[l])), g = Math.round(DR.paris(base, l, set));
+    return `<div><span>${l < 60 ? l + '초' : l / 60 + '분'} 평균</span><b>${n}<small>rpm</small></b><i><u style="width:${Math.round(Math.max(.04, Math.min(1, (n - a) / Math.max(1, g - a))) * 100)}%"></u></i><em><span>시작 ${a}</span><s>파리 ${g}</s></em></div>`; }).join('');
+  $('kgCard').hidden = false;
+}
+
+const GAMES = ['로라 경기', '모글 왕국'];   // 게임은 리포트의 훈련 기록에 안 세요. 모글 왕국은 아이 리포트의 '파리까지' 카드에만 써요
 function useApps(apps) {
-  APPS = apps.filter(a => a.name !== '로라 경기').map(a => {   // 로라 경기(게임)는 리포트에 안 넣어요. 보드 훈련 기록에서만 봐요
+  KG.base = null; KG.rows = apps.filter(a => a.name === '모글 왕국').flatMap(a => a.rows.map(r => ({ at: new Date(r[0]), rider: String(r[1] || ''), v: k => +r[a.headers.indexOf(k)] || 0 })));
+  APPS = apps.filter(a => !GAMES.includes(a.name)).map(a => {   // 로라 경기(게임)는 리포트에 안 넣어요. 보드 훈련 기록에서만 봐요
     const t = toolOf(a.name);
     const recs = a.rows.map(r => {
       const o = { at: new Date(r[0]), rider: String(r[1] || ''), id: String(r[2]), v: {} };
@@ -366,7 +402,7 @@ function needHist() {
   if (!capped.length) return;
   const r = V.rider; histWait.add(r);
   D.history(r, '', capped).then(apps => {
-    HIST.set(r, apps.filter(a => a.name !== '로라 경기').map(a => ({ name: a.name, recs: a.rows.map(x => { const o = { at: new Date(x[0] * 60000), rider: r, id: String(x[1]), v: {} }; a.headers.forEach((h, i) => { o.v[h] = x[i + 2]; }); tidy(toolOf(a.name), o.v); return o; }) })));
+    HIST.set(r, apps.filter(a => !GAMES.includes(a.name)).map(a => ({ name: a.name, recs: a.rows.map(x => { const o = { at: new Date(x[0] * 60000), rider: r, id: String(x[1]), v: {} }; a.headers.forEach((h, i) => { o.v[h] = x[i + 2]; }); tidy(toolOf(a.name), o.v); return o; }) })));
     histWait.delete(r); if (V.rider === r) draw();
   }).catch(() => { histWait.delete(r); });
 }
@@ -460,6 +496,7 @@ function draw() {
     `<div class="tile"><span>기록</span><b>${allP.length}<small>번</small></b>${cntCh(allP.length, allQ.length, '번')}</div>` +
     `<div class="tile"><span>개인 최고 기록</span><b>${pbs.size}<small>개</small></b>${cntCh(pbs.size, pbsQ, '개')}</div>`;
 
+  drawKing(R);
   drawCal(allP, false);
   drawTools(R, P, Q, false);
   drawCards(R, P, Q, pbs);

@@ -380,8 +380,8 @@ header button.busy{opacity:1;animation:dsPulse 1.2s ease-in-out infinite}
   <div class="shotBtns"><button class="go" id="shotShare">공유하기</button><button id="shotSave">사진 저장</button><button id="shotClose">닫기</button></div>
  </div>
 </div>
-<script src="../team-config.js?v=5"></script>
-<script src="../daese.js?v=91"></script>
+<script src="../team-config.js?v=6"></script>
+<script src="../daese.js?v=93"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -396,7 +396,7 @@ const PLAY_TRACKS = ['강화 아시아드 BMX 경기장', '양양 BMX 경기장'
 // 도구마다 처음 보여 줄 항목과, 작을수록 좋은 항목. 새 도구가 생기면 여기에 한 줄 더해요.
 const META = {
   // 페달: 순위와 요약 이미지는 케이던스로 봐요 (openKey·shotKey). 예상 파워는 어림한 값이라 아이끼리 견주기 어려워요. 결산은 cadKey, 포도송이 개인 최고는 pbCalc가 케이던스로 봐요. main(최대 파워)은 행운아 배지만 써요
-  '미터': { label: '대세 페달', main: '최대 파워(W)', low: [], order: ['탄 시간(분)'].concat(SEC_C, [CAD_MAX, '평균 케이던스(rpm)'], SEC_P) },
+  '미터': { label: '대세 페달', main: '최대 파워(W)', low: [], order: ['탄 시간(분)'].concat(SEC_C, ['2분 최대 케이던스(rpm)', CAD_MAX, '평균 케이던스(rpm)'], SEC_P) },
   '힐타임': { label: '대세 스타트힐', main: '힐 타임(초)', low: ['힐 타임(초)'] },
   '게이트': { label: '대세 게이트', main: '반응 시간(초)', low: ['반응 시간(초)'] },
   // 랩타임은 가장 빠른 랩만 봐요. BMX는 한 바퀴씩 따로 타서 두 번째 랩과의 차이는 뜻이 없어요. 평균·총 시간은 많이 탈수록 바뀌어서 숨겨요
@@ -449,12 +449,14 @@ function openKey(A) {
 const ro = w => { const c = w.charCodeAt(w.length - 1) - 0xac00, j = c >= 0 && c < 11172 ? c % 28 : 0; return w + (j && j !== 8 ? '으로' : '로'); };   // 파워로 · 타임으로
 const lowBetter = (app, k) => (META[app] && META[app].low.includes(k)) || /(타임|반응)/.test(k);
 
-const V = { apps: [], app: '', rider: '', metric: '', shown: 30, demo: false, mode: 'best', day: '' };
+const V = { apps: [], kg: [], app: '', rider: '', metric: '', shown: 30, demo: false, mode: 'best', day: '' };
 
 // ---------- 대회 기록 (연맹 경기실적에서 가져와 races.json에 넣어 둔 것. 기록장과 따로예요) ----------
 const isRaceName = n => /^대회 /.test(n);
 const PLAY = '로라 경기';   // 경기 화면에서 달린 기록 (어림한 속도로 달린 게임). 훈련 배지·포도송이·공식 훈련·요약에는 안 세고, '경기 화면' 배지로만 따로 세요
 const notTrain = n => n === PLAY || isRaceName(n);
+const KING = '모글 왕국';   // 단체 화면의 모글 왕국. 팀이 함께 깨는 게임이라 아이끼리 견주는 탭은 안 만들고 배지만 세요 (탄 기록은 '미터'에 따로 쌓여요)
+const KING_LAST = ['yy', 'id', 'rt', 'pm', 'us', 'rj', 'pr'];   // 대륙 대왕이 있는 곳 (live/kingdom-places.js의 king)
 const RES = '대회 결과'; // 대회별 결과 화면 (탭 이름)
 const isRace = () => isRaceName(V.app) || V.app === RES;
 let raceRaw = null;
@@ -601,7 +603,8 @@ async function load_(seq) {
 }
 
 function useApps(apps) {
-  V.apps = withRaces(apps).map(a => {
+  V.kg = ((apps.find(a => a.name === KING) || {}).rows || []).map(r => ({ r, h: apps.find(a => a.name === KING).headers })).map(({ r, h }) => { const o = { at: new Date(r[0]), rider: String(r[1] || ''), v: {} }; h.forEach((k, i) => { if (i > 2) o.v[k] = r[i]; }); return o; }).filter(o => o.rider && !isNaN(o.at));
+  V.apps = withRaces(apps.filter(a => a.name !== KING)).map(a => {
     const recs = a.rows.map(r => {
       const o = { at: new Date(r[0]), rider: String(r[1] || ''), id: r[2], v: {} };
       a.headers.forEach((h, i) => { if (i > 2) o.v[h] = r[i]; });
@@ -2117,6 +2120,16 @@ const BADGES = [
   { e: '⏫', n: '로라 기록 단축', g: '경기 화면', why: '경기 화면 같은 경기장에서 내 기록을 깸' },
   { e: '🌍', n: '로라 세계 일주', g: '경기 화면', why: '경기 화면 경기장을 모두 완주' },
   { e: '✈️', n: '로라 여행자', g: '경기 화면', why: '경기 화면 경기장 3곳 넘게 완주' },
+  // 모글 왕국 (live/#kingdom). 팀이 함께 깨서, 그날 같이 탄 아이 모두가 받아요
+  { e: '🏰', n: '왕국 구원자', g: '모글 왕국', why: '파리에서 마지막 보스를 함께 쓰러뜨림' },
+  { e: '🔑', n: '대륙 열쇠 7개', g: '모글 왕국', why: '모글 왕국 대륙 대왕을 모두 쓰러뜨림' },
+  { e: '🗝️', n: '첫 대륙 열쇠', g: '모글 왕국', why: '모글 왕국 대륙 대왕을 처음 쓰러뜨림' },
+  { e: '🌋', n: '한계 돌파', g: '모글 왕국', why: '보스전 한 구간에서 내 파리 목표(내 처음 평균보다 많게는 30% 위)를 해냄' },
+  { e: '🐲', n: '왕국 보스 10마리', g: '모글 왕국', why: '모글 왕국 보스를 서로 다른 곳에서 10마리 쓰러뜨림' },
+  { e: '👾', n: '왕국 첫 보스', g: '모글 왕국', why: '모글 왕국 보스를 처음 쓰러뜨림' },
+  { e: '🛡️', n: '왕국 스테이지 100번', g: '모글 왕국', why: '모글 왕국 스테이지를 100번 넘게 함께 깸' },
+  { e: '⚔️', n: '왕국 스테이지 30번', g: '모글 왕국', why: '모글 왕국 스테이지를 30번 넘게 함께 깸' },
+  { e: '🚩', n: '왕국 첫 스테이지', g: '모글 왕국', why: '모글 왕국 스테이지를 처음 함께 깸' },
   // 퀴즈 (게임방 퀴즈는 공부라서 배지가 돼요. 게임 기록은 숨은 비밀에만)
   { e: '🧠', n: '퀴즈 왕', g: '퀴즈', why: '선수 대기실 퀴즈를 50문제 넘게 푼 아이 중 정답률 1위' },
   { e: '💫', n: '연속 정답 30', g: '퀴즈', why: '퀴즈 30문제 연달아 맞힘' },
@@ -2402,6 +2415,21 @@ function badgeMap() {
       if (M.best.size >= 3) give(r, '로라 여행자'); if (M.best.size >= PLAY_TRACKS.length) give(r, '로라 세계 일주');
       ['로라 금메달', '로라 은메달', '로라 동메달'].forEach((n, i) => { if (M.medal[i]) give(r, n); });
       if (M.medal.every(Boolean)) give(r, '로라 메달 삼총사'); if (all3 >= 10) give(r, '로라 메달 10개'); if (all3 >= 30) give(r, '로라 메달 30개');
+    } }
+  // 모글 왕국: 아이마다 하루 한 줄. '깬 곳'은 경기장 줄임말 + 스테이지 번호(보스는 B)예요
+  { const mine = new Map();
+    for (const o of V.kg) {
+      if (adult(o.rider) || (asOfT && !(o.at < asOfT))) continue;
+      if (!mine.has(o.rider)) mine.set(o.rider, { st: 0, boss: new Set() });
+      const M = mine.get(o.rider); M.st += +o.v['깬 스테이지(개)'] || 0;
+      String(o.v['깬 곳'] || '').split(' ').forEach(x => { if (/^[a-z]+B$/.test(x)) M.boss.add(x.slice(0, -1)); });
+      if (+o.v['한계 돌파'] > 0) give(o.rider, '한계 돌파');
+    }
+    for (const [r, M] of mine) {
+      const K = KING_LAST.filter(k => M.boss.has(k)).length;
+      if (M.st >= 1) give(r, '왕국 첫 스테이지'); if (M.st >= 30) give(r, '왕국 스테이지 30번'); if (M.st >= 100) give(r, '왕국 스테이지 100번');
+      if (M.boss.size) give(r, '왕국 첫 보스'); if (M.boss.size >= 10) give(r, '왕국 보스 10마리');
+      if (K) give(r, '첫 대륙 열쇠'); if (K === KING_LAST.length) give(r, '대륙 열쇠 7개'); if (M.boss.has('pr')) give(r, '왕국 구원자');
     } }
   // 퀴즈: 기록장 퀴즈 탭 (아이마다 하루 한 줄, 그날까지 센 값). 퀴즈 왕은 그날그날 1위였으면 한 번 받은 배지로 남아요
   if (!V.demo && D.quizTab) {
@@ -2809,6 +2837,7 @@ function demoData() {
   const play = sheet(PLAY, META[PLAY].cols, (f, wk) => {
     const i = Math.floor(rnd() * 2) ? 5 : 1; return { [PLAY_TRACKS[i] + ' 기록(초)']: r1([42, 40, 39, 41, 47, 47, 52][i] / (.75 + f * .25) - wk * .3 + rnd() * 2), '최고 케이던스(rpm)': Math.round(118 + 14 * f + rnd() * 10), '트랙 길이(m)': [350, 320, 310, 330, 400, 400, 450][i], '게이트 힐(m)': i === 5 ? 8 : 5, '같이 달린 선수(명)': 8 };
   }, 5, 0.4);
+  const king = sheet(KING, ['깬 스테이지(개)', '깬 보스(마리)', '깬 곳'], (f, wk) => { const p = ['gc', 'sj', 'gh', 'yy'][wk % 4], b = wk % 2; return { '깬 스테이지(개)': 3, '깬 보스(마리)': b, '깬 곳': [1, 2, 3].map(i => p + i).join(' ') + (b ? ' ' + p + 'B' : '') }; }, 5, .2);
   {   // 예시 등수: 같은 주에 같은 경기장을 달린 아이들끼리 빠른 차례로 (진짜 기록처럼 기록ID 끝이 등수)
     const by = {}; play.rows.forEach(x => { const c = x.findIndex((v, i) => i > 2 && v !== ''), k = x[2].slice(-1) + 'x' + c; (by[k] = by[k] || []).push([x[c], x]); });
     for (const k in by) by[k].sort((p, q) => p[0] - q[0]).forEach(([, x], i) => { x[2] = `race-${k}-${i + 1}`; });
@@ -2821,7 +2850,7 @@ function demoData() {
     return { '20m 왕복(회)': c, '단계': L, '속도(km/h)': L === 1 ? 8 : 8 + 0.5 * L };
   }, 8, 0.3);
   return [{ name: '미터', headers: ['날짜시간', '이니셜', '기록ID', '탄 시간(분)', '평균 케이던스(rpm)', '최대 케이던스(rpm)', '평균 파워(W)', '최대 파워(W)', '최고 속도(km/h)', '거리(km)', '에너지(kJ)', '파워 방식'].concat(SEC_C, SEC_P), rows },
-    { name: '랩타임', headers: ['날짜시간', '이니셜', '기록ID', '가장 빠른 랩(초)', '두 번째 랩(초)', '평균 랩(초)', '랩 수(바퀴)', '총 시간(초)', '랩 기록', '측정', '장소'], rows: laps }, hill, gate, weight, shut, form, track, play];
+    { name: '랩타임', headers: ['날짜시간', '이니셜', '기록ID', '가장 빠른 랩(초)', '두 번째 랩(초)', '평균 랩(초)', '랩 수(바퀴)', '총 시간(초)', '랩 기록', '측정', '장소'], rows: laps }, hill, gate, weight, shut, form, track, play, king];
 }
 
 {
