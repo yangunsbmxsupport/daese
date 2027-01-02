@@ -130,7 +130,8 @@ body.race:not(.run) #bar{display:none}
 body.race:not(.run){padding-bottom:0;--sb:env(safe-area-inset-bottom,0px)}   /* 아이폰: 맨 아래 검은 띠 없이 경기장과 아이 칸이 끝까지 */
 body.race.clean #bar #unclean{display:none}
 @media (max-width:560px){body.race header{flex-wrap:nowrap}body.race #net{flex:1 1 0;min-width:0;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}body.race header button{flex:none;padding:0 14px}}
-@media (max-width:430px){body.race #fsBtn,body.race #codeBtn{display:none}}   /* 폰 경기 화면: 제목과 센서 단추만 한 줄에 */
+@media (max-width:560px){body.race #fsBtn,body.race #codeBtn{display:none}}   /* 폰 경기 화면·모글 왕국: 탭과 센서 단추만 한 줄에 */
+@media (max-width:680px){body.race header .home+.home,body.race #codeBtn{display:none}}   /* 탭이 셋이라 작은 폰을 가로로 돌려도 단추가 밖으로 안 나가게 */
 #race .wait,#kg .wait{margin:auto;color:var(--dim)}
 </style>
 </head>

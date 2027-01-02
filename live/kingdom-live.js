@@ -6,7 +6,7 @@
    - 탄 기록: 이 기기에 붙인 센서는 보스전이 끝날 때와 나갈 때 '미터'에 저장해요. 자기 폰으로 타는 아이는 그 폰이 저장해요
    아이마다의 숫자는 아무 데도 견주어 보여 주지 않아요 */
 (function () {
-  const D = window.Daese, FILES = ['live/kingdom-art.js?v=2', 'live/kingdom-world.js?v=5', 'live/kingdom-drill.js?v=5', 'live/kingdom-chase.js?v=1', 'live/kingdom-legs.js?v=2', 'live/kingdom-places.js?v=6', 'live/kingdom.js?v=14'];
+  const D = window.Daese, FILES = ['live/kingdom-art.js?v=2', 'live/kingdom-world.js?v=5', 'live/kingdom-drill.js?v=5', 'live/kingdom-chase.js?v=1', 'live/kingdom-legs.js?v=2', 'live/kingdom-places.js?v=6', 'live/kingdom.js?v=16'];
   const K_ST = 'daese_kg', K_REC = 'daese_kg_rec', TAB = '모글 왕국', LEN = [30, 60, 120], DAY = 86400000;
   const js = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || '') || d; } catch (e) { return d; } }, put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } };
   const mean = L => L.reduce((a, b) => a + b, 0) / (L.length || 1), named = k => /^[A-Z가-힣ㄱ-ㅎ]{1,6}$/.test(k);
