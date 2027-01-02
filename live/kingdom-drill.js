@@ -12,7 +12,7 @@
   'use strict';
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mean = L => L.reduce((a, x) => a + x, 0) / L.length, LEN = [30, 60, 120];
   /** 처음 값. 관리자 화면에서 바꿀 수 있어요. sec 지역마다 빠르게 도는 시간의 합(초), rest 쉬는 시간(%), l30·l60·l120 그 길이를 쓸지 */
-  const SET = { all: { grow: 30, fill: 10, share: 15 }, area: { as: 90, oc: 150, af: 150, na: 150, sa: 150, eu: 210 } };
+  const SET = { all: { grow: 30, fill: 10, share: 15, gate: 100 }, area: { as: 90, oc: 150, af: 150, na: 150, sa: 150, eu: 210 } };
   const area0 = id => ({ sec: SET.area[id] || 150, rest: 100, l30: 1, l60: 1, l120: 1 });
   const REST = { 30: 60, 60: 90, 120: 120 }, CAP = { 30: 200, 60: 180, 120: 165 };   // 쉬는 시간(초). CAP은 다치지 않게 두는 목표의 끝(rpm)
   const WARM = 40, COOL = 30, LEAD = 3, OVER = 1.15, FADE = [1, .99, .98, .97, .96];   // 몸풀기, 마무리, 올리는 동안 셈하지 않는 초, 뒤로 갈수록 지치는 몫
@@ -42,8 +42,19 @@
   /** 파리까지 올릴 몫. 이미 빠른 아이는 조금만 (30초 평균 150까지 30%, 170이면 20%, 190부터 10%) */
   const growOf = (base, grow) => { const v = base[30]; return grow / 100 * (v <= 150 ? 1 : v >= 190 ? 1 / 3 : v <= 170 ? 1 - (v - 150) / 60 : 2 / 3 - (v - 170) / 60); };
   /** i번째(0~32) 보스에서 이 아이의 목표. now 요즘 평균. 요즘 평균보다 너무 멀면 장비가 채워 줄 수 있는 데까지만 올려요 */
-  function target(base, now, L, i, c) {
-    const s = base[L], n = Math.max(s, (now && now[L]) || s), g = s * (1 + growOf(base, c.grow) * (i + 1) / 33); return Math.min(CAP[L], Math.max(s, Math.min(g, n / (1 - c.fill / 100))));
+  function target(base, now, L, i, c, again) {   // again: 이미 이긴 보스를 훈련으로 다시 탈 때. 요즘 평균보다 낮은 목표는 주지 않아요
+    const s = base[L], n = Math.max(s, (now && now[L]) || s), g = s * (1 + growOf(base, c.grow) * (i + 1) / 33); return Math.min(CAP[L], Math.max(again ? n : s, Math.min(g, n / (1 - c.fill / 100))));
+  }
+  /* 실력 관문: 아시아부터 대륙 대왕과 마지막 파리는 팀 평균이 그 보스의 목표만큼 진짜로 올라와야 쓰러져요 (정모님 결정, 1월 2일).
+     아이마다 (굴린 회전수 ÷ 관문 목표)를 재서 팀 평균을 내요. 관문 목표는 처음 잰 평균에서 셈하고, 요즘 평균으로 낮추지 않아요.
+     빠른 아이는 top까지 쳐 줘서 느린 아이를 채워 줘요. 어쩌다 한 번 잘 나온 날만으로는 못 넘게, 요즘 평균보다 luck% 넘게 빠른 몫은 빼요 (요즘 평균이 오르면 함께 올라가요).
+     장비는 다 갖춰도 gear%(파리는 모자란 걸 장비로 채우기로 해서 last%), 재도전은 한 번에 tries%씩 max%까지만 도와요 (공격은 한 번에 hit%씩 hitMax%까지 세져요). 모자라면 1%마다 공격이 steep%씩 약해져요 (아무리 약해도 low는 때려요) */
+  const GATE = { gear: 1, last: 4, tries: .15, max: .75, luck: 3, top: 1.15, steep: 11, low: .25, hit: 1, hitMax: 6 };
+  const gateGoal = (base, L, i, c) => Math.min(CAP[L], base[L] * (1 + growOf(base, c.grow) * (i + 1) / 33 * c.gate / 100));
+  /** kids: [{ q 굴린 정도(관문 목표 기준), lim 요즘 평균으로 쳐 줄 수 있는 끝, atk }] → skill 팀 실력(1 = 관문), v 장비와 재도전을 더한 값, k 공격에 곱하는 값 */
+  function gate(kids, need, tries, last) {
+    if (!kids.length) return { skill: 0, v: 0, k: GATE.low }; const skill = mean(kids.map(k => Math.min(k.q, GATE.top, k.lim))), full = mean(kids.map(k => clamp((k.atk / need - .5) / .5, 0, 1)));
+    const v = skill + full * (last ? GATE.last : GATE.gear) / 100 + Math.min(GATE.max, tries * GATE.tries) / 100; return { skill, v, k: clamp(1 - GATE.steep * (1 - v), GATE.low, 1) * (1 + Math.min(GATE.hitMax, tries * GATE.hit) / 100) };
   }
   const paris = (base, L, c) => Math.min(CAP[L], base[L] * (1 + growOf(base, c.grow)));
   /** 오늘의 차례를 뽑아요: 켜 둔 길이로 합이 sec이 되게, 2분이 잇달아 나오지 않게, 최대 다섯 번. rnd를 정해 주면 여러 화면이 같은 차례를 뽑아요 */
@@ -58,5 +69,5 @@
     let pool = L.reduce((a, k) => a + clamp(k.q - 1, 0, .2), 0); const want = k => Math.min(c.share / 100, Math.max(0, 1 - k.q - k.g)), miss = L.reduce((a, k) => a + want(k), 0), part = miss > 0 ? Math.min(1, pool / miss) : 0;
     for (const k of L) { k.s = want(k) * part; const v = k.q + k.g + k.s; k.f = v >= .9999 ? 1 + clamp(k.q - k.e, 0, .2) * .8 : Math.max(.1, 1 - 4 * (1 - v)); } return L;
   }
-  window.DaeseKingdomDrill = { SET, LEN, WARM, COOL, LEAD, FADE, CAP, area0, baseOf, byAge, ageOf, fillBase, growOf, target, paris, plan, restOf, total, score, trim };
+  window.DaeseKingdomDrill = { SET, LEN, WARM, COOL, LEAD, FADE, CAP, area0, baseOf, byAge, ageOf, fillBase, growOf, target, GATE, gateGoal, gate, paris, plan, restOf, total, score, trim };
 })();

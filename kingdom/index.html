@@ -26,7 +26,7 @@ body{height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidd
 </style>
 </head>
 <body>
-<div id="bar"><b>미리</b><button data-n="5">5명</button><button data-n="8">8명</button><button data-n="11">11명</button><button id="auto">저절로</button><button id="pro">이야기</button><button id="end">깬 이야기</button><button id="adm">관리자</button></div>
+<div id="bar"><b>미리</b><button data-n="5">5명</button><button data-n="8">8명</button><button data-n="11">11명</button><button id="up">실력 오름</button><button id="auto">저절로</button><button id="pro">이야기</button><button id="end">깬 이야기</button><button id="adm">관리자</button></div>
 <div id="kg"></div>
 <p id="wait">모글 왕국을 여는 중이에요</p>
 <script>
@@ -43,24 +43,24 @@ body{height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidd
 <script src="../live/kingdom-af.js?v=1"></script>
 <script src="../live/kingdom-na.js?v=1"></script>
 <script src="../live/kingdom-sa.js?v=1"></script>
-<script src="../live/kingdom-drill.js?v=2"></script>
+<script src="../live/kingdom-drill.js?v=3"></script>
 <script src="../live/kingdom-legs.js?v=2"></script>
-<script src="../live/kingdom-places.js?v=4"></script>
-<script src="../live/kingdom.js?v=8"></script>
+<script src="../live/kingdom-places.js?v=5"></script>
+<script src="../live/kingdom.js?v=9"></script>
 <script>
-/* 센서 없이 눌러 보는 미리 보기예요. 아이들도 기록도 모두 지어낸 것이고 아무것도 저장하지 않아요 */
+/* 센서 없이 눌러 보는 미리 보기예요. '실력 오름'을 끄면 실력이 처음 그대로인 팀이고, 켜면 그 보스 목표만큼 오른 팀이에요 (대륙 대왕과 파리에서만 달라요). 아이들도 기록도 모두 지어낸 것이고 아무것도 저장하지 않아요 */
 (function () {
   const P = new URLSearchParams(location.search), $ = id => document.getElementById(id), NAMES = ['HGD', 'KCS', 'LYH', 'CDW', 'JSB', 'OHJ', 'BGT', 'SMK', 'YNR', 'GTH', 'NEU'], B5 = [170, 158, 182, 149, 176, 163, 190, 154, 168, 180, 146];
-  let n = +P.get('n') || 8, auto = P.get('auto') !== '0', hold = false; const weak = +P.get('k') || 1;
+  let up = P.has('up'), n = +P.get('n') || 8, auto = P.get('auto') !== '0', hold = false; const weak = +P.get('k') || 1;
   const KIDS = NAMES.map((key, i) => { const b = B5[i], at = DaeseKingdom.PLACES.find(p => p.id === P.get('place')) || DaeseKingdom.PLACES[0]; return { key, role: i % 6, look: DaeseRider.base(i), h: 128 + (i * 7) % 34, cad: 0, atk: P.has('gear') ? [100, 140, 190, 100, 260, 120, 100, 160, 110, 130, 100][i] : at.atk, rec: { 5: b, 10: b * .96, 30: b * .82, 60: b * .63 }, base: { 30: b * .74, 60: b * .59, 120: b * .55 } }; });
   let adm = P.has('adm'); const LV = {}, places = {}; for (const p of DaeseKingdom.PLACES) places[p.id] = { done: P.has('done') ? +P.get('done') : 9, won: false, tries: +P.get('tries') || 0, best: +P.get('best') || 0 };   // 미리 보기는 모든 곳이 열려 있어요
-  const api = DaeseKingdom.mount($('kg'), { oops: e => window.kgOops(String(e && e.message || e)), admin: () => adm, levels: () => LV, saveLevel: (id, v) => { if (v) LV[id] = v; else delete LV[id]; }, riders: () => { const L = KIDS.slice(0, n), q = window.kingdom; if (q && !P.has('gear')) for (const k of L) k.atk = q._.place.atk; return L; }, openAll: true, seed: P.has('seed') ? +P.get('seed') : undefined, place: P.get('place'), progress: { places, seen: { pro: P.has('go') || P.has('place') } } }); window.kingdom = api;
+  const api = DaeseKingdom.mount($('kg'), { oops: e => window.kgOops(String(e && e.message || e)), admin: () => adm, levels: () => LV, saveLevel: (id, v) => { if (v) LV[id] = v; else delete LV[id]; }, riders: () => { const L = KIDS.slice(0, n), q = window.kingdom; if (q) for (const k of L) { const m = 1 + .3 * (DaeseKingdom.PLACES.indexOf(q._.place) + 1) / 33; if (!P.has('gear')) k.atk = q._.place.atk; k.now = up ? { 30: k.base[30] * m, 60: k.base[60] * m, 120: k.base[120] * m } : null; } return L; }, openAll: true, seed: P.has('seed') ? +P.get('seed') : undefined, place: P.get('place'), progress: { places, seen: { pro: P.has('go') || P.has('place') } } }); window.kingdom = api;
   let lag = {};
-  function pedal(dt) { KIDS.slice(0, n).forEach((d, i) => { let w = api.want(d.key); if (i === 0 && !auto) { const m = api._.M; w = hold ? d.rec[5] * 1.03 : 0; void m; d.cad += (w - d.cad) * (1 - Math.exp(-dt * (hold ? .9 : .55))); return; } const q = lag[d.key] = (lag[d.key] || 0) + (w * weak - (lag[d.key] || 0)) * (1 - Math.exp(-dt * 2.4)); d.cad = Math.max(0, q * (1 + .03 * Math.sin(performance.now() / 700 + i * 2)) + (Math.random() - .5) * 3); }); }
+  function pedal(dt) { KIDS.slice(0, n).forEach((d, i) => { let w = api.want(d.key); const b = api._.B, L0 = b && b.iv && b.st === 'play' && api._.place.king && !up && b.plan[b.i]; if (L0) w = Math.min(w, d.base[L0] * 1.01); if (i === 0 && !auto) { const m = api._.M; w = hold ? d.rec[5] * 1.03 : 0; void m; d.cad += (w - d.cad) * (1 - Math.exp(-dt * (hold ? .9 : .55))); return; } const q = lag[d.key] = (lag[d.key] || 0) + (w * weak - (lag[d.key] || 0)) * (1 - Math.exp(-dt * 2.4)); d.cad = Math.max(0, q * (1 + .03 * Math.sin(performance.now() / 700 + i * 2)) + (Math.random() - .5) * 3); }); }
   setInterval(() => pedal(.1), 100);
-  function ui() { document.querySelectorAll('#bar [data-n]').forEach(b => b.classList.toggle('on', +b.dataset.n === n)); $('auto').classList.toggle('on', auto); $('adm').classList.toggle('on', adm); $('ped').hidden = auto || !['stage', 'boss'].includes(api.mode()); }
+  function ui() { document.querySelectorAll('#bar [data-n]').forEach(b => b.classList.toggle('on', +b.dataset.n === n)); $('auto').classList.toggle('on', auto); $('adm').classList.toggle('on', adm); $('up').classList.toggle('on', up); $('ped').hidden = auto || !['stage', 'boss'].includes(api.mode()); }
   document.querySelectorAll('#bar [data-n]').forEach(b => b.onclick = () => { n = +b.dataset.n; if (!['stage', 'boss'].includes(api.mode())) api.map(); ui(); });
-  $('adm').onclick = () => { adm = !adm; if (!['stage', 'boss'].includes(api.mode())) api.map(); ui(); }; $('auto').onclick = () => { auto = !auto; ui(); }; $('pro').onclick = () => { api.map(); api._.story(api._.intro()); }; $('end').onclick = () => { api.map(); api._.story(api._.end()); };
+  $('up').onclick = () => { up = !up; if (!['stage', 'boss'].includes(api.mode())) api.map(); ui(); }; $('adm').onclick = () => { adm = !adm; if (!['stage', 'boss'].includes(api.mode())) api.map(); ui(); }; $('auto').onclick = () => { auto = !auto; ui(); }; $('pro').onclick = () => { api.map(); api._.story(api._.intro()); }; $('end').onclick = () => { api.map(); api._.story(api._.end()); };
   const pd = $('ped'); pd.addEventListener('pointerdown', e => { hold = true; pd.setPointerCapture(e.pointerId); e.preventDefault(); }); for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) pd.addEventListener(k, () => { hold = false; }); pd.addEventListener('contextmenu', e => e.preventDefault());
   addEventListener('keydown', e => { if (e.code === 'Space') { hold = true; e.preventDefault(); } }); addEventListener('keyup', e => { if (e.code === 'Space') hold = false; });
   api.show(); ui(); if (!$('wait').className) $('wait').hidden = true; setInterval(ui, 300);
