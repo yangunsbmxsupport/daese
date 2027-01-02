@@ -550,10 +550,10 @@ const G = {
   need: '자전거마다 센서 하나씩, 큰 화면 한 대, 여덟 명부터 깰 수 있어요',
   more: [
    ['몇 명이 있어야 깨져요?', '스테이지는 <b>여덟 명</b>부터예요. 모자라면 연습으로 하고 땀방울은 그대로 모여요. 보스는 적은 인원도 도전할 수 있어요.'],
-   ['아이마다 실력이 달라요', '저마다 <b>자기 예전 기록</b>에 맞춰 목표가 정해져요. 느린 아이도 자기만큼 굴리면 똑같이 도움이 돼요.'],
-   ['보스는 어떻게 때려요?', '빠르게 도는 동안 <b>계속</b> 미사일이 나가요. 다 같이 빠를수록 더 많이 쏟아져요. 천천히 도는 시간에는 쉬어도 돼요.'],
+   ['아이마다 실력이 달라요', '아이마다 알맞은 빠르기가 저절로 정해져요. 충분히 빠르면 <b>내 캐릭터가 빛나요</b>. 느린 아이도 빛나면 똑같이 도움이 돼요.'],
+   ['보스는 어떻게 때려요?', '맨 위 분홍 막대가 <b>보스 체력</b>이에요. 빠르게 도는 동안 미사일이 계속 나가고 막대가 줄어요. 다 같이 빠를수록 더 빨리 줄어요.'],
    ['보스마다 뭐가 달라요?', '빠르게와 쉬기를 번갈아 하는 보스, <b>2~5분 안에</b> 쉬지 않고 잡는 보스, 뒤에서 쫓아오는 보스가 있어요. 지도의 보스 옆에 적혀 있어요.'],
-   ['보스가 뒤에서 쫓아와요', '자기 평균보다 처지면 보스 배 속에 잡혀요. 탈락은 아니에요. <b>10초 세게</b> 굴리거나 친구들이 보스를 때리면 나와요.'],
+   ['보스가 뒤에서 쫓아와요', '느려지면 보스 배 속에 잡혀요. 탈락은 아니에요. <b>10초 세게</b> 굴리거나 친구들이 보스를 때리면 나와요.'],
    ['보스가 안 잡혀요', '얼마나 깎았는지 남아요. 푹 쉬고 다른 날 또 해요. <b>캐릭터 꾸미기</b>의 상점에서 <b>공격력</b>을 올리면 더 세게 때려요.'],
    ['깨면 뭘 받아요?', '<b>땀방울</b>과 <b>배지</b>예요. 그날 같이 탄 아이 모두 받아요. 뒤로 갈수록 많아져요.'],
    ['너무 쉽거나 어려워요', '관리자가 지도에서 <b>난이도 조절</b>을 눌러 바꿔요.']
@@ -562,8 +562,8 @@ const G = {
    { say: '맨 위 <b>모글 왕국</b> 누르기', s: liveScr({ kids: [['ABC', 120, 86, '좋음'], ['DEF', 104, 82, '좋음']], info: '이 기기 2명' }).replace('<span style="padding:4px 5px">경기 화면</span>', '<span id="kgTab" style="padding:4px 5px">모글 왕국</span>'), tap: '#kgTab', fx: c => c.later(() => c.swap(kgMap(1)), 500), ms: 3000 },
    { say: '분홍 <b>스테이지</b>를 누르고 <b>시작</b>', s: kgMap(1), tap: '#kg1', fx: c => c.later(() => c.tapAt('#kgGo'), 700), ms: 3000 },
    { say: '화면 말대로 굴리기', s: kgScr({ top: '<div class="dim" style="font-size:10px">스테이지 1 · 다리 데우기</div>', pic: kgBike(40, '#40d9ff', 'ABC') + kgBike(85, '#7be0a0', 'DEF') + kgBike(130, '#ffd23f', 'GHI'), big: '빠르게', col: 'var(--acc)', sub: '모두 같이 85까지', bot: kgBar('우리 팀', 8, '#40d9ff') }), fx: c => { c.later(() => { c.$('#kb').style.width = '96%'; }, 200); c.later(() => { c.$('#kgBig').textContent = '그대로'; c.$('#kgBig').style.color = '#fff'; c.$('#kgSub').textContent = '이대로 20초'; }, 2300); }, ms: 4600 },
-   { say: '다 같이 굴려 <b>보스</b> 때리기', s: kgScr({ top: kgBar('보스 체력', 100, 'var(--acc)'), pic: kgBike(14, '#40d9ff', 'ABC') + kgBike(48, '#7be0a0', 'DEF') + kgBike(82, '#ffd23f', 'GHI') + kgBoss(140), big: '빠르게', col: 'var(--acc)', sub: '30초 · 끝나면 60초 쉬어요' }), fx: c => { c.later(() => { c.$('#kb').style.width = '46%'; }, 200); c.later(() => { c.$('#kgBig').textContent = '천천히'; c.$('#kgBig').style.color = '#fff'; c.$('#kgSub').textContent = '다리 쉬기 60초'; }, 2800); }, ms: 4800 },
-   { say: '쫓아오면 <b>빠르게</b> 달아나기', s: kgScr({ top: kgBar('보스 체력', 46, 'var(--acc)'), pic: kgBoss(6) + kgBike(84, '#ffd23f', 'GHI') + kgBike(122, '#40d9ff', 'ABC') + kgBike(162, '#7be0a0', 'DEF'), big: '빠르게', col: 'var(--acc)', sub: '뒤에서 쫓아와요!' }), fx: c => c.later(() => { c.$('#kb').style.width = '20%'; }, 200), ms: 3800 },
+   { say: '다 같이 굴려 <b>보스</b> 때리기', s: kgScr({ top: kgBar('보스 체력', 100, 'var(--acc)'), pic: kgBike(14, '#40d9ff', 'ABC') + kgBike(48, '#7be0a0', 'DEF') + kgBike(82, '#ffd23f', 'GHI') + kgBoss(140), big: '빠르게', col: '#fff', sub: '30초 · 끝나면 60초 쉬어요' }), fx: c => { c.later(() => { c.$('#kb').style.width = '46%'; }, 200); c.later(() => { c.$('#kgBig').textContent = '천천히'; c.$('#kgBig').style.color = '#fff'; c.$('#kgSub').textContent = '다리 쉬기 60초'; }, 2800); }, ms: 4800 },
+   { say: '쫓아오면 <b>빠르게</b> 달아나기', s: kgScr({ top: kgBar('보스 체력', 46, 'var(--acc)'), pic: kgBoss(6) + kgBike(84, '#ffd23f', 'GHI') + kgBike(122, '#40d9ff', 'ABC') + kgBike(162, '#7be0a0', 'DEF'), big: '빠르게', col: '#fff', sub: '뒤에서 쫓아와요!' }), fx: c => c.later(() => { c.$('#kb').style.width = '20%'; }, 200), ms: 3800 },
    { say: '보스를 잡으면 다음 경기장이 열려요', s: kgScr({ top: kgBar('보스 체력', 20, 'var(--acc)'), pic: kgBike(40, '#40d9ff', 'ABC') + kgBike(85, '#7be0a0', 'DEF') + kgBike(130, '#ffd23f', 'GHI'), big: '보스를 잡았어요!', sub: '같이 탄 모두에게 땀방울 50' }), fx: c => c.later(() => { c.$('#kb').style.width = '0%'; }, 100), ms: 4200 }
   ]
  },

@@ -64,8 +64,8 @@
     const v = skill + full * (last ? GATE.last : GATE.gear) / 100 + Math.min(GATE.max, tries * GATE.tries) / 100; return { skill, v, k: clamp(1 - GATE.steep * (1 - v), GATE.low, 1) * (1 + Math.min(GATE.hitMax, tries * GATE.hit) / 100) };
   }
   /* 시간 안에 잡는 보스: 정해진 시간(분) 동안 쉬지 않고 돌려서 잡아요. 쫓아오는 보스가 없는 곳에만 둬서, 한 판에 새 규칙은 하나예요.
-     목표는 올리지 않고 그 아이가 그 시간 동안 낼 수 있는 평균 그대로예요. hp 팀이 평균을 지키면 시간의 이만큼에서 쓰러지는 체력, soon 아무리 세도 시간의 이만큼은 타요, fill 장비가 채워 주는 몫(%) */
-  const TIMED = { bj: 2, br: 3, se: 3, bg: 4, sk: 4, vm: 4, vr: 5, mc: 5 }, TIME = { hp: .92, soon: .85, fill: 4 };
+     목표는 올리지 않고 그 아이가 그 시간 동안 낼 수 있는 평균 그대로예요. hp 팀이 평균을 지키면 시간의 이만큼에서 쓰러지는 체력(hpKr은 국내: 처음 만나도 열심히 하면 잡혀요), soon 아무리 세도 시간의 이만큼은 타요, fill 장비가 채워 주는 몫(%) */
+  const TIMED = { gh: 2, bj: 2, br: 3, se: 3, bg: 4, sk: 4, vm: 4, vr: 5, mc: 5 }, TIME = { hp: .92, hpKr: .75, soon: .85, fill: 4 };
   /** L초 동안 낼 수 있는 평균. 기록장에는 2분까지만 있어서 그보다 길면 어림한 값이에요: 1분에서 2분으로 갈 때 떨어진 만큼(적어도 3%, 많아도 8%)씩 시간이 두 배가 될 때마다 떨어진다고 봐요.
       3~15분 탄 기록의 전체 평균(all)이 있으면 그보다 낮게는 잡지 않아요 */
   function longOf(b, L) { if (!b || !(b[120] > 0)) return 0; const k = clamp(Math.log2(b[60] / b[120]), .045, .12); return L <= 120 ? b[120] : Math.min(b[120], Math.max(b.all || 0, b[120] * Math.pow(120 / L, k))); }
