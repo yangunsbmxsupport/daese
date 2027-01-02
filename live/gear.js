@@ -12,6 +12,8 @@
   const WEAR = { tp: { 7: 8, 8: 10 }, hp: { 7: 10 } };
   // 모글 왕국에서 대륙마다 알맞은 공격력: [이름, 공격력]. 자전거 한 단계, 아프리카와 유럽은 거기에 부품까지, 파리는 오로라와 전용 부품
   const NEED = [['국내', 100], ['아시아', 200], ['오세아니아', 320], ['아프리카', 350], ['북미', 460], ['남미', 620], ['유럽', 660], ['파리', 1250]];
+  // 모글 왕국을 깼을 때 그날 탄 아이마다 받는 땀방울: 대륙: [스테이지, 보스, 대륙 대왕]. 뒤로 갈수록 장비가 비싸져서 같이 커져요
+  const BONUS = { 국내: [5, 50, 50], 아시아: [10, 100, 100], 오세아니아: [10, 150, 150], 아프리카: [10, 150, 150], 북미: [15, 200, 200], 남미: [20, 250, 250], 유럽: [25, 300, 300], 파리: [25, 300, 300] };
   // 부품: [아이디, 브랜드, 모델, 재질, 바탕색, 포인트 색, 재질 종류]
   const LIST = [
     ['w-answer-1', '앤서', '피나클 프로', '알루미늄 림', [196, 202, 214], [70, 76, 90], 'al'], ['w-box-2', '박스', '헥스랩 카본', '카본 림', [34, 36, 42], [235, 90, 40], 'cf'], ['w-onyx-3', '스테이스트롱', '카본 V3 · 오닉스 울트라 허브', '카본 림', [26, 27, 32], [226, 178, 60], 'cf'], ['w-aurora-5', '오로라', '빛의 휠', '오로라 전용', [30, 32, 44], null, 'x'],
@@ -132,5 +134,5 @@
     else { g.save(); g.translate(99, 45); g.rotate(.16); g.scale(-1.24, 1.24); glove(g, p, true); g.restore(); g.save(); g.translate(54, 46); g.rotate(-.1); g.scale(1.3, 1.3); glove(g, p); g.restore(); }
     g.restore();
   }
-  window.DaeseGear = { BIKE, SLOTS, LIST, PRICE, NEED, BASE, WEAR, get: id => BY[id] || null, tier, slotOf, fits, sum, atk, cost, pic };
+  window.DaeseGear = { BIKE, SLOTS, LIST, PRICE, NEED, BONUS, BASE, WEAR, get: id => BY[id] || null, tier, slotOf, fits, sum, atk, cost, pic };
 })();
