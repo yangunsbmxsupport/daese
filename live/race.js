@@ -2,8 +2,8 @@
    - 출발 전: 닫힌 게이트 위에 나란히 서서 제자리에서 페달만 돌려요. 코치가 출발을 누르면 랜덤게이트 신호가 나오고, 마지막 긴 삐에 게이트가 열려요.
    - 빠르기: 아이마다 추정 속도를 그대로 써요 (회전 수 × 그 아이 기어비 × 바퀴 둘레). 기어를 안 넣은 아이는 44/16으로 치고, 출발 전에 알려 줘요.
    - 기록은 게이트가 열린 순간부터 재요. 들어오는 대로 1등부터 기록이 떠요.
-   - 모글을 넘는 모습은 모글 모양과 빠르기로 저절로 정해져요. 자기 최고 회전 수에 견줘서 정말 빠르면 점프, 적당히 빠르면 매뉴얼(리듬 구간에서 조금 더 빠르면 더블매뉴얼),
-     느리면 어디서든 펌핑으로 넘어가요. 보기에만 그렇고 순위는 달린 거리로만 정해요.
+   - 모글을 넘는 모습은 모글 모양과 빠르기로 저절로 정해져요. 회전 수가 100이 안 되면 누구나 어디서든 펌핑, 100부터 매뉴얼(리듬 구간에서 조금 더 빠르면 더블매뉴얼),
+     자기 최고의 90%(120~140 사이)를 넘으면 점프로 넘어가요. 보기에만 그렇고 순위는 달린 거리로만 정해요.
    - 화면 높이와 크기는 달리는 동안 그대로 있어요. 모글에서는 선수만 오르내려요 (화면까지 따라 움직이면 어지러워요).
    - 게이트 힐: 내리막에서 붙는 속도를 페달 속도에 더해요. 누구나 똑같이 붙고, 첫 직선을 달리며 사라져요 (아래 칸에는 자기 페달 속도만 나와요).
    - 슈퍼크로스 경기장의 첫 모글은 잔디 위를 뛰어넘는 긴 점프예요. 게이트가 열린 뒤 첫 모글까지 가장 빠른 속도(페달 + 내리막)가 성인 선수 속도(GAP_KMH)를 넘어야 끝까지 날아가요.
@@ -12,8 +12,9 @@
 (function () {
   'use strict';
   const PER_REV = 44 / 16 * 1.515, V_MIN = 4.5, MAX = 12;   // 안 넣은 기어는 44/16·20인치 (한 바퀴 4.17m)
-  // 점프·매뉴얼: 지금 회전 수가 자기 최고의 몇 배일 때 하는지. JUMP 넘으면 점프, MAN 넘으면 매뉴얼, 모자라면 펌핑 (모글 모양과 상관없이 똑같아요). DBL은 리듬 구간의 더블매뉴얼
-  const JUMP = .84, DBL = .76, MAN = .68;
+  // 점프·매뉴얼: 아래 칸에 나오는 회전 수로 정해요 (모글 모양과 상관없이 똑같아요). MAN이 안 되면 누구나 펌핑, MAN부터 매뉴얼,
+  // 자기 최고의 JUMP배부터 점프인데 느린 아이도 JLO는 넘어야 하고 빠른 아이도 JHI면 돼요. 리듬 구간의 더블매뉴얼은 매뉴얼과 점프의 한가운데부터예요
+  const MAN = 100, JUMP = .9, JLO = 120, JHI = 140;
   const GAP_KMH = 60;     // 슈퍼크로스 첫 점프를 넘는 속도(km/h). 국제사이클연맹(UCI) 안내: 8m 게이트 힐은 엘리트용이고, 엘리트 선수는 시속 60km 가까이 내요. 진짜 센서로 달려 보고 이 숫자만 바꾸면 돼요
   const BEST0 = 130;      // 아직 기록이 없는 아이의 처음 최고 회전 수 (한 번 달리면 자기 숫자로 바뀌어요)
   const DROP = .52;       // 게이트 힐 1m마다 붙는 속도 (m/s). 8m면 시속 15km, 5m면 시속 9km쯤. 다 살리면 8m에서 시속 45km라 많이 줄인 어림값이에요
@@ -328,6 +329,7 @@
     // 자기 최고 회전 수: 1.5초 넘게 이어진 값만 배워요 (센서가 한 번 튄 값으로 기준이 못 넘을 만큼 높아지지 않게). opt.riders의 best(기록장 값)가 있으면 더 높은 쪽
     const BKEY = 'daese_race_best', best = (() => { try { return opt.demo ? {} : JSON.parse(localStorage.getItem(BKEY) || '{}') || {}; } catch (e) { return {}; } })();
     const top = r => clamp(Math.max(best[r.key] || 0, r.rec || 0) || BEST0, 80, 200);
+    const jumpAt = r => Math.round(clamp(top(r) * JUMP, JLO, JHI)), rpm = r => Math.round(r.cs || 0);
     function learn() {
       for (const r of R) { if (r.hold < 60) continue; const was = Math.max(best[r.key] || 0, r.rec || 0), v = Math.min(200, Math.round(was ? r.hold > was ? Math.min(r.hold, was * 1.08) : was : Math.max(r.hold, 100))); best[r.key] = v; }
       if (!opt.demo) try { localStorage.setItem(BKEY, JSON.stringify(best)); } catch (e) {}
@@ -448,7 +450,7 @@
     function setLights(n) { lights = n; [...LT.children].forEach((x, i) => { x.className = i < n ? ['r', 'y', 'y', 'g'][i] : ''; }); }
     function toIdle() {
       sig.stop(); mode = 'idle'; show = null; cells.hidden = false; q('.rcSkip').hidden = true; whoDraw = null; raceT = 0; gate = gateV = 0; firstAt = 0; base = vb = span = stop = 0; pan = 0; zoom = 1; cheer = popAt = -9; came = [];
-      R.forEach(r => Object.assign(r, { rs: null, vb: 0, vbT: 0, sayAt: -9, s: 0, v: 0, pv: 0, fin: 0, jump: null, jumps: 0, top: 0, rank: 0, lastVis: 0, cnt: 0, vis: 0, mn: 0, sq: 0, pu: 0, man: null, mans: 0, free: 0, sty: null, sEnd: 0, hi: 0, buf: [], hold: 0, gapped: null, bump: 0, pre: 0, gain: 0, lost: 0 }));
+      R.forEach(r => Object.assign(r, { rs: null, vb: 0, vbT: 0, sayAt: -9, s: 0, v: 0, pv: 0, fin: 0, jump: null, jumps: 0, top: 0, rank: 0, lastVis: 0, cnt: 0, vis: 0, mn: 0, sq: 0, pu: 0, man: null, mans: 0, free: 0, sty: null, sLo: null, hi: 0, buf: [], hold: 0, gapped: null, bump: 0, pre: 0, gain: 0, lost: 0 }));
       TW.innerHTML = POP.innerHTML = ''; came = []; popAt = -9; PK.parentNode.hidden = false;
       box.hidden = true; q('.rcEnd').hidden = true; q('.rcGo').hidden = false; LT.hidden = true; setLights(0); B.hidden = false; B.textContent = '출발'; sync(); drawCells();
     }
@@ -578,14 +580,13 @@
         vb += (aimV - vb) * (1 - Math.exp(-dt / ease));
         const nb = Math.min(stop || Infinity, base + Math.max(0, vb) * dt); pan += C.turnAt(base + 4) * (nb - base) * .05; base = nb;
       }
-      // 넘는 방법(2 점프, 1 매뉴얼, 0 펌핑)은 비슷한 속도면 그대로 이어 가고, 바뀔 때도 한 단계씩만 바꿔요. 리듬 구간 안(end가 같을 때)에서는 더 끈질기게 이어 가요
-      const style = (r, end) => {
-        const e = r.eff, same = end && r.sEnd === end, dn = same ? .05 : .03, up = same ? .04 : .02, th = [0, MAN, JUMP], m = r.sty;
-        r.sEnd = end || 0;
+      // 넘는 방법(2 점프, 1 매뉴얼, 0 펌핑). 모자라면 바로 내려가고, 한 번 내려간 뒤에 다시 올라가려면 3이 더 빨라야 해요 (딱 그 언저리로 달릴 때 왔다 갔다 하지 않게)
+      const style = r => {
+        const e = rpm(r), m = r.sty, w = r.sLo == null ? 9 : r.sLo, f = x => x >= jumpAt(r) ? 2 : x >= MAN ? 1 : 0;
         if (r.v < V_MIN) return r.sty = 0;
-        if (m == null) return r.sty = e >= JUMP ? 2 : e >= MAN ? 1 : 0;
-        if (m > 0 && e < th[m] - dn) r.sty = m - 1; else if (m < 2 && e >= th[m + 1] + up) r.sty = m + 1;
-        return r.sty;
+        const n = f(e), up = n > w ? Math.max(w, f(e - 3)) : n;
+        if (m != null && up < m) r.sLo = up; else if (up > w) r.sLo = null;
+        return r.sty = up;
       };
       // 모글 넘기: 보이는 자리에서 점프대 끝이나 리듬 모글 꼭대기를 지날 때, 모양과 빠르기로 정해요
       for (const r of R) {
@@ -596,23 +597,23 @@
           for (const j of C.jumps) {
             if (!on(j.lip)) continue;
             if (j.k === 'G') r.jump = { j, h: 1.9, w: (Math.random() - .5) * .4, far: 1 };
-            else if (style(r) === 2) { r.jump = { j, h: clamp(1.6 + (r.eff - JUMP) * 8, 1.6, R.length > 6 ? 2.5 : 2.1), w: (Math.random() < .5 ? -1 : 1) * (.12 + Math.random() * .2) }; if (fresh) r.jumps++; }
+            else if (style(r) === 2) { r.jump = { j, h: clamp(1.6 + (rpm(r) - jumpAt(r)) * .06, 1.6, R.length > 6 ? 2.5 : 2.1), w: (Math.random() < .5 ? -1 : 1) * (.12 + Math.random() * .2) }; if (fresh) r.jumps++; }
             else if (r.sty === 1) { r.man = { a: j.lip, b: j.land + .5 }; if (fresh) r.mans++; }
           }
           // 리듬: 정말 빠르면 모글에서 모글로 점프, 적당히 빠르면 매뉴얼로 둘(조금 더 빠르면 셋)씩 넘어요. 하나만 남은 마지막 모글도 하던 대로 넘어요
           if (!r.man && !r.jump) for (let i = 0; i < C.crests.length; i++) {
             const c = C.crests[i]; if (!(on(c.s - 1) || on(c.s)) || c.s < r.free) continue;
-            if (on(c.s - 1)) style(r, c.end);
+            if (on(c.s - 1)) style(r);
             const has = k => { const e = C.crests[i + k]; return e && e.end === c.end ? e : null; };
-            if (r.sty === 2) { if (!on(c.s)) continue; const e = has(1); r.jump = { j: { k: 'R', lip: c.s, land: e ? e.s + .8 : c.s + 3.6 }, h: clamp(.9 + (r.eff - JUMP) * 4, .9, 1.4) * (e ? 1 : .7), w: (Math.random() - .5) * .3 }; r.free = (e ? e.s : c.s) + 1; if (fresh) r.jumps++; continue; }
+            if (r.sty === 2) { if (!on(c.s)) continue; const e = has(1); r.jump = { j: { k: 'R', lip: c.s, land: e ? e.s + .8 : c.s + 3.6 }, h: clamp(.9 + (rpm(r) - jumpAt(r)) * .03, .9, 1.4) * (e ? 1 : .7), w: (Math.random() - .5) * .3 }; r.free = (e ? e.s : c.s) + 1; if (fresh) r.jumps++; continue; }
             if (r.sty !== 1 || !on(c.s - 1)) continue;
-            const n = r.eff >= DBL && has(2) ? 2 : has(1) ? 1 : 0, e = has(n) || c;
+            const n = rpm(r) * 2 >= MAN + jumpAt(r) && has(2) ? 2 : has(1) ? 1 : 0, e = has(n) || c;
             r.man = { a: c.s - 1, b: e.s + (n ? .3 : 1.6), n: Math.max(1, n) }; r.free = e.s + 1; if (fresh) r.mans++; if (n > 1 && R.length < 5 && t - (r.sayAt || -9) > 1.5 && r.dbl !== c.end) { r.dbl = c.end; r.say = '더블매뉴얼!'; r.sayAt = t; }
           }
         }
         if (r.jump) fly(r, vs); else { const b = t - (r.bump || -9); r.up = b < .7 ? .5 * Math.abs(Math.sin(b * 9)) * Math.exp(-b * 3) : 0; }
         if (r.jump && (vs >= r.jump.j.land || vs < r.jump.j.lip)) { if (r.jump.far && r.gapped == null) call(r); r.jump = null; r.landed = t; if (racing && !r.fin && RS.on && t - thud > .15) { thud = t; sig.land(R.length > 1 ? .16 : .3); } }
-        if (r.man && (vs >= r.man.b || vs < r.man.a - 2)) r.man = null;
+        if (r.man && (vs >= r.man.b || vs < r.man.a - 2 || rpm(r) < MAN)) r.man = null;   // 매뉴얼을 하다가도 느려지면 앞바퀴를 내려놓아요
         pose(r, vs, dt);
         r.lastVis = vs; r.cnt = Math.max(r.cnt, vs);
       }
