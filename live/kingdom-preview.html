@@ -48,6 +48,8 @@ body{height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidd
   const pd = $('ped'); pd.addEventListener('pointerdown', e => { hold = true; pd.setPointerCapture(e.pointerId); e.preventDefault(); }); for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) pd.addEventListener(k, () => { hold = false; }); pd.addEventListener('contextmenu', e => e.preventDefault());
   addEventListener('keydown', e => { if (e.code === 'Space') { hold = true; e.preventDefault(); } }); addEventListener('keyup', e => { if (e.code === 'Space') hold = false; });
   api.show(); ui(); setInterval(ui, 300);
+  if (P.has('fps')) { let c = 0, a = performance.now(); (function f() { c++; const q = performance.now(); if (q - a > 2000) { document.title = `${Math.round(c * 1000 / (q - a))} fps`; c = 0; a = q; } requestAnimationFrame(f); })(); }
+  const errs = []; addEventListener('error', e => { errs.push(e.message); document.title = '오류 ' + errs.join(' / '); });
   // 점검용: ?go=3&t=12 는 3번 스테이지를 12초 지난 모습, go=boss는 보스전, go=end는 보스를 깬 이야기
   const go = P.get('go'), T = +P.get('t') || 0; if (go) { if (go === 'boss') api._.boss(); else if (go === 'end') api._.story(api._.ENDING.gc); else if (go === 'pro') api._.story(api._.PROLOGUE); else api._.stage(+go - 1); if (P.get('m')) { for (let s = 0; s < 4; s += .05) { pedal(.05); api._.step(.05); } api._.B.gauge = +P.get('g') || 2; api._.next(P.get('m')); } for (let s = 0; s < T; s += .05) { pedal(.05); api._.step(.05); } }
 })();
