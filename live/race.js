@@ -219,6 +219,7 @@
 .rcLt{display:flex;gap:12px}.rcLt i{width:34px;height:34px;border-radius:50%;background:rgb(40,40,48);border:3px solid rgb(0,0,0)}
 .rcLt i.r{background:rgb(255,40,40);box-shadow:0 0 18px rgb(255,40,40)}.rcLt i.y{background:rgb(255,200,20);box-shadow:0 0 18px rgb(255,200,20)}.rcLt i.g{background:rgb(0,224,110);box-shadow:0 0 22px rgb(0,224,110)}
 .rcEnd{position:absolute;right:10px;bottom:0;z-index:3;min-height:40px;padding:0 14px;border-radius:12px;border:1px solid rgb(90,90,90);background:rgba(0,0,0,.6);color:rgb(244,244,244)}
+.rcEnd.rcSkip{top:10px;bottom:auto;min-height:44px}
 .rcGo .rcPick{pointer-events:auto;min-height:44px;padding:0 18px;border-radius:12px;border:1px solid rgb(110,110,120);background:rgba(0,0,0,.66);color:rgb(244,244,244);font:700 17px/1 "Noto Sans KR",sans-serif;box-shadow:none}
 .rcRow{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 .rcGear{pointer-events:auto;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;padding:6px 8px 6px 14px;border-radius:14px;background:rgba(0,0,0,.72);font-weight:700}
@@ -243,7 +244,7 @@
 .rcL{display:grid;gap:6px;grid-auto-flow:column;grid-template-rows:repeat(var(--r),auto);grid-auto-columns:minmax(0,1fr)}
 .rcL div{display:grid;grid-template-columns:2.2em 4.6em 1fr auto;align-items:center;gap:8px;padding:5px 10px;border-radius:12px;background:rgb(34,34,40);font:800 24px/1.1 "Barlow Condensed","Noto Sans KR",sans-serif;font-variant-numeric:tabular-nums}
 .rcL div em{font-style:normal;white-space:nowrap}.rcL div.w .rcTm{color:rgb(255,61,154);font-size:32px}.rcL i{font-style:normal;text-align:center;border-radius:8px;padding:2px 0;box-shadow:0 0 0 1px rgb(110,110,120)}
-.rcL s{display:none;text-decoration:none}.rcL small{min-width:11.5em;font:700 13px "Noto Sans KR",sans-serif;color:rgb(166,166,166);white-space:nowrap}
+.rcMd{text-align:center;border-radius:99px;color:rgb(20,20,26);padding:.02em 0}.rcMd.m1{background:rgb(255,205,60)}.rcMd.m2{background:rgb(206,214,228)}.rcMd.m3{background:rgb(222,142,84)}.rcL s{display:none;text-decoration:none}.rcL small{min-width:11.5em;font:700 13px "Noto Sans KR",sans-serif;color:rgb(166,166,166);white-space:nowrap}
 .rcSel{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}.rcSel button{min-height:60px;border-radius:14px;border:2px solid rgb(70,70,78);background:rgb(32,32,38);color:rgb(150,150,158);font:800 27px/1 "Barlow Condensed","Noto Sans KR",sans-serif}.rcSel button[aria-pressed="true"]{background:rgb(244,244,244);border-color:rgb(244,244,244);color:rgb(0,0,0)}.rcSel button small{display:block;margin-top:5px;font:700 12px/1 "Noto Sans KR",sans-serif;opacity:.72}.rcNum{grid-template-columns:repeat(auto-fill,minmax(76px,1fr))}.rcSel.rcNum button{min-height:72px;font-size:40px;color:rgb(244,244,244)}.rcSel button:disabled{opacity:.4}.rcF i{flex:1}.rcBox h2 em{font-style:normal;color:rgb(255,61,154)}.rcF button:disabled{opacity:.4}
 .rcF{display:flex;gap:8px;justify-content:flex-end;margin-top:12px;flex-wrap:wrap}.rcF button{min-height:46px;padding:0 18px;border-radius:12px;border:1px solid rgb(80,80,80);background:rgb(40,40,46);color:rgb(244,244,244)}
 .rcF .go{background:rgb(255,61,154);border-color:rgb(255,61,154);color:rgb(0,0,0)}.rcRs .rcF .go{background:rgb(255,255,255);border-color:rgb(255,255,255)}
@@ -261,7 +262,7 @@
     opt = opt || {};
     if (!document.getElementById('rcCss')) { const st = document.createElement('style'); st.id = 'rcCss'; st.textContent = CSS; document.head.appendChild(st); }
     const el = document.createElement('div'); el.className = 'rc';
-    el.innerHTML = `<canvas aria-hidden="true"></canvas><div class="rcGo"><div class="rcLt" hidden><i></i><i></i><i></i><i></i></div><button type="button" class="rcB">출발</button><div class="rcRow"><button type="button" class="rcPick rcPk"></button>${opt.solo ? '' : '<button type="button" class="rcPick rcWhoB"></button>'}${opt.solo && opt.pickMe ? '<button type="button" class="rcPick rcMe"></button>' : ''}${opt.solo ? '<button type="button" class="rcPick rcFit">캐릭터 꾸미기</button>' : ''}${opt.exit ? '<button type="button" class="rcPick rcOut">단체 화면</button>' : ''}</div><p class="rcM" role="status"></p><div class="rcGear rcNap" hidden></div><div class="rcGear" hidden></div></div><div class="rcT"></div><div class="rcPops"></div><button type="button" class="rcEnd" hidden>그만하기</button><div class="rcCells"></div><div class="rcBox" hidden></div>`;
+    el.innerHTML = `<canvas aria-hidden="true"></canvas><div class="rcGo"><div class="rcLt" hidden><i></i><i></i><i></i><i></i></div><button type="button" class="rcB">출발</button><div class="rcRow"><button type="button" class="rcPick rcPk"></button>${opt.solo ? '' : '<button type="button" class="rcPick rcWhoB"></button>'}${opt.solo && opt.pickMe ? '<button type="button" class="rcPick rcMe"></button>' : ''}${opt.solo ? '<button type="button" class="rcPick rcFit">캐릭터 꾸미기</button>' : ''}${opt.exit ? '<button type="button" class="rcPick rcOut">단체 화면</button>' : ''}</div><p class="rcM" role="status"></p><div class="rcGear rcNap" hidden></div><div class="rcGear" hidden></div></div><div class="rcT"></div><div class="rcPops"></div><button type="button" class="rcEnd" hidden>그만하기</button><div class="rcCells"></div><button type="button" class="rcEnd rcSkip" hidden>결과 보기</button><div class="rcBox" hidden></div>`;
     root.appendChild(el);
     const q = s => el.querySelector(s), cv = q('canvas'), g = cv.getContext('2d', { alpha: false }), cells = q('.rcCells'), box = q('.rcBox');
     let saved = (() => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { return {}; } })();   // 이니셜 -> { k: 옷 번호, o: 자리 }
@@ -431,7 +432,7 @@
     const B = q('.rcB'), M = q('.rcM'), LT = q('.rcLt');
     function setLights(n) { lights = n; [...LT.children].forEach((x, i) => { x.className = i < n ? ['r', 'y', 'y', 'g'][i] : ''; }); }
     function toIdle() {
-      sig.stop(); mode = 'idle'; whoDraw = null; raceT = 0; gate = gateV = 0; firstAt = 0; base = vb = span = stop = 0; pan = 0; zoom = 1; cheer = popAt = -9; came = [];
+      sig.stop(); mode = 'idle'; show = null; cells.hidden = false; q('.rcSkip').hidden = true; whoDraw = null; raceT = 0; gate = gateV = 0; firstAt = 0; base = vb = span = stop = 0; pan = 0; zoom = 1; cheer = popAt = -9; came = [];
       R.forEach(r => Object.assign(r, { rs: null, vb: 0, vbT: 0, sayAt: -9, s: 0, v: 0, pv: 0, fin: 0, jump: null, jumps: 0, top: 0, rank: 0, lastVis: 0, cnt: 0, vis: 0, mn: 0, sq: 0, pu: 0, man: null, mans: 0, free: 0, sty: null, sEnd: 0, hi: 0, buf: [], hold: 0, gapped: null, bump: 0, pre: 0, gain: 0, lost: 0 }));
       TW.innerHTML = POP.innerHTML = ''; came = []; popAt = -9; PK.parentNode.hidden = false;
       box.hidden = true; q('.rcEnd').hidden = true; q('.rcGo').hidden = false; LT.hidden = true; setLights(0); B.hidden = false; B.textContent = '출발'; sync(); drawCells();
@@ -464,14 +465,24 @@
     }
     function order() { return [...R].sort((a, b) => (a.fin && b.fin ? a.fin - b.fin : a.fin ? -1 : b.fin ? 1 : b.s - a.s)); }
     function finish() {
-      if (mode !== 'race') return; mode = 'done'; const king = startKing(), none = !king && !opt.solo && R.length > 1 && !R.some(past); learn(); sig.rest(); POP.innerHTML = ''; TW.innerHTML = ''; q('.rcEnd').hidden = true; q('.rcGo').hidden = true;
+      if (mode !== 'race') return; mode = 'done'; const king = startKing(), none = !king && !opt.solo && R.length > 1 && !R.some(past); learn(); POP.innerHTML = ''; TW.innerHTML = ''; q('.rcEnd').hidden = true; q('.rcGo').hidden = true;
       const o = order(), two = o.length > 6;
-      box.innerHTML = `<div class="rcRs"><div class="rcH"><h2>경기 결과 <small>${C.def.name}</small></h2>${king ? `<p class="rcK"><b>스타트왕</b><i style="${king.chip}">${esc(king.key)}</i><span>5초 안에 자기 최고 속도에 가장 가까이 갔어요</span></p>` : none ? '<p class="rcK"><span>스타트왕은 다음 경기부터 뽑아요</span></p>' : ''}</div><div class="rcL${two ? ' two' : ''}" style="--r:${two ? Math.ceil(o.length / 2) : o.length}">${o.map((r, i) => { return `<div class="${i === 0 && r.fin ? 'w' : ''}"><em>${r.fin || r.s > 1 ? i + 1 + '위' : '–'}</em><i style="${r.chip}">${esc(r.key)}</i><em class="rcTm">${r.fin ? r.fin.toFixed(1) + '초' : Math.floor(r.s) + 'm'}</em><small>${r.gapped ? '첫 점프 성공 · ' : '최고 '}${Math.round(r.top)}rpm<s> · </s><br>점프 ${r.jumps} · 매뉴얼 ${r.mans}</small></div>`; }).join('')}</div><div class="rcF">${opt.exit ? '<button type="button" data-a="out">그만하기</button><i></i>' : ''}${opt.solo ? '' : '<button type="button" data-a="who">선수 바꾸기</button>'}<button type="button" class="go" data-a="again">다시 달리기</button></div></div>`;
-      const at = performance.now();   // 결과가 뜨는 순간 다른 단추를 누르던 손가락이 결과 단추까지 누르지 않게
-      box.hidden = false; box.onclick = e => { const b = e.target.closest('[data-a]'); if (!b || performance.now() - at < 600) return; toIdle(); if (b.dataset.a === 'who') whoBox(); else if (b.dataset.a === 'out') opt.exit(); };
+      box.innerHTML = `<div class="rcRs"><div class="rcH"><h2>경기 결과 <small>${C.def.name}</small></h2>${king ? `<p class="rcK"><b>스타트왕</b><i style="${king.chip}">${esc(king.key)}</i><span>5초 안에 자기 최고 속도에 가장 가까이 갔어요</span></p>` : none ? '<p class="rcK"><span>스타트왕은 다음 경기부터 뽑아요</span></p>' : ''}</div><div class="rcL${two ? ' two' : ''}" style="--r:${two ? Math.ceil(o.length / 2) : o.length}">${o.map((r, i) => { return `<div class="${i === 0 && r.fin ? 'w' : ''}"><em${r.fin && i < 3 && o.length > 2 && !opt.solo ? ` class="rcMd m${i + 1}"` : ''}>${r.fin || r.s > 1 ? i + 1 + '위' : '–'}</em><i style="${r.chip}">${esc(r.key)}</i><em class="rcTm">${r.fin ? r.fin.toFixed(1) + '초' : Math.floor(r.s) + 'm'}</em><small>${r.gapped ? '첫 점프 성공 · ' : '최고 '}${Math.round(r.top)}rpm<s> · </s><br>점프 ${r.jumps} · 매뉴얼 ${r.mans}</small></div>`; }).join('')}</div><div class="rcF">${opt.exit ? '<button type="button" data-a="out">그만하기</button><i></i>' : ''}${opt.solo ? '' : '<button type="button" data-a="who">선수 바꾸기</button>'}<button type="button" class="go" data-a="again">다시 달리기</button></div></div>`;
+      box.hidden = true; box.onclick = e => { const b = e.target.closest('[data-a]'); if (!b || performance.now() - at < 600) return; toIdle(); if (b.dataset.a === 'who') whoBox(); else if (b.dataset.a === 'out') opt.exit(); };
       G.ran = R.map(r => r.key); keepG();
+      podium(o, king);
       if (opt.onEnd) opt.onEnd(o.map((r, i) => ({ key: r.key, rank: i + 1, sec: r.fin || null, m: Math.min(C.goal, r.s), top: r.top, jumps: r.jumps, mans: r.mans, gap: r.gapped, start: r === king, track: C.def.id, hill: C.def.hill })));
     }
+
+    /** 시상식: 셋 이상 달린 경기에서만 해요 (보드의 로라 메달과 같은 규칙). 끝나거나 '결과 보기'를 누르면 결과 창이 떠요 */
+    let show = null, at = 0;   // at: 결과가 뜬 때. 그 순간 다른 단추를 누르던 손가락이 결과 단추까지 누르지 않게
+    function podium(o, king) {
+      if (opt.solo || o.length < 3 || !o[0].fin || !window.DaesePodium) { result(); return; }
+      const at0 = performance.now(); cells.hidden = true; q('.rcSkip').hidden = false; q('.rcSkip').onclick = () => { if (show && performance.now() - at0 > 600) result(); };
+      show = DaesePodium.make(R.map(r => ({ key: r.key, look: r.look, h: tall(r), col: r.col, rank: o.indexOf(r) + 1, fin: r.fin, jumps: r.jumps, mans: r.mans, gapped: r.gapped, king: r === king, top: r.top })), C.def.name, k => { sig.bell(k === 'medal' ? 1 : 0); sig.crowd(k === 'medal' ? .6 : 1); });
+      sig.ride(0); sig.crowd(.35);
+    }
+    function result() { show = null; cells.hidden = false; q('.rcSkip').hidden = true; sig.rest(); at = performance.now(); box.hidden = false; }
 
     // ---------- 달리기 ----------
     const WIN = 45, DEEP = 12, SLOW = 1.5;   // 1등 뒤 45m까지 보여요. 그보다 뒤처지면 맨 앞줄(화면 아래)에 붙어서 같이 달려요
@@ -506,6 +517,7 @@
     }
     function step(dt) {
       t += dt; sync();
+      if (show && show.step(dt)) result();
       if (gateV) { gateV += 26 * dt; gate = Math.min(1, gate + gateV * dt); if (gate >= 1) gateV = 0; }
       const racing = mode === 'race' || mode === 'done';
       if (mode === 'race') raceT += dt;
@@ -620,6 +632,7 @@
     const px = (x, sc) => W / 2 + x * sc;
     function draw() {
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (show) { show.draw(g, W, HH); return; }
       const n = Math.max(1, R.length), half = Math.max(n, 3) * LANE / 2 + .5;
       P = P1 * zoom;
       const nearY = HH - cellH - Math.max(6, P * .18);
