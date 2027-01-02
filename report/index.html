@@ -328,7 +328,7 @@ async function drawKing(R) {
   $('kgCard').hidden = true;
   if (!ok) return;
   try {
-    if (!window.DaeseKingdomDrill) await D.loadJs('live/kingdom-drill.js?v=5');
+    if (!window.DaeseKingdomDrill) await D.loadJs('live/kingdom-drill.js?v=7');
     if (!V.demo && !KG.base) KG.base = await D.kingdom.read();
   } catch (e) { return; }   // 못 받으면 카드만 안 보여요
   if (V.rider !== r) return;
