@@ -18,7 +18,6 @@
   const GRACE = 1.5;          // 띠를 잠깐 벗어난 것은 1.5초까지 봐줘요 (센서가 늦거나 한 번 튀는 것)
   const RATIO = { 5: 1, 10: .96, 30: .82, 60: .63 };   // 기록이 모자란 아이: 5초 최고에서 어림 (팀 아이들 기록의 가운데 값)
   const SLOW = [.4, 60, 80];  // 살금살금 케이던스: 5초 최고의 40%, 평로라에서 안 넘어지게 60~80rpm 안에서
-  const PAY = { stage: 10, boss: 100 };   // 땀방울 덤 (여기 한 곳만 고치면 돼요. 나라마다 다르게 하려면 PLACES에 pay를 적어요)
   const MIN = Math.max(1, +(window.DAESE_TEAM || {}).kingdomMin || 8);   // 스테이지는 이만큼의 아이가 함께 타야 깨져요 (어른은 세지 않아요)
   const BMIN = Math.max(1, +(window.DAESE_TEAM || {}).kingdomBossMin || 1);   // 보스는 적은 인원도 도전할 수 있어요. 때리는 사람이 적은 만큼 더 어려워요
   /** 보스전 셈: 아이마다 때린 힘 = 자기 장비 공격력 × 이번 미션에서 굴린 정도(자기 기록 기준, 최대 1.15). 모두 더한 만큼 보스 체력이 줄어요.
@@ -120,7 +119,7 @@
     const D = window.DaeseRider, place = PLACES.find(p => p.id === opt.place) || PLACES[0], STG = STAGES.map(m => tune(m, place.up)), root = document.createElement('div'); root.className = 'kg'; el.appendChild(root);
     root.innerHTML = `<div class="kgM"><div class="kgTop"><h2></h2><div class="kgW"></div></div><div class="kgA"><canvas></canvas></div><div class="kgC"></div></div><div class="kgPl" hidden><canvas></canvas><button type="button" class="kgX">그만하기</button></div><div class="kgR" hidden><div></div></div><div class="kgSt" hidden><canvas></canvas><p aria-live="polite"></p><div><button type="button" class="kgSk">넘기기</button><button type="button" class="kgP">다음</button></div></div>`;
     const q = s => root.querySelector(s), MP = q('.kgM'), PL = q('.kgPl'), RS = q('.kgR'), ST = q('.kgSt'), cv = PL.querySelector('canvas'), g = cv.getContext('2d'), mc = MP.querySelector('canvas'), sc = ST.querySelector('canvas');
-    let t = 0, mode = 'map', R = [], sel = null, prog = Object.assign({ done: 0, won: false, seen: {}, tries: 0, best: 0 }, opt.progress || {}), W = 1, H = 1, dpr = 1, S = 40, G = 400, cam = 0, pops = [], bagged = [], flash = 0, shake = 0;
+    let t = 0, mode = 'map', R = [], sel = null, prog = Object.assign({ done: 0, won: false, seen: {}, tries: 0, best: 0 }, opt.progress || {}), W = 1, H = 1, dpr = 1, fine = 1, S = 40, G = 400, cam = 0, pops = [], bagged = [], flash = 0, shake = 0;
 
     // ---------- 소리 (파일 없이 짧은 음) ----------
     let ac = null; const tone = (f, d, o) => { if (opt.mute && opt.mute()) return; try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state !== 'running') return; o = o || {}; const n = ac.currentTime + (o.at || 0), os = ac.createOscillator(), v = ac.createGain(); os.type = o.type || 'triangle'; os.frequency.setValueAtTime(f, n); if (o.to) os.frequency.exponentialRampToValueAtTime(o.to, n + d); v.gain.setValueAtTime(0, n); v.gain.linearRampToValueAtTime(o.v || .12, n + .012); v.gain.exponentialRampToValueAtTime(.0008, n + d); os.connect(v).connect(ac.destination); os.start(n); os.stop(n + d + .03); } catch (e) { } };
@@ -216,7 +215,7 @@
 
     // ---------- 화면 크기 ----------
     function size() {
-      const b = PL.hidden ? root.getBoundingClientRect() : PL.getBoundingClientRect(); dpr = Math.min(window.devicePixelRatio || 1, 2); const big = b.width * b.height * dpr * dpr; if (big > 3.4e6) dpr *= Math.sqrt(3.4e6 / big); W = Math.max(2, Math.round(b.width)); H = Math.max(2, Math.round(b.height));
+      const b = PL.hidden ? root.getBoundingClientRect() : PL.getBoundingClientRect(); dpr = Math.min(window.devicePixelRatio || 1, 2); const big = b.width * b.height * dpr * dpr; if (big > 3.4e6) dpr *= Math.sqrt(3.4e6 / big); dpr = Math.max(Math.min(dpr, .75), dpr * fine); W = Math.max(2, Math.round(b.width)); H = Math.max(2, Math.round(b.height));
       for (const c of [cv, sc]) { if (c.width !== Math.round(W * dpr) || c.height !== Math.round(H * dpr)) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); } }
       const wide = W > H; S = B ? Math.min(W / (wide ? 15.5 : 9.6), H / (wide ? 9.2 : 15)) : Math.min(W / (wide ? 13 : 7.2), H / (wide ? 7.4 : 12)); G = H * (wide ? .8 : B ? .77 : .7);
     }
@@ -230,13 +229,13 @@
     function heroAt(r, x, lane, k, gl) {
       const s = cam + x / S, amp = B ? .5 : M ? M.m.amp || .6 : .6, J = M && M.jumps, gy = v => A.ground(v, amp, J), yb = gy(s - .46), yf = gy(s + .5); let y = (yb + yf) / 2, an = Math.atan2(yb - yf, .96), up = 0;
       if (r.air > 0) { const u = r.air, h = J ? 1.15 : 1.35; if (J) { const s0 = J[1] ? J[1].c - 1.7 : s, y0 = 1.25, y1 = 0; y = Math.max(mix(y0, y1, u), 0); void s0; } up = 4 * h * u * (1 - u); an = mix(-.42, .3, u); y = Math.max(y, J ? 0 : y); }
-      const px = x, py = G + lane * S - (y + up) * S, ks = S * k; r.X = px; r.Y = py; g.save();
+      const px = x, py = G + lane * S - (y + up) * S, ks = S * k; r.X = px; r.Y = py; r.ln = lane; g.save();
       g.globalAlpha = .34; g.fillStyle = 'rgb(0,0,0)'; g.beginPath(); g.ellipse(px, G + lane * S - (up ? gy(s) : y) * S + S * .02, S * .72 * k, S * .075, 0, 0, TAU); g.fill(); g.globalAlpha = 1;
       if (r.bonk > 0) { g.translate(Math.sin(t * 60) * S * .05, 0); } g.translate(px, py); g.rotate(an * .9); g.scale(ks, ks); A.hero(g, { look: r.look, bike: r.bike, role: r.role, ph: r.ph, wh: r.wh, t: t + r.ph * .01, k: clamp(r.e || 0, 0, 1), air: up > .1, sq: r.sq, h: r.h, glow: gl, tired: 0 }); g.restore();
       if (r.cad > 20 && r.e > .7 && !up) for (let i = 0; i < 3; i++) { const u = (t * 3 + i / 3 + r.ph * .01) % 1; g.fillStyle = `rgba(214,206,196,${.4 * (1 - u)})`; circ(g, px - S * k * (.6 + u * .9), py - S * .06 - u * S * .16, S * (.05 + u * .11)); g.fill(); }
     }
     const tagPx = () => clamp(Math.min(W * .024, H * .045), 13, 40);
-    function tag(r, n) { const px = tagPx() * (n > 7 ? .8 : 1), c = ROLES[r.role].c; g.font = `800 ${px}px ${NUM}`; const w = g.measureText(r.key).width + px * 1.55, x = clamp(r.X, w / 2 + 2, W - w / 2 - 2), y = r.Y + px * .95; g.fillStyle = 'rgba(8,9,20,.82)'; rr(g, x - w / 2, y - px * .68, w, px * 1.36, px * .68); g.fill(); A.emblem(g, ROLES[r.role].id, x - w / 2 + px * .72, y, px * .36, rgb(c)); txt(r.key, x + px * .42, y + px * .05, px, here(r) ? 'rgb(255,255,255)' : 'rgb(150,154,172)', 'center', `800 ${px}px ${NUM}`); if (!here(r)) txt('쉬는 중', x, y + px * 1.3, px * .8, 'rgb(190,194,212)', 'center', `700 ${px * .8}px ${NOTO}`); }
+    function tag(r, n) { const px = tagPx() * (n > 7 ? .8 : 1), c = ROLES[r.role].c; g.font = `800 ${px}px ${NUM}`; const w = g.measureText(r.key).width + px * 1.55, x = clamp(r.X, w / 2 + 2, W - w / 2 - 2), y = n > 2 ? r.Y * .25 + (G + (r.ln || 0) * S) * .75 + px * (.95 + ((r.ln || .16) - .16) / .36 * .8) : r.Y + px * .95; g.fillStyle = 'rgba(8,9,20,.82)'; rr(g, x - w / 2, y - px * .68, w, px * 1.36, px * .68); g.fill(); A.emblem(g, ROLES[r.role].id, x - w / 2 + px * .72, y, px * .36, rgb(c)); txt(r.key, x + px * .42, y + px * .05, px, here(r) ? 'rgb(255,255,255)' : 'rgb(150,154,172)', 'center', `800 ${px}px ${NUM}`); if (!here(r)) txt('쉬는 중', x, y + px * 1.3, px * .8, 'rgb(190,194,212)', 'center', `700 ${px * .8}px ${NOTO}`); }
 
     /** 위 판: 미션 이름, 지금 할 일, 큰 게이지. 멀리서도 보이게 화면 크기에 맞춰 커져요 */
     function panel() {
@@ -422,7 +421,7 @@
       k.save(); k.translate(w * .5, h * .5); k.rotate(w > h ? -.5 : -.32); const bw = mn * .15; k.fillStyle = 'rgba(0,0,0,.34)'; k.fillRect(-w - h, bw * .3, (w + h) * 2, bw); k.fillStyle = 'rgb(92,98,114)'; k.fillRect(-w - h, -bw / 2, (w + h) * 2, bw); k.fillStyle = 'rgb(66,71,86)'; k.fillRect(-w - h, -bw * .38, (w + h) * 2, bw * .76); k.fillStyle = 'rgb(150,156,172)'; for (const y of [-.5, .44]) k.fillRect(-w - h, y * bw, (w + h) * 2, bw * .06); k.strokeStyle = 'rgba(255,214,120,.75)'; k.lineWidth = bw * .035; k.setLineDash([bw * .4, bw * .4]); k.beginPath(); k.moveTo(-w - h, 0); k.lineTo(w + h, 0); k.stroke(); k.restore(); k.setLineDash([]);
       const vg = k.createRadialGradient(w / 2, h * .45, mn * .3, w / 2, h * .45, Math.max(w, h) * .75); vg.addColorStop(0, 'rgba(8,8,24,0)'); vg.addColorStop(1, 'rgba(8,8,24,.6)'); k.fillStyle = vg; k.fillRect(0, 0, w, h);
     }
-    const dots = n => '●'.repeat(n) + '○'.repeat(3 - n), pay = k => (place.pay || PAY)[k];
+    const dots = n => '●'.repeat(n) + '○'.repeat(3 - n), pay = k => place.pay[k];
     const goal = m => m.k === 'band' ? `각자 자기 최고의 ${Math.round(m.p * 100)}% 안팎` : m.k === 'steps' ? '팀 평균 50%에서 90%까지' : `팀 평균 ${Math.round(m.p * 100)}%`;
     function card(i) {
       sel = i; root.querySelectorAll('.kgN').forEach((b, j) => b.classList.toggle('sel', j === i)); const c = q('.kgC'), n = kids(), full = n >= (i === 9 ? BMIN : MIN), lock = i > prog.done, who = `<span class="tg">${full ? `아이 ${n}명 도전` : `아이 ${n}명 연습`}</span>`, sub = full ? '' : `<p><em>${MIN}명부터 진짜로 깨져요. 연습해도 땀방울은 쌓여요</em></p>`, btn = `<button type="button" class="kgP"${lock || !n ? ' disabled' : ''}>${lock ? '잠김' : full ? '도전' : '연습'}</button>`;
@@ -463,7 +462,10 @@
     function draw() {
       if (Q) { storyDraw(); return; } if (mode !== 'stage' && mode !== 'boss') return; g.setTransform(dpr, 0, 0, dpr, 0, 0); if (B) drawBoss(); else { if (CD > 0) { const m = M.m; M.o.word = m.say; drawStage(); g.fillStyle = 'rgba(6,7,20,.45)'; g.fillRect(0, 0, W, H); const n = Math.ceil(CD - .2), px = Math.min(W * .13, H * .15); edge(`${m.n}. ${m.name}`, W / 2, H * .34, px, 'rgb(255,255,255)', 'center', W * .92); edge(m.say, W / 2, H * .34 + px * .95, px * .48, 'rgb(214,220,240)', 'center', W * .92); if (n > 0 && n < 4) edge(String(n), W / 2, H * .68, px * 2, PINK); } else drawStage(); }
     }
-    let raf = 0, last = 0, on = false, broke = 0; function frame(ms) { if (!on) return; raf = requestAnimationFrame(frame); const gap = clamp((ms - last) / 1000, 0, .5); last = ms; for (let l = gap; l > 0; l -= .05) step(Math.min(.05, l)); try { draw(); } catch (e) { if (!broke++) console.error(e); } }
+    let raf = 0, last = 0, on = false, broke = 0, slowN = 0, slowT = 0; function frame(ms) { if (!on) return; raf = requestAnimationFrame(frame); const gap = clamp((ms - last) / 1000, 0, .5); last = ms;
+      // 느린 기기에서는 2초마다 재 보고 그림을 조금씩 덜 촘촘하게 그려요 (초당 32장 아래일 때)
+      if (gap < .3) { slowN++; slowT += gap; } if (slowT > 2) { if (slowN / slowT < 32 && fine > .5) { fine *= .82; size(); } slowN = slowT = 0; }
+      for (let l = gap; l > 0; l -= .05) step(Math.min(.05, l)); try { draw(); } catch (e) { if (!broke++) console.error(e); } }
     const re = () => { if (!on) return; size(); if (mode === 'map') map(); else if (!MP.hidden) { const r = q('.kgA').getBoundingClientRect(); mapDraw(r.width, r.height); } }; window.addEventListener('resize', re); if (window.ResizeObserver) { let w0 = 0, h0 = 0; new ResizeObserver(() => { const r = root.getBoundingClientRect(); if (Math.abs(r.width - w0) > 1 || Math.abs(r.height - h0) > 1) { w0 = r.width; h0 = r.height; re(); } }).observe(root); }
     const api = { el: root, show() { if (on) return; on = true; last = performance.now(); pull(); size(); map(); raf = requestAnimationFrame(frame); if (!prog.seen.pro) { prog.seen.pro = 1; story(PROLOGUE); } }, hide() { on = false; cancelAnimationFrame(raf); }, want: key => { const r = R.find(x => x.key === key); return r && (mode === 'stage' || (B && B.st === 'play')) ? want(r) : r ? slowRpm(r) : 70; }, mode: () => mode, map, _: { step, draw, stage, story, PROLOGUE, ENDING, card, boss: () => { mode = 'boss'; bossStart(); }, get M() { return M; }, get B() { return B; }, get R() { return R; }, get Q() { return Q; }, prog, place, nextMission, finish, next: id => nextMission(id) } };
     return api;
