@@ -22,10 +22,10 @@
   const body = h => { const H = h || 1; return { H, HW: 1 + (H - 1) * .6, hip: -.8 * H, sh: -1.2 * H, k: .92 * (1 + (H - 1) * .25) }; };
   const headTop = h => { const b = body(h); return b.sh - .06 * b.H - .42 * b.k; };
 
-  /** 메달과 목줄. (x, y)는 목 뒤, r은 사람 크기 */
-  function medal(g, x, y, r, n) {
+  /** 메달과 목줄. (x, y)는 목 뒤, r은 사람 크기, w는 목줄 벌린 너비(거는 동안 헬멧을 지나가게 벌려요) */
+  function medal(g, x, y, r, n, w) {
     g.save(); g.translate(x, y); g.scale(r, r); g.lineJoin = g.lineCap = 'round'; const c = METAL[n];
-    for (const [w, col] of [[.075, OUT], [.05, 'rgb(255,61,154)'], [.014, 'rgb(255,255,255)']]) { g.lineWidth = w; g.strokeStyle = col; g.beginPath(); g.moveTo(-.125, 0); g.lineTo(0, .29); g.lineTo(.125, 0); g.stroke(); }
+    w = w || .125; for (const [lw, col] of [[.075, OUT], [.05, 'rgb(255,61,154)'], [.014, 'rgb(255,255,255)']]) { g.lineWidth = lw; g.strokeStyle = col; g.beginPath(); g.moveTo(-w, 0); g.lineTo(0, .29); g.lineTo(w, 0); g.stroke(); }
     const gr = g.createLinearGradient(-.09, .27, .09, .45); gr.addColorStop(0, rgb(mixC(c, WHITE, .65))); gr.addColorStop(.45, rgb(c)); gr.addColorStop(1, rgb(mixC(c, BLACK, .3)));
     g.beginPath(); g.arc(0, .36, .1, 0, 7); g.fillStyle = gr; g.fill(); g.lineWidth = .02; g.strokeStyle = OUT; g.stroke();
     g.beginPath(); g.arc(0, .36, .074, 0, 7); g.lineWidth = .01; g.strokeStyle = rgb(mixC(c, BLACK, .35)); g.stroke();
@@ -88,8 +88,8 @@
     rr(g, o.side > 0 ? -.03 : -.17, y - .07, .2, .04, .02); g.stroke(); g.fillStyle = 'rgb(255,61,154)'; g.fill(); g.restore();
   }
   function giverArms(g, o) {
-    const { H, HW, hip, sh } = body(1.06), J = [255, 61, 154], open = Math.abs(Math.sin(o.walk * 7));
-    for (const sd of [-o.side, o.side]) { const rest = o.clap ? [sd * (.03 + .1 * open), sh + .2] : [sd * .32, hip + .02], to = o.hands ? o.hands[sd > 0 ? 1 : 0] : rest, x = mix(rest[0], to[0], o.reach), y = mix(rest[1], to[1], o.reach); arm(g, sd * .22 * HW, sh, x, y, .33 * H, .31 * H, sd, HW, J, null, J, FACE); }
+    const { H, HW, hip, sh } = body(1.06), J = [255, 61, 154];
+    for (const sd of [-1, 1]) { const rest = [sd * .32, hip + .02], to = o.hands ? o.hands[sd > 0 ? 1 : 0] : rest, x = mix(rest[0], to[0], o.reach), y = mix(rest[1], to[1], o.reach); arm(g, sd * .22 * HW, sh, x, y, .33 * H, .31 * H, sd, HW, J, null, J, FACE); }
   }
 
   /** 아이마다 잘한 것 하나 */
@@ -133,12 +133,18 @@
         const at = (x, y, k, f) => { g.save(); g.translate(cx + x * sc, y0 + y * sc); g.scale(sc * k, sc * k); f(); g.restore(); };
         const ok = r => t >= T0 + won.indexOf(r) * STEP + STEP * .62, lift = ease((t - all) / .5);
         // 메달 걸어 주는 어른: 오른쪽에서 걸어와 아이 뒤에 서서, 머리 위로 목에 걸어 줘요 (얼굴을 안 가려요)
-        const spot = r => ({ x: AT[r.rank], y: -BLOCK[r.rank] - Math.max(0, headTop(1.06) - headTop(r.h) + .3), side: -1 }), out = { x: W / sc / 2 + .6, y: 0, side: -1 }, stay = won.length ? (() => { const a = spot(won[won.length - 1]); return { x: a.x + .53, y: -.42, side: -1 }; })() : out;
+        const spot = r => ({ x: AT[r.rank], y: -BLOCK[r.rank] - Math.max(0, headTop(1.06) - headTop(r.h) + .3) }), out = { x: W / sc / 2 + .6, y: 0 };
         let gv = null;
-        if (won.length && t > T0 - .4) {
-          const a = now ? (i ? spot(won[i - 1]) : out) : t < T0 ? out : spot(won[won.length - 1]), b = now ? spot(now) : t < T0 ? out : stay, k = now ? ease(u / .32) : ease((t - all) / .7); gv = { x: mix(a.x, b.x, k), y: mix(a.y, b.y, k), side: now ? b.side : a.side, walk: t, go: k > 0 && k < 1 ? 1 : 0, reach: 0, clap: !now && t > T0 };
-          if (now) { const h = body(now.h), r = .55 + .45 * h.H, k2 = ease((u - .46) / .16), nx = AT[now.rank], ny = -BLOCK[now.rank] + mix(headTop(now.h) - .1, h.sh - .05 * h.H, k2); gv.med = u < .62 ? { x: mix(gv.x, nx, ease((u - .3) / .14)), y: mix(gv.y - 1.08, -BLOCK[now.rank] + headTop(now.h) - .1, ease((u - .3) / .14)), r } : null; if (gv.med && u > .46) gv.med.y = ny; gv.reach = u < .62 ? 1 : 1 - ease((u - .62) / .12); const m = gv.med || { x: nx, y: ny, r }; gv.hands = [-1, 1].map(sd => [m.x - gv.x + sd * .12 * r, m.y - gv.y]); }
-          at(gv.x, gv.y, 1, () => giver(g, gv));
+        if (won.length && t > .2 && t < all + 2.6) {
+          // 걷기: 들어오기, 옆 아이 뒤로 옮기기, 다 걸어 주고 나가기
+          const a = t < T0 || !now ? (t < T0 ? out : spot(won[won.length - 1])) : i ? spot(won[i - 1]) : out, b = t < T0 ? spot(won[0]) : now ? spot(now) : out, k = now && i ? ease(u / .32) : t < all ? ease((t - .2) / 2.1) : ease((t - all) / 2.5);
+          gv = { x: mix(a.x, b.x, k), y: mix(a.y, b.y, k), side: -1, walk: t, go: k > 0 && k < 1 ? 1 : 0, reach: 0 };
+          if (now) {   // u: 0.3 머리 위로 들기, 0.46~0.62 목에 걸기, 그 뒤로 손을 내려요
+            const h = body(now.h), r = .55 + .45 * h.H, y1 = -BLOCK[now.rank] + headTop(now.h) - .1, y2 = -BLOCK[now.rank] + h.sh - .05 * h.H, up = ease((u - .3) / .14), dn = ease((u - .46) / .16), wd = mix(.125, .27, ease((u - .36) / .1)) - .145 * ease((u - .56) / .06), on1 = u < .62;
+            const m = { x: gv.x, y: u > .46 ? mix(y1, y2, dn) : mix(gv.y - 1.08, y1, up), r, w: wd }; if (on1) gv.med = m; gv.reach = on1 ? 1 : 1 - ease((u - .62) / .12);
+            const wide = on1 ? wd : mix(.125, .3, ease((u - .62) / .08)); gv.hands = [-1, 1].map(sd => [m.x - gv.x + sd * wide * r, (on1 ? m.y : y2) - gv.y]);
+          }
+          at(gv.x, gv.y, 1, () => { if (!gv.hands) giverArms(g, gv); giver(g, gv); });
         }
         // 시상대
         for (const n of [2, 3, 1]) {
@@ -151,7 +157,7 @@
         const person = (r, x, y, k, j, medl) => at(x, y, k, () => stand(g, { look: r.look, h: r.h, up: medl == null ? lift : Math.max(lift, medl), clap: medl != null && !won.includes(r) ? t + j * .37 : t > T0 && medl == null ? t + j * .37 : won.includes(r) && now && now !== r && !ok(r) ? t + j * .37 : null, ph: t + j * 1.3, glad: party || (medl || 0) > .2 || (medl == null && t > T0), med: won.includes(r) && ok(r) ? r.rank : 0, bow: r === now ? ease((u - .3) / .14) - ease((u - .62) / .12) : 0, hop: party ? Math.max(0, Math.sin(t * 6 + j * 1.7)) * .09 * lift : 0 }));
         for (const r of won) { const tk = T0 + won.indexOf(r) * STEP + STEP * .66; person(r, AT[r.rank], -BLOCK[r.rank], 1, won.indexOf(r), ease((t - tk) / .25) * (1 - (t < all ? ease((t - tk - STEP * .34) / .3) : 0))); }
         spots.forEach((s, j) => person(s.r, s.x, s.y, s.k, j + 3, null));
-        if (gv) { if (gv.med) medal(g, cx + gv.med.x * sc, y0 + gv.med.y * sc, gv.med.r * sc, now.rank); at(gv.x, gv.y, 1, () => giverArms(g, gv)); }
+        if (gv && gv.hands) { if (gv.med) medal(g, cx + gv.med.x * sc, y0 + gv.med.y * sc, gv.med.r * sc, now.rank, gv.med.w); at(gv.x, gv.y, 1, () => giverArms(g, gv)); }
         // 이름과 잘한 것
         const lab = (r, x, y, wd, big, sub, col, fit) => { const px = sc * big; fs(px, NUM, 800); const q = Math.min(wd, g.measureText(r.key).width + px * .5), X = cx + x * sc, Y = y0 + y * sc; rr(g, X - q / 2, Y, q, px * 1.14, px * .2); g.fillStyle = 'rgb(28,30,40)'; g.fill(); g.fillStyle = rgb(r.col); g.fillRect(X - q / 2 + px * .15, Y + px * 1.04, q - px * .3, px * .1); txt(r.key, X, Y + px * .89, px, 'rgb(255,255,255)', NUM, 800, wd - px * .3); txt(sub, X, Y + px * 1.14 + sc * .19, sc * (big > .25 ? .175 : .14 * fit), col, '"Noto Sans KR",sans-serif', 700, wd); };
         for (const r of won) lab(r, AT[r.rank], .07, sc * 1.02, .27, `${r.fin.toFixed(1)}초`, ok(r) ? rgb(METAL[r.rank]) : 'rgb(225,228,240)');
